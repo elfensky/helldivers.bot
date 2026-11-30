@@ -6,9 +6,9 @@ current_phase: 02
 current_phase_name: Docs Accuracy & Operational Housekeeping
 status: executing
 stopped_at: Completed 02-20-PLAN.md
-last_updated: "2026-11-15T21:08:15.003Z"
-last_activity: 2026-11-15
-last_activity_desc: "Plan 02-20 executed: staging render of the three diagram pages PASS on 0.99.0-dev.6701906 (contains M 67019064), review dispositions closed (open: 0)"
+last_updated: "2026-11-30T22:30:00.000Z"
+last_activity: 2026-11-30
+last_activity_desc: "Phase 2 planning set reconciled with develop c59e29ec (0.99.0): 22 of 24 plans landed (02-RECONCILE.md); 02-21 (release 0.99.1) and 02-22 open; production runs 0.99.0"
 state_head: ef1d65cf34a6e51657144fa5a6a82b8996152049
 progress:
   total_phases: 5
@@ -30,9 +30,10 @@ See: .planning/PROJECT.md (updated 2026-11-09)
 ## Current Position
 
 Phase: 02 (Docs Accuracy & Operational Housekeeping) — EXECUTING
-Plan: 22 of 24 summarized (02-01 superseded); gap-closure plans 02-16, 02-17, 02-23, 02-24, 02-18, 02-25, 02-19 and 02-20 done; the lane landed on develop as PR #687 (head 67019064), lane removed; staging 0.99.0-dev.6701906 rendered all three pages (PASS), review record closed (open: 0); 02-21 (release 0.99.1) follows. develop is frozen until the v0.99.1 tag (Andrei, 21:40)
+Plan: 22 of 24 summarized (02-01 superseded); gap-closure plans 02-16, 02-17, 02-23, 02-24, 02-18, 02-25, 02-19 and 02-20 done; the lane landed on develop as PR #687 (head 67019064), lane removed; staging 0.99.0-dev.6701906 rendered all three pages (PASS), review record closed (open: 0); 02-21 (release 0.99.1) has not started, 02-22 follows it. Where each plan landed: `02-RECONCILE.md`
+Repository on 2026-11-30: develop c59e29ec, version 0.99.0, newest tag v0.99.0; production 0.99.0 (pin v0.99.0); staging 0.99.0-dev.b3fa744. The freeze (Andrei, 2026-11-15 21:40) holds develop until the v0.99.1 tag; two docs-only commits landed after it (b3fa744e, c59e29ec), outside `src/app/docs` and the diagram sources, so the 02-20 staging render still binds
 Status: Executing gap closure — `02-VERIFICATION.md` found gaps (4/5, DOCS-02 partial); the docs fixes ship in patch release 0.99.1 (D-33)
-Last activity: 2026-11-15 — plan 02-20 executed (staging render PASS on 0.99.0-dev.6701906, review dispositions closed)
+Last activity: 2026-11-30 — planning set reconciled with develop c59e29ec; read-only pre-check of the 02-21 release gate and sweeps passed (`02-RECONCILE.md`)
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -110,7 +111,7 @@ None yet.
 
 ### Blockers/Concerns
 
-- HOUSE-03 (sourcemap stripping): v0.95.2 uploaded sourcemaps and GlitchTip symbolicates 0.95.2 events (turbopack frames resolve to source paths in the recount), so #502 can proceed in Phase 2
+- HOUSE-03 (sourcemap stripping): resolved. The strip shipped in 0.99.0 and #502 closed on four D-15 steps (plan 02-12, 2026-11-15). Residual: a skipped upload passes the build (#686, open)
 - [M7] Production `/opengraph-image` serves the static fallback on every request (sharp rejection on x64 production, not reproduced on arm64) — #503
 - [M7] Hydration #418 still fires on `/` for real browsers on 0.95.2 — #496, #526
 - [M7] Code review WR-01..11 recorded open in `milestones/M7-phases/01-stability-fixes-release/01-REVIEW-DISPOSITION.md`; WR-08 (shared-cache HTML with session-dependent admin widget) and WR-07 (unconditional Umami proxy rewrite) deserve Phase 2 triage first
@@ -149,11 +150,13 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-15T21:08:14.971Z
-Stopped at: Completed 02-20-PLAN.md
+Last session: 2026-11-30T22:30:00.000Z
+Stopped at: Completed 02-20-PLAN.md; planning set reconciled on 2026-11-30, 02-21 not started
 Resume file: None
 
 ## Operator Next Steps
 
-- Run `/gsd-execute-phase 2`. Plans 02-13 (release 1) and 02-04 (#642) must finish before 2026-11-16 03:00 UTC (D-31)
-- Plan 02-09 is done. Plan 02-11 cuts release 2 with the strip (the proof file holds `Verdict: SYMBOLICATED`); it also needs Andrei's release-route decision at its Task 1
+- A session runs `/gsd-execute-phase 02 --gaps-only` from a lane worktree. It starts at plan 02-21 Task 1 (release gate and final check at the develop head R)
+- Andrei announces the develop freeze and replies `go 0.99.1` or `hold` at plan 02-21 Task 2. Nothing is cut without `go 0.99.1`
+- PRs #680, #691, #695 and #696 stay unmerged until tag v0.99.1 exists (D-33: 0.99.1 is docs only)
+- After the tag, plan 02-22 checks production; production deploys through Pin Production and Arcane Git Sync, with no manual pull
