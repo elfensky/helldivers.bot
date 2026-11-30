@@ -36,6 +36,8 @@
         "coverage",
         "src/generated",
         "src/__tests__",
+        "src/**/*.test.*",
+        "src/**/*.spec.*",
         "src/sw.js"
     ]
 }
