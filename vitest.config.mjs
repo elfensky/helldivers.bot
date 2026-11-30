@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 import path from 'path';
 
 export default defineConfig({
@@ -6,7 +6,15 @@ export default defineConfig({
         environment: 'node',
         globals: true,
         setupFiles: ['./vitest.setup.mjs'],
-        include: ['src/__tests__/unit/**/*.{test,spec}.{js,jsx,mjs}'],
+        // Unit tests sit beside their modules (src/x/y.test.mjs); repo-level
+        // tests live in src/__tests__/unit/_meta/. testPlacement.test.mjs
+        // guards the layout. Smoke and visual suites have their own configs.
+        include: ['src/**/*.{test,spec}.{js,jsx,mjs}'],
+        exclude: [
+            ...configDefaults.exclude,
+            'src/__tests__/smoke/**',
+            'src/__tests__/visual/**',
+        ],
         coverage: {
             provider: 'v8',
             reporter: ['text', 'html'],
