@@ -4,6 +4,10 @@
 
 ### Changed
 
+- Unit tests sit beside the module they cover (`src/x/y.test.mjs`) instead of in a mirrored tree under
+  `src/__tests__/unit/` (Phase 3, HOUSE-01). `_meta/testPlacement.test.mjs` replaces `mirrorTree.test.mjs`
+  and fails when a test is misplaced; `src/__tests__/unit/` keeps only `_meta/` and the `public/workers`
+  tests.
 - Unit tests now cover the Sentry sourcemap options, the docs mermaid fences, the rendered diagram definitions and the retired docs claims (Phase 2 validation).
 - `scripts/check-mermaid-fences.mjs` checks every `src/app/docs/**/page.mdx` by default.
 - Dependabot group (#695), 20 minor and patch updates: `next`, `@next/mdx` and

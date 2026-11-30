@@ -473,7 +473,7 @@ Determines whether a war ended in victory or defeat. Extracted from `War.jsx` fo
 
 **Consumers:** `War.jsx` (UI banner), potentially future features. Note: the OG image route does NOT use this — it derives status directly from events.
 
-**Tests:** `src/__tests__/unit/shared/utils/game/getWarOutcome.test.mjs`
+**Tests:** `src/shared/utils/game/getWarOutcome.test.mjs`
 
 ---
 
@@ -519,7 +519,7 @@ evaluateProgress(event: { start_time, end_time, points, points_max, status })
 
 The `'behind'` predicate is algebraically the complement of `eventForecast`'s `onTrack`, so the ▲/▼ pace indicator and the Behind/On track outcome verdict on event cards always agree (pinned by `paceVerdict.contract.test.mjs`).
 
-**Tests:** `src/__tests__/unit/features/stats/evaluateProgress.test.mjs`
+**Tests:** `src/features/stats/evaluateProgress.test.mjs`
 
 ---
 

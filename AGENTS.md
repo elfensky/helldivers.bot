@@ -65,8 +65,11 @@ reaches `develop` through its own PR.
 - All external/upstream data is validated with Zod schemas (`src/validators/`) before any database write.
 - Every interactive element carries Umami tracking (`data-umami-event="category-action"`, or `useTrack()`
   for dynamic events); new external API routes also get a server-side `sendUmamiEvent()` inside `after()`.
-- Unit tests mirror the source tree under `src/__tests__/unit/`, enforced by
-  `src/__tests__/unit/_meta/mirrorTree.test.mjs`.
+- Unit tests sit beside the module they cover as `<module>[.<qualifier>].test.<ext>`
+  (`src/shared/utils/time.mjs` → `src/shared/utils/time.test.mjs`). `*.contract.test.*` and
+  `*.integration.test.*` sit in the directory they cover. `src/__tests__/unit/` holds only `_meta/`
+  (tests of the repo itself) and `public/` (tests of `public/` modules).
+  `src/__tests__/unit/_meta/testPlacement.test.mjs` enforces the layout.
 - `@/*` maps to `./src/*` (`jsconfig.json`).
 - **Feature-folder layout** (exception to the handbook's Next.js layout, decided 2026-11-09, #635): a
   feature keeps its view and logic files together in `src/features/<feature>/`; modules that more than
@@ -100,6 +103,11 @@ reaches `develop` through its own PR.
 - **Stale-version reload** has exactly three layers, all sharing `guardedReload()`
   (`src/shared/utils/reloadGuard.mjs`: localStorage circuit breaker, 30 s TTL, max 3 attempts). Never add
   an unguarded `location.reload()`.
+- **Test files never reach the production image.** Co-located `*.test.*` files stay out of the image three
+  ways: `.dockerignore` drops `src/**/*.test.*` from the build context, `output: 'standalone'` traces only
+  imported files, and `pageExtensions` (`js`, `jsx`, `mdx`) plus Next's special file names mean
+  `page.test.jsx` or `route.test.mjs` is never a route. Never put a test in `public/`: Next serves that
+  folder as is, and the image copies it whole.
 
 ## Website standard
 
