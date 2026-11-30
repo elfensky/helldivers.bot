@@ -6,7 +6,7 @@
 
 **Unit / integration runner:**
 - Vitest, config `vitest.config.mjs`. Environment: `node`, `globals: true` (no explicit `import { describe, test, expect } from 'vitest'` required, though many files still import explicitly), setup file `./vitest.setup.mjs` (see Mocking below).
-- Includes: `src/__tests__/unit/**/*.{test,spec}.{js,jsx,mjs}`.
+- Includes: `src/**/*.{test,spec}.{js,jsx,mjs}`; excludes `src/__tests__/smoke/**` and `src/__tests__/visual/**` (their own configs).
 - Assertion library: Vitest's built-in `expect`, extended with `@testing-library/jest-dom/vitest` matchers (loaded in `vitest.setup.mjs`).
 - Component testing: `@testing-library/react` + `@testing-library/user-event`.
 
@@ -38,29 +38,28 @@ npm run test:visual       # ./scripts/visual-tests.sh (Docker)
 npm run test:visual:update # ./scripts/visual-tests.sh --update (rewrite baselines)
 ```
 
-## Test File Organization — Mirror Tree (mandatory)
+## Test File Organization — Co-located (mandatory)
 
-**The unit test tree mirrors the source tree exactly.** Rule, enforced mechanically (filesystem-only, no import parsing) by `src/__tests__/unit/_meta/mirrorTree.test.mjs`:
+**Unit tests sit beside the module they cover.** Rule, enforced mechanically (filesystem-only, no import parsing) by `src/__tests__/unit/_meta/testPlacement.test.mjs`:
 
-> A test at `unit/<dir>/<Base>[.<qualifier>].test.<ext>` must have a source file at `<root>/<dir>/<Base>.*` or `<root>/<dir>/<Base>/{<Base>,index}.*`, for `<root>` in `{src, public}`.
+> A test at `src/<dir>/<Base>[.<qualifier>].test.<ext>` must have a source file `src/<dir>/<Base>.*` in the same directory.
 
-- **Both source shapes are accepted** because `src/shared/components/` mixes them (flat files and per-component folders) — put the test wherever the source module actually lives.
 - **Module name** = everything before the first dot in the test filename: `StatGrid.StatCard.test.jsx` claims module `StatGrid`; `route.test.mjs` claims `route`.
 - **The optional `.<qualifier>` segment** covers cases the bare 1:1 rule can't:
   - **Multiple tests per module** — `actions.apiKeys.test.mjs` + `actions.userData.test.mjs` both cover `features/account/actions.mjs`.
   - **Testing a named export of a differently-named host file** — `StatGrid.StatCard.test.jsx` tests `StatCard`, which is exported from `StatGrid.jsx`. **Name the qualifier after the host file, not the export.**
-- **Three name-based escape hatches** (no allowlist to maintain):
+- **Name-based escape hatches** (no allowlist to maintain):
 
 | Pattern | Use for |
 |---|---|
-| `unit/_meta/**` | tests of the repo itself (`package.json`, `jsconfig`, `.example.env`) |
-| `*.contract.test.*` | a contract spanning several modules (e.g. the v1 pagination contract) |
-| `*.integration.test.*` | a test exercising several modules together |
+| `*.contract.test.*` | a contract spanning several modules, in the directory it covers (e.g. `src/app/api/v1/h1/pagination.contract.test.mjs`) |
+| `*.integration.test.*` | a test exercising several modules together, in the directory it covers |
+| `src/__tests__/unit/_meta/**` | tests of the repo itself (`package.json`, `jsconfig`, `.example.env`) |
+| `src/__tests__/unit/public/<path>` | tests of a module at `public/<path>` (`public/workers/cron.js`); `public/` is served as static files, so its tests cannot sit there |
 
 - **Do not reach for an escape hatch to dodge a move.** A test that imports many modules but is *about* one still belongs next to that one.
-- A new source file requires its test at the exact mirrored path or `npm run test:unit` fails on the `_meta/mirrorTree.test.mjs` assertion, which names each orphan test AND the source path it expected.
-
-**Observed unit test tree** (`src/__tests__/unit/`): `_meta/`, `app/` (`api`, `docs`, `sign-in`), `config/`, `db/queries/`, `features/` (`account`, `admin`, `archives`, `dashboard`, `galaxy`, `ministry`, `notifications`, `stats`, `timeline`), `shared/` (`components`, `enums`, `hooks`, `preferences`, `utils`), `update/`, `validators/`, `workers/`.
+- A misplaced test makes `npm run test:unit` fail on the `_meta/testPlacement.test.mjs` assertion, which names each offender and the source path it expected.
+- Test files stay out of the production image: `.dockerignore` drops `src/**/*.test.*`, `output: 'standalone'` traces only imported files, and `pageExtensions` (`js`, `jsx`, `mdx`) never matches `page.test.jsx` as a route. `jsconfig.json` excludes `src/**/*.test.*` from `npm run typecheck`.
 
 ## Mocking (`vitest.setup.mjs`)
 

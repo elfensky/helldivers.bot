@@ -130,8 +130,9 @@ helldivers.bot/
 - `src/shared/utils/game/computeMapState.mjs`: live-map derivation single source of truth
 
 **Testing:**
-- `src/__tests__/unit/`: unit tests, mirrors source tree
-- `src/__tests__/unit/_meta/mirrorTree.test.mjs`: enforces the mirror rule
+- `src/**/<module>.test.<ext>`: unit tests, beside the module they cover
+- `src/__tests__/unit/_meta/`: tests of the repo itself; `testPlacement.test.mjs` enforces the co-located layout
+- `src/__tests__/unit/public/`: tests of `public/workers/*` (a test in `public/` would be served)
 - `src/__tests__/smoke/`: fetch-based smoke tests against a running server
 - `src/__tests__/visual/`: Playwright-Docker visual regression, committed baselines
 
@@ -142,7 +143,7 @@ helldivers.bot/
 - Component files: PascalCase matching the exported component (`DashboardClient.jsx`, `EventCard.jsx`).
 - Utility/logic files: camelCase describing the function (`computeMapState.mjs`, `detectChanges.mjs`, `formatTimeAgo.mjs`).
 - CSS: co-located with the component it styles, same base name (`EventCard.css` next to `EventCard.jsx`).
-- Test files: `<Base>[.<qualifier>].test.<ext>` at the mirrored path — see § Test Layout in CLAUDE.md for the exact grammar (escape hatches: `_meta/**`, `*.contract.test.*`, `*.integration.test.*`).
+- Test files: `<Base>[.<qualifier>].test.<ext>` beside `<Base>.*` in the same directory — see `.planning/codebase/TESTING.md` for the exact grammar (escape hatches: `unit/_meta/**`, `unit/public/**`, `*.contract.test.*`, `*.integration.test.*`).
 
 **Directories:**
 - Feature directories under `src/features/` are singular domain nouns (`dashboard`, `galaxy`, `timeline`, `archives`, `admin`, `account`, `ministry`, `notifications`, `stats`) — flat inside, no further nesting.
@@ -153,13 +154,13 @@ helldivers.bot/
 
 **New Feature (UI + logic for a domain area):**
 - Primary code: new directory under `src/features/<name>/`, flat files inside (components + their `.mjs` logic + `.css`)
-- Tests: `src/__tests__/unit/features/<name>/<Base>.test.jsx` (or `.mjs`), mirroring exactly
+- Tests: `src/features/<name>/<Base>.test.jsx` (or `.mjs`), beside the module
 
 **New API route (internal or public):**
 - Internal: `src/app/api/h1/<name>/route.js`
 - Public versioned: `src/app/api/v1/h1/<name>/route.js` + a co-located `<name>Projection.mjs` if it reshapes normalized data into a wire format
 - Use `errorResponse`/`successResponse` from `src/shared/utils/api/responses.mjs`, `roundedPerformanceTime` from `src/shared/utils/time.mjs`
-- Tests: `src/__tests__/unit/app/api/<path>/route.test.mjs`
+- Tests: `src/app/api/<path>/route.test.mjs`, beside `route.js`
 
 **New ingestion step (upstream data type):**
 - Fetch/orchestration: `src/update/<name>.mjs`

@@ -20,13 +20,13 @@ The project uses **Vitest** for all tests, with three separate configs:
 - **Smoke tests** (`vitest.smoke.config.mjs`) — HTTP-level checks against a running server
 - **Visual regression tests** (`vitest.visual.config.mjs`) — screenshot comparison in Vitest's browser mode, run inside Docker
 
-Tests live in `src/__tests__/`. Global mocks come from `vitest.setup.mjs` (unit tests only); shared helpers are importable as `@test-utils`.
+Unit tests live beside their modules; the other suites live in `src/__tests__/`. Global mocks come from `vitest.setup.mjs` (unit tests only); shared helpers are importable as `@test-utils`.
 
 ---
 
 ## Directory Structure
 
-Unit tests mirror the source tree under `src/__tests__/unit/`: the test for `src/x/y.mjs` lives at `src/__tests__/unit/x/y.test.mjs`. `src/__tests__/unit/_meta/mirrorTree.test.mjs` enforces the rule. Smoke, visual and shared test utilities live in `src/__tests__/smoke/`, `src/__tests__/visual/` and `src/__tests__/utils/`.
+Unit tests sit beside the module they cover: the test for `src/x/y.mjs` lives at `src/x/y.test.mjs`. A `.<qualifier>` segment names a concern or a named export of the host file (`StatGrid.StatCard.test.jsx`). Contract and integration tests (`*.contract.test.*`, `*.integration.test.*`) sit in the directory they cover. `src/__tests__/unit/` holds only `_meta/` (tests of the repo itself) and `public/` (tests of the worker files in `public/`, which Next serves as static files). `src/__tests__/unit/_meta/testPlacement.test.mjs` enforces the rule. Smoke, visual and shared test utilities live in `src/__tests__/smoke/`, `src/__tests__/visual/` and `src/__tests__/utils/`.
 
 Root-level config files:
 

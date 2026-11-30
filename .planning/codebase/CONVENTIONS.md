@@ -105,7 +105,7 @@ Every interactive element (links, buttons, nav items) needs Umami tracking, usin
 
 ## Module Design
 
-**Exports:** No barrel files (`index.mjs` re-export hubs) observed as a systemic pattern — modules are imported directly by path via the `@/` alias. Per-component folders (`src/shared/components/Foo/Foo.jsx`) do not appear to use an `index.jsx` re-export convention (the mirror-tree test explicitly also accepts an `index.*` file inside a component folder as satisfying `<Base>`, but flat files are equally common).
+**Exports:** No barrel files (`index.mjs` re-export hubs) observed as a systemic pattern — modules are imported directly by path via the `@/` alias. Per-component folders (`src/shared/components/Foo/Foo.jsx`) do not appear to use an `index.jsx` re-export convention (flat files are equally common).
 
 **Server actions:** Most mutation/data-fetching utilities carry the `'use server'` directive (Next.js Server Actions) rather than being exposed as REST-only.
 
