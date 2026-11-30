@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
     makeDoWork,
     WORKER_STARTUP_HEADER as CRON_WORKER_STARTUP_HEADER,
-} from '../../../../public/workers/cronLogic.js';
+} from '../../../../../public/workers/cronLogic.js';
 import { WORKER_STARTUP_HEADER as ROUTE_WORKER_STARTUP_HEADER } from '@/app/api/h1/update/route.js';
 
 // public/workers/cron.js is the entry shell — it only wires up

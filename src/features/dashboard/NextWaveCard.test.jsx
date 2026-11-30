@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// src/__tests__/unit/features/dashboard/NextWaveCard.test.jsx
+// src/features/dashboard/NextWaveCard.test.jsx
 import { render, screen } from '@testing-library/react';
 import NextWaveCard from '@/features/dashboard/NextWaveCard';
 

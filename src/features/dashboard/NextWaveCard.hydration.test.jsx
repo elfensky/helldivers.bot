@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// src/__tests__/unit/features/dashboard/NextWaveCard.hydration.test.jsx
+// src/features/dashboard/NextWaveCard.hydration.test.jsx
 //
 // #496 asked whether the counterattack line is hydration-safe. It renders
 // time-dependent text (`localTime` uses the runtime locale AND the runtime

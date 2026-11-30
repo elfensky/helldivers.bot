@@ -45,7 +45,7 @@ vi.mock('@/shared/utils/umami.mjs', () => ({
 
 // `after()` schedules work post-response; the mock runs it immediately so
 // assertions don't need to await Next's request lifecycle (same pattern as
-// src/__tests__/unit/app/api/h1/rebroadcast/route.test.mjs).
+// src/app/api/h1/rebroadcast/route.test.mjs).
 vi.mock('next/server', async (importOriginal) => {
     const actual = await importOriginal();
     return {
