@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// src/__tests__/unit/features/galaxy/DefeatedCard.hydration.test.jsx
+// src/features/galaxy/DefeatedCard.hydration.test.jsx
 //
 // #496: DefeatedCard renders on the dashboard (DashboardClient.jsx) and formats
 // its date with a pinned LOCALE but no pinned TIMEZONE, and carries no

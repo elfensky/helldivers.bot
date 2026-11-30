@@ -37,4 +37,9 @@ test('typecheck includes app source files and excludes unit tests', () => {
             ),
         ),
     ).toBe(false);
+    expect(
+        files.some((file) =>
+            file.endsWith(path.join('src', 'shared', 'utils', 'time.test.mjs')),
+        ),
+    ).toBe(false);
 }, 15_000);
