@@ -23,7 +23,6 @@ vitest.smoke.config.mjs
 
 # dev configs not needed at build time
 .prettierrc*
-.prettierignore
 prettier.config.*
 
 # docs and changelog (also covered by *.md but explicit is better)
