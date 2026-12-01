@@ -25,7 +25,7 @@ develop ──────●──●──●──●──●──── (s
 ### Branch Naming
 
 - `feature/<short-desc>` — e.g., `feature/war-event-tracking`
-- `bugfix/<short-desc>` — e.g., `bugfix/dispatch-parser`
+- `bugfix/<short-desc>` — e.g., `bugfix/s159-statistics`
 - `hotfix/<semver>` — e.g., `hotfix/0.16.1`
 - `chore/<short-desc>` — e.g., `chore/upgrade-prisma`
 
@@ -66,7 +66,7 @@ There is no merge-back into `develop`. Full rules: [AGENTS.md § Branches](AGENT
 Semantic versioning with `v` prefix (`vMAJOR.MINOR.PATCH`):
 
 - **Major**: Breaking API changes, Next.js major upgrade
-- **Minor**: New commands, features, event handlers
+- **Minor**: New features, pages, API endpoints
 - **Patch**: Bug fixes, dependency updates
 
 **Important:** Always use `v` prefix on tags (e.g., `v0.16.1`, not `0.16.1`).
@@ -77,9 +77,9 @@ Use conventional commits:
 
 ```
 feat: add war event tracking
-fix: correct dispatch message parsing
+fix: correct the S159 statistics jump
 chore: upgrade prisma to 7.10
-refactor: extract event handler base class
+refactor: extract the live map state computation
 ```
 
 ## CI/CD

@@ -154,8 +154,9 @@ Internal routes not listed above:
 All user-facing features below are gated behind BetterAuth. When
 `BETTER_AUTH_SECRET` is not set, the sign-in UI is hidden, `/profile`
 redirects home, and the auth API returns `503` — the public
-dashboard, `/archives`, and the `/api/h1/*` rebroadcast endpoints
-all still work without authentication.
+dashboard and `/archives` still work without authentication.
+`POST /api/h1/rebroadcast` always needs an API key
+(`Authorization: Bearer`).
 
 - **Authentication** via Discord, GitHub or Google OAuth (powered by
   [BetterAuth](https://www.better-auth.com/))

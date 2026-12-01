@@ -36,7 +36,8 @@
 ### Security
 
 - The transitive `cross-spawn` moves from 7.0.6 to 7.1.2 (GHSA-ghv9-86vm-4v8m) and `glob` from
-  14.0.3 to 14.0.7 (GHSA-qxr8-q827-836c), by a lockfile-only update; no override changes.
+  14.0.3 to 14.0.7 (GHSA-qxr8-q827-836c) (#699). The `glob` override rises to `^14.0.7` and the
+  `minimatch` override to `^11.0.5`, glob's own floor.
 
 ## 0.99.0
 
