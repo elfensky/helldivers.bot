@@ -25,6 +25,9 @@ vitest.smoke.config.mjs
 .prettierrc*
 prettier.config.*
 
+# design originals, not needed in the image
+@references/
+
 # docs and changelog (also covered by *.md but explicit is better)
 *.md
 docs
