@@ -7,6 +7,8 @@
  * @module auth-client
  */
 import { createAuthClient } from 'better-auth/react';
+import { purgeRuntimeCaches } from '@/shared/utils/purgePrivateCaches.mjs';
+import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 
 export const authClient = createAuthClient();
 
@@ -21,11 +23,17 @@ export const signIn = (provider, options = {}) =>
         callbackURL: options.callbackURL || '/profile',
     });
 
-/** Sign out the current user and redirect to '/'. */
+/**
+ * Sign out the current user, delete the service worker's runtime caches (they
+ * hold pages rendered for this session), and redirect to '/'.
+ */
 export const signOut = () =>
     authClient.signOut({
         fetchOptions: {
-            onSuccess: () => {
+            onSuccess: async () => {
+                // No `caches` (insecure context, old browser): no worker, nothing cached.
+                if (typeof caches !== 'undefined')
+                    await tryCatch(purgeRuntimeCaches(caches));
                 window.location.href = '/';
             },
         },

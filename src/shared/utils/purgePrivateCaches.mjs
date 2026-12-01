@@ -30,3 +30,16 @@ export async function purgePrivateCaches(cacheStorage) {
         }
     }
 }
+
+/**
+ * Deletes every runtime cache, so no page rendered for a session (the admin
+ * widget, the archive admin controls) outlives sign-out. The precache holds
+ * only build assets, so it stays.
+ * @param {CacheStorage} cacheStorage the page's or the worker's `caches`
+ * @returns {Promise<void>}
+ */
+export async function purgeRuntimeCaches(cacheStorage) {
+    for (const name of await cacheStorage.keys()) {
+        if (!name.includes('precache')) await cacheStorage.delete(name);
+    }
+}
