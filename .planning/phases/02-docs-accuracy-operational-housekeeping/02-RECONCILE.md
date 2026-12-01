@@ -46,7 +46,7 @@ Each PR below is merged. Each merge commit is on develop, except the two release
 
 ## Open plans
 
-**Superseded 2026-12-01:** the freeze lift voids the steps below (freeze announcement, `go 0.99.1`). A re-plan of 02-21 and 02-22 comes first (`.planning/STATE.md`).
+**Superseded 2026-12-01:** the freeze lift voids the steps below (freeze announcement, `go 0.99.1`). A re-plan of 02-21 and 02-22 comes first, and the re-planned release needs a new staging render, because the 02-20 render no longer binds (`.planning/STATE.md`).
 
 - **02-21** (release 0.99.1) and **02-22** (production check of 0.99.1). Neither has started.
 - Each plan has a `## Who does what` section. It separates the steps a session can do from the steps that need Andrei.
