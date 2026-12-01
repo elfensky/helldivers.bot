@@ -463,14 +463,14 @@ describe('NotificationToggle — error state (hung/rejecting service worker)', (
         expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
         expect(subscribeMock).not.toHaveBeenCalled();
         expect(trackMock).toHaveBeenCalledWith('notification-error');
-        expect(reportErrorMock).toHaveBeenCalledWith(
-            expect.any(Error),
-            expect.objectContaining({
-                source: 'NotificationToggle',
-                stage: 'subscribeToPush',
-                level: 'warning',
-            }),
-        );
+        expect(reportErrorMock).toHaveBeenCalledTimes(1);
+        const [error, context] = reportErrorMock.mock.calls[0];
+        expect(error).toBeInstanceOf(Error);
+        // No level: the default `error`, as for every user-visible failure point.
+        expect(context).toEqual({
+            source: 'NotificationToggle',
+            stage: 'subscribeToPush',
+        });
     });
 
     test('Enable while a worker is still installing -> after 30s renders Retry without a GlitchTip report', async () => {
@@ -604,9 +604,94 @@ describe('NotificationToggle — rejected push calls', () => {
         expect(screen.queryByText('Notifications on')).not.toBeInTheDocument();
         expect(globalThis.fetch).not.toHaveBeenCalled();
         expect(trackMock).not.toHaveBeenCalledWith('push-subscribe');
+        // tryCatch's safety-net copy at `warning`, then the toggle's own report at the default `error`.
+        expect(reportErrorMock.mock.calls).toEqual([
+            [rejection, { source: 'tryCatch', level: 'warning' }],
+            [rejection, { source: 'NotificationToggle', stage: 'subscribeToPush' }],
+        ]);
+    });
+
+    test('a rejected permission request clears busy and shows the error state + Retry', async () => {
+        const rejection = new Error('requestPermission boom');
+        installBrowserAPIs({ permission: 'default' });
+        Notification.requestPermission = vi.fn(() => Promise.reject(rejection));
+
+        render(<NotificationToggle />);
+        fireEvent.click(await screen.findByText('Enable notifications'));
+
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+        });
+        expect(screen.queryByText('...')).not.toBeInTheDocument();
+        expect(globalThis.fetch).not.toHaveBeenCalled();
+        expect(reportErrorMock).toHaveBeenCalledWith(rejection, {
+            source: 'NotificationToggle',
+            stage: 'requestPermission',
+        });
+    });
+});
+
+describe('NotificationToggle — HTTP errors from the subscription endpoint', () => {
+    test('Enable with a non-OK POST shows the error state; Retry subscribes and POSTs again', async () => {
+        const { subscribeMock } = installBrowserAPIs({
+            permission: 'default',
+            fetchOk: false,
+        });
+
+        render(<NotificationToggle />);
+        fireEvent.click(await screen.findByText('Enable notifications'));
+
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+        });
+        expect(screen.queryByText('Notifications on')).not.toBeInTheDocument();
+        expect(trackMock).not.toHaveBeenCalledWith('push-subscribe');
         expect(reportErrorMock).toHaveBeenCalledWith(
-            rejection,
-            expect.objectContaining({ stage: 'subscribeToPush' }),
+            expect.objectContaining({ message: expect.stringContaining('500') }),
+            { source: 'NotificationToggle', stage: 'subscribeToPush' },
         );
+
+        // The server answers now. Retry repeats Enable instead of a fresh check,
+        // which would find the browser subscription and show "on".
+        globalThis.fetch.mockResolvedValue({ ok: true, status: 201 });
+        fireEvent.click(screen.getByRole('button', { name: /Retry/i }));
+
+        await waitFor(() => {
+            expect(screen.getByText('Notifications on')).toBeInTheDocument();
+        });
+        expect(subscribeMock).toHaveBeenCalledTimes(2);
+        const posts = globalThis.fetch.mock.calls.filter(
+            ([, init]) => init.method === 'POST',
+        );
+        expect(posts).toHaveLength(2);
+    });
+
+    test('Disable with a non-OK DELETE keeps the browser subscription; Retry DELETEs again', async () => {
+        const { subscription } = installBrowserAPIs({
+            permission: 'granted',
+            hasSubscription: true,
+            fetchOk: false,
+        });
+
+        render(<NotificationToggle />);
+        fireEvent.click(await screen.findByText('Notifications on'));
+
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+        });
+        expect(subscription.unsubscribe).not.toHaveBeenCalled();
+        expect(trackMock).not.toHaveBeenCalledWith('push-unsubscribe');
+
+        globalThis.fetch.mockResolvedValue({ ok: true, status: 200 });
+        fireEvent.click(screen.getByRole('button', { name: /Retry/i }));
+
+        await waitFor(() => {
+            expect(screen.getByText('Enable notifications')).toBeInTheDocument();
+        });
+        const deletes = globalThis.fetch.mock.calls.filter(
+            ([, init]) => init.method === 'DELETE',
+        );
+        expect(deletes).toHaveLength(2);
+        expect(subscription.unsubscribe).toHaveBeenCalledTimes(1);
     });
 });
