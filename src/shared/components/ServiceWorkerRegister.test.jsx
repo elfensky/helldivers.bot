@@ -25,13 +25,45 @@ describe('ServiceWorkerRegister', () => {
     afterEach(() => {
         vi.unstubAllEnvs();
         delete navigator.serviceWorker;
+        delete document.readyState;
     });
 
-    test('registers /sw.js in production', () => {
+    test('registers /sw.js in production once the page has loaded', () => {
+        const register = vi.fn(() => Promise.resolve({}));
+        stubServiceWorker(register);
+        expect(document.readyState).toBe('complete');
+        render(<ServiceWorkerRegister />);
+        expect(register).toHaveBeenCalledExactlyOnceWith('/sw.js');
+    });
+
+    test('during the first load, waits for the load event', () => {
+        // The precache download must not compete with the first page load.
+        Object.defineProperty(document, 'readyState', {
+            value: 'loading',
+            configurable: true,
+        });
         const register = vi.fn(() => Promise.resolve({}));
         stubServiceWorker(register);
         render(<ServiceWorkerRegister />);
+        expect(register).not.toHaveBeenCalled();
+
+        window.dispatchEvent(new Event('load'));
+        window.dispatchEvent(new Event('load'));
         expect(register).toHaveBeenCalledExactlyOnceWith('/sw.js');
+    });
+
+    test('unmounting before load removes the listener', () => {
+        Object.defineProperty(document, 'readyState', {
+            value: 'loading',
+            configurable: true,
+        });
+        const register = vi.fn(() => Promise.resolve({}));
+        stubServiceWorker(register);
+        const { unmount } = render(<ServiceWorkerRegister />);
+        unmount();
+
+        window.dispatchEvent(new Event('load'));
+        expect(register).not.toHaveBeenCalled();
     });
 
     test('registers nothing outside production', () => {
