@@ -182,7 +182,7 @@ The admin section on the profile page (`/profile`) has a Debug section with two 
 - **Notification clicks**: Focuses existing tab or opens new one
 - **Caching**: the precache serves build chunks, Serwist `defaultCache` handles runtime caching (see Caching Strategy below)
 - **API exclusion**: Explicit `NetworkOnly` route for `/api/*` — live data is never cached
-- **Private pages**: Explicit `NetworkOnly` route for `/profile` and its subpaths, HTML and RSC alike — the account page is never cached
+- **Private pages**: Explicit `NetworkOnly` route for `/profile` and its subpaths, HTML and RSC alike — the account page is never cached. On activation the worker also deletes the `/profile` copies that older workers stored: the pre-Serwist `hd1-shell-v3` cache and the runtime cache entries (`purgePrivateCaches` in `src/shared/utils/purgePrivateCaches.mjs`)
 
 ## PWA & Offline
 
@@ -216,7 +216,7 @@ Serwist manages two layers of caching:
 
 When offline, a page visited before loads and shows the last known war data:
 
-1. **Shell**: the SW serves the page's last copy from the runtime cache and its chunks from the precache, so the page renders and hydrates. A page has an offline copy only if it was visited while the service worker controlled the tab. The very first page of the first visit has none, because the worker installs after that page loads. The copy lasts at most 24 hours: the `pages` and `others` caches keep 32 entries for 24 hours. After a deploy, an old cached page may not load its scripts offline, because the new worker removes the old chunks from the precache. `/profile` never has an offline copy.
+1. **Shell**: the SW serves the page's last copy from the runtime cache and its chunks from the precache, so the page renders and hydrates. A page has an offline copy only if it was visited while the service worker controlled the tab. The very first page of the first visit has none, because the worker installs after that page loads. The copy lasts at most 24 hours: the `pages` and `others` caches keep 32 entries for 24 hours. After a deploy, an old cached page may not load its scripts offline, because the new worker removes the old chunks from the precache. An offline reload needs a cached HTML copy of the page. A page reached only by client-side navigation may have only its RSC payload cached, so an offline reload of it can fail. `/profile` never has an offline copy.
 2. **Data**: `useLiveData` hook falls back to `localStorage` (`hd1-live-cache-v1`)
 3. **Status**: StatusDot shows red "offline" indicator (via `navigator.onLine` check)
 4. **Timestamps**: "Last updated X ago" via `formatTimeAgo` shows data age
