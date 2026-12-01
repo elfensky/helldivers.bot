@@ -182,7 +182,7 @@ The admin section on the profile page (`/profile`) has a Debug section with two 
 - **Notification clicks**: Focuses existing tab or opens new one
 - **Caching**: the precache serves build chunks, Serwist `defaultCache` handles runtime caching (see Caching Strategy below)
 - **API exclusion**: Explicit `NetworkOnly` route for `/api/*` — live data is never cached
-- **Private pages**: Explicit `NetworkOnly` route for `/profile` and its subpaths, HTML and RSC alike — the account page is never cached. On activation the worker also deletes the `/profile` copies that older workers stored: the pre-Serwist `hd1-shell-v3` cache and the runtime cache entries (`purgePrivateCaches` in `src/shared/utils/purgePrivateCaches.mjs`)
+- **Private pages**: Explicit `NetworkOnly` route for `/profile` and its subpaths, HTML and RSC alike — the account page is never cached. On activation the worker also deletes the `/profile` copies that older workers stored: the pre-Serwist `hd1-shell-v3` cache and the runtime cache entries (`purgePrivateCaches` in `src/shared/utils/purgePrivateCaches.mjs`). Other pages carry session-dependent markup too (the admin widget, the archive admin controls), so sign-out deletes every runtime cache before it redirects (`purgeRuntimeCaches`, called by `signOut` in `src/auth-client.js`)
 
 ## PWA & Offline
 
