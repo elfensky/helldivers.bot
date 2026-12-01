@@ -124,8 +124,8 @@ tunnels).
     - Form body (`multipart/form-data` or
       `application/x-www-form-urlencoded`):
         - `action`: string — one of `get_campaign_status`,
-          `get_snapshot`
-        - `season`: integer — required when `action` is `get_snapshot`
+          `get_snapshots`
+        - `season`: integer — required when `action` is `get_snapshots`
 - `GET /api/h1/campaign`
     - Custom endpoint with an optional `season` query parameter.
     - Returns combined status + snapshot information for a specific
