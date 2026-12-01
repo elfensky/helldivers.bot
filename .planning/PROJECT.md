@@ -30,7 +30,7 @@ The live dashboard and API are **stable and correct** — the poller never loses
 - ✓ Web push + toast notifications on event transitions, BroadcastChannel leader election, PWA (Serwist) — existing
 - ✓ Optional BetterAuth (Discord/GitHub), Umami analytics, Sentry→GlitchTip error tracking — existing
 - ✓ Docker images (`Dockerfile.app`, `Dockerfile.migrate`) on GHCR; staging compose in `deploy/staging/` with scaled web tier + dedicated worker; CI gates (lint/typecheck/unit/build/docker-smoke/CodeQL), release build verifies the tagged commit — v0.90.14–v0.93.1
-- ✓ Test suite: ~190 Vitest unit tests in a mirrored tree, smoke tests, visual regression baselines — existing
+- ✓ Test suite: ~200 Vitest unit test files beside their modules, smoke tests, visual regression baselines — existing
 - ✓ Public `/docs` site (architecture, database, data-flow, infrastructure, api, testing, notifications, authentication, hd1-api, predict, brandkit…) — existing
 
 - ✓ Stability release: the five Engineering Health bug classes (#496 hydration, #503 OG 500s, #485 toggle, #476 Space Mono, #459 null slot) fixed or guarded and released as v0.95.2; the 48 h GlitchTip re-count on the new deployment id found #496/#503/#485 RESIDUAL, tracked in the open issues plus #565/#566/#567 — M7, Phase 1

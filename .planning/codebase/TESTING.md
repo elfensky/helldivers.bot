@@ -75,7 +75,7 @@ Global mocks are installed once in `vitest.setup.mjs` (applies to every unit tes
 - **Lifecycle:** `beforeEach(() => vi.resetAllMocks())` — deliberately `resetAllMocks`, not `clearAllMocks`. `clearAllMocks` only wipes call history and leaves a `mockResolvedValue`/`mockImplementation` override installed by an earlier test in place for every subsequent test in the same file — silently breaking the "defaults to null/[]" contract documented above and making pass/fail order-dependent. `resetAllMocks` restores every `vi.fn(impl)` back to its original `impl` and every `vi.spyOn` back to the original method between tests.
 - **Console is NOT globally silenced** — deliberate: silencing `console.error` would hide React `act()` warnings, missing-dependency warnings, and genuine error logs, which is exactly how "theater tests" creep in. A test that legitimately needs to suppress/assert console output should `vi.spyOn(console, 'error').mockImplementation(...)` scoped to itself.
 
-**Per-test module-graph reset pattern** (for modules that read env/config at import time, e.g. `src/auth.js`'s `auth.api ? ... : null` ternary): `vi.resetModules()` + `vi.doUnmock('@/auth')` + `vi.stubEnv(...)`, then dynamic `await import('@/auth')`, cleaned up in `afterEach` with matching `vi.doUnmock`/`vi.unstubAllEnvs`/`vi.resetModules()` calls. See `src/__tests__/unit/auth.test.mjs`. `db.test.mjs` uses the identical pattern to reach the real (unmocked) `@/db/db` module.
+**Per-test module-graph reset pattern** (for modules that read env/config at import time, e.g. `src/auth.js`'s `auth.api ? ... : null` ternary): `vi.resetModules()` + `vi.doUnmock('@/auth')` + `vi.stubEnv(...)`, then dynamic `await import('@/auth')`, cleaned up in `afterEach` with matching `vi.doUnmock`/`vi.unstubAllEnvs`/`vi.resetModules()` calls. See `src/auth.test.mjs`. `src/db/db.test.mjs` uses the identical pattern to reach the real (unmocked) `@/db/db` module.
 
 ## Coverage
 
@@ -107,15 +107,15 @@ describe('auth module wiring', () => {
 
 **Async testing:** `async`/`await` test bodies, `mockResolvedValue`/`mockImplementation` on Prisma model mocks and other async dependencies (see Mocking above).
 
-**Fixtures/helpers:** Local async factory functions co-located in the test file rather than a separate fixtures directory (e.g. `loadAuth({ secret })` / `loadAuthConfig()` in `src/__tests__/unit/auth.test.mjs`) — set up mocks, stub env vars, dynamically import the module under test, and return both the module and the spies needed for assertions.
+**Fixtures/helpers:** Local async factory functions co-located in the test file rather than a separate fixtures directory (e.g. `loadAuth({ secret })` / `loadAuthConfig()` in `src/auth.test.mjs`) — set up mocks, stub env vars, dynamically import the module under test, and return both the module and the spies needed for assertions.
 
 **Season fixtures for smoke/integration seeding:** committed under `prisma/seed/seasons/` (~156 season fixtures) and loaded by `prisma/seed.mjs` — fully offline, no network call, used by the CI smoke gate (see below).
 
 ## Test Types
 
-**Unit tests** (`src/__tests__/unit/`, mirrored tree): scope is one module per test file (with the documented multi-file/qualifier exceptions), Prisma/Next.js/auth/observability fully mocked via `vitest.setup.mjs`, `environment: 'node'`.
+**Unit tests** (beside their modules, `src/<dir>/<module>.test.*`): scope is one module per test file (with the documented multi-file/qualifier exceptions), Prisma/Next.js/auth/observability fully mocked via `vitest.setup.mjs`, `environment: 'node'`.
 
-**Contract / integration tests:** `*.contract.test.*` for a contract spanning several modules (e.g. v1 pagination); `*.integration.test.*` for exercising several modules together. Both live inside the same mirrored `unit/` tree as escape hatches, not a separate directory.
+**Contract / integration tests:** `*.contract.test.*` for a contract spanning several modules (e.g. v1 pagination); `*.integration.test.*` for exercising several modules together. Both sit in the directory of the code they cover (e.g. `src/update/status.integration.test.mjs`), not in a separate directory.
 
 **Smoke tests** (`src/__tests__/smoke/`): plain `fetch` against a real running Next.js server (`:3000` or `TEST_SERVER_URL`), no mocks, exercising real HTTP behavior end-to-end.
 
