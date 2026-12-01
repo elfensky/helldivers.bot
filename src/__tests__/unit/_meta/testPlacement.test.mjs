@@ -30,12 +30,14 @@ import { fileURLToPath } from 'node:url';
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const REPO = path.resolve(SRC, '..');
 const TEST_FILE = /\.(test|spec)\.(js|jsx|mjs)$/;
+// Any extension in public/: no test runs there, so a .cjs or .ts test would ship unseen.
+const PUBLIC_TEST_FILE = /\.(test|spec)\./;
 
-function testFiles(dir, out = []) {
+function testFiles(dir, pattern = TEST_FILE, out = []) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) testFiles(full, out);
-        else if (TEST_FILE.test(entry.name)) out.push(full);
+        if (entry.isDirectory()) testFiles(full, pattern, out);
+        else if (pattern.test(entry.name)) out.push(full);
     }
     return out;
 }
@@ -76,7 +78,7 @@ function misplacement(abs) {
         return 'a unit test outside unit/_meta and unit/public; move it beside its module';
     }
 
-    if (/\.(contract|integration)\.test\./.test(rel)) return null;
+    if (/\.(contract|integration)\.(test|spec)\./.test(rel)) return null;
     return hasSibling(path.dirname(abs), base) ? null : (
             `needs src/${path.dirname(rel)}/${base}.* in the same directory`
         );
@@ -90,6 +92,7 @@ describe('unit tests sit beside the module they test', () => {
             ['src/shared/utils/time.test.mjs', null],
             ['src/features/stats/StatGrid.StatCard.test.jsx', null],
             ['src/features/dashboard/anything.contract.test.mjs', null],
+            ['src/features/dashboard/anything.integration.spec.mjs', null],
             ['src/__tests__/unit/_meta/anything.test.mjs', null],
             ['src/__tests__/unit/public/workers/cron.test.mjs', null],
             [
@@ -111,7 +114,10 @@ describe('unit tests sit beside the module they test', () => {
             else expect(why, rel).toContain(expected);
         }
 
-        const offenders = [...testFiles(SRC), ...testFiles(path.join(REPO, 'public'))]
+        const offenders = [
+            ...testFiles(SRC),
+            ...testFiles(path.join(REPO, 'public'), PUBLIC_TEST_FILE),
+        ]
             .map((abs) => ({ abs, why: misplacement(abs) }))
             .filter((o) => o.why !== null)
             .map(
