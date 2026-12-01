@@ -21,6 +21,30 @@ function urlBase64ToUint8Array(base64String) {
 }
 
 /**
+ * `navigator.serviceWorker.ready`, bounded by SERVICE_WORKER_READY_TIMEOUT_MS.
+ * A worker that never installs leaves `ready` pending forever; without the
+ * bound the mount check, Enable and Disable would never end.
+ * @returns {Promise<{registration: ServiceWorkerRegistration, error: null} | {registration: null, error: Error}>}
+ */
+async function serviceWorkerReady() {
+    let timerId;
+    const timeout = new Promise((resolve) => {
+        timerId = setTimeout(resolve, SERVICE_WORKER_READY_TIMEOUT_MS, null);
+    });
+    const registration = await Promise.race([
+        navigator.serviceWorker.ready,
+        timeout,
+    ]).finally(() => clearTimeout(timerId));
+    if (registration) return { registration, error: null };
+    return {
+        registration: null,
+        error: new Error(
+            `navigator.serviceWorker.ready did not resolve within ${SERVICE_WORKER_READY_TIMEOUT_MS}ms`,
+        ),
+    };
+}
+
+/**
  * Subscribes the current service worker registration to push and POSTs the
  * subscription to our backend.
  *
@@ -29,7 +53,8 @@ function urlBase64ToUint8Array(base64String) {
  * are indistinguishable to the caller by design (web notifications alone
  * still work). Returns `{ error: Error }` only when push IS supported but
  * the deploy has no VAPID public key configured (D-15) — a misconfiguration
- * the caller must not present as success.
+ * the caller must not present as success — or when the worker is not ready
+ * in time.
  * @returns {Promise<{error: Error|null}>}
  */
 async function subscribeToPush() {
@@ -44,7 +69,8 @@ async function subscribeToPush() {
         };
     }
 
-    const registration = await navigator.serviceWorker.ready;
+    const { registration, error } = await serviceWorkerReady();
+    if (error) return { error };
     const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(vapidKey),
@@ -59,11 +85,17 @@ async function subscribeToPush() {
     return { error: null };
 }
 
+/**
+ * Unsubscribes push and DELETEs the subscription on our backend.
+ * Returns `{ error: Error }` only when the worker is not ready in time.
+ * @returns {Promise<{error: Error|null}>}
+ */
 async function unsubscribeFromPush() {
-    if (!('serviceWorker' in navigator)) return;
-    const registration = await navigator.serviceWorker.ready;
+    if (!('serviceWorker' in navigator)) return { error: null };
+    const { registration, error } = await serviceWorkerReady();
+    if (error) return { error };
     const subscription = await registration.pushManager.getSubscription();
-    if (!subscription) return;
+    if (!subscription) return { error: null };
 
     const endpoint = subscription.endpoint;
     await subscription.unsubscribe();
@@ -72,6 +104,7 @@ async function unsubscribeFromPush() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ endpoint }),
     });
+    return { error: null };
 }
 
 export default function NotificationToggle() {
@@ -85,13 +118,14 @@ export default function NotificationToggle() {
         // (unmount, or a new attempt started via Retry), any in-flight
         // promise resolution from THIS attempt must not touch state.
         let cancelled = false;
-        let timerId;
 
         function guardedSetState(next) {
             if (!cancelled) setState(next);
         }
 
         function enterError(error) {
+            // A cancelled attempt's timeout still fires: it must not report.
+            if (cancelled) return;
             reportError(error, { source: 'NotificationToggle', level: 'warning' });
             track('notification-error');
             guardedSetState('error');
@@ -109,28 +143,17 @@ export default function NotificationToggle() {
             if (Notification.permission === 'granted') {
                 // Check if push is also subscribed
                 if ('serviceWorker' in navigator && 'PushManager' in window) {
-                    const TIMED_OUT = Symbol('service-worker-ready-timed-out');
-                    const timeout = new Promise((resolve) => {
-                        timerId = setTimeout(
-                            () => resolve(TIMED_OUT),
-                            SERVICE_WORKER_READY_TIMEOUT_MS,
-                        );
-                    });
-
-                    Promise.race([navigator.serviceWorker.ready, timeout])
-                        .then((result) => {
-                            if (result === TIMED_OUT) {
-                                enterError(
-                                    new Error(
-                                        `navigator.serviceWorker.ready did not resolve within ${SERVICE_WORKER_READY_TIMEOUT_MS}ms`,
-                                    ),
-                                );
+                    serviceWorkerReady()
+                        .then(({ registration, error }) => {
+                            if (error) {
+                                enterError(error);
                                 return;
                             }
-                            clearTimeout(timerId);
-                            return result.pushManager.getSubscription().then((sub) => {
-                                guardedSetState(sub ? 'enabled' : 'disabled');
-                            });
+                            return registration.pushManager
+                                .getSubscription()
+                                .then((sub) => {
+                                    guardedSetState(sub ? 'enabled' : 'disabled');
+                                });
                         })
                         .catch((error) => {
                             enterError(/** @type {Error} */ (error));
@@ -147,7 +170,6 @@ export default function NotificationToggle() {
 
         return () => {
             cancelled = true;
-            clearTimeout(timerId);
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps -- track() is a stable useCallback identity
     }, [retryToken]);
@@ -190,6 +212,12 @@ export default function NotificationToggle() {
         );
     }
 
+    function fail(error, stage) {
+        reportError(error, { source: 'NotificationToggle', stage, level: 'warning' });
+        track('notification-error');
+        setState('error');
+    }
+
     async function enable() {
         setBusy(true);
         const permission = await Notification.requestPermission();
@@ -197,13 +225,7 @@ export default function NotificationToggle() {
             track('notification-enable');
             const { error } = await subscribeToPush();
             if (error) {
-                reportError(error, {
-                    source: 'NotificationToggle',
-                    stage: 'subscribeToPush',
-                    level: 'warning',
-                });
-                track('notification-error');
-                setState('error');
+                fail(error, 'subscribeToPush');
             } else {
                 track('push-subscribe');
                 setState('enabled');
@@ -216,10 +238,14 @@ export default function NotificationToggle() {
 
     async function disable() {
         setBusy(true);
-        await unsubscribeFromPush();
-        track('notification-disable');
-        track('push-unsubscribe');
-        setState('disabled');
+        const { error } = await unsubscribeFromPush();
+        if (error) {
+            fail(error, 'unsubscribeFromPush');
+        } else {
+            track('notification-disable');
+            track('push-unsubscribe');
+            setState('disabled');
+        }
         setBusy(false);
     }
 
