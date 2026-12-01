@@ -17,6 +17,15 @@ const serwist = new Serwist({
                 sameOrigin && url.pathname.startsWith('/api/'),
             handler: new NetworkOnly(),
         },
+        // Private pages: never cache, HTML or RSC. /profile renders the account,
+        // its API keys and, for an admin, every user's email; a cached copy
+        // would outlive sign-out and load offline.
+        {
+            matcher: ({ sameOrigin, url: { pathname } }) =>
+                sameOrigin &&
+                (pathname === '/profile' || pathname.startsWith('/profile/')),
+            handler: new NetworkOnly(),
+        },
         ...defaultCache,
     ],
 });
