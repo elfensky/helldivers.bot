@@ -1,5 +1,6 @@
 import { defaultCache } from '@serwist/next/worker';
 import { Serwist, NetworkOnly } from 'serwist';
+import { isPrivatePath, purgePrivateCaches } from './shared/utils/purgePrivateCaches.mjs';
 
 const serwist = new Serwist({
     precacheEntries: self.__SW_MANIFEST,
@@ -22,8 +23,7 @@ const serwist = new Serwist({
         // would outlive sign-out and load offline.
         {
             matcher: ({ sameOrigin, url: { pathname } }) =>
-                sameOrigin &&
-                (pathname === '/profile' || pathname.startsWith('/profile/')),
+                sameOrigin && isPrivatePath(pathname),
             handler: new NetworkOnly(),
         },
         ...defaultCache,
@@ -31,6 +31,17 @@ const serwist = new Serwist({
 });
 
 serwist.addEventListeners();
+
+// The rule above stops new /profile copies only. Copies that older workers
+// wrote (the pre-Serwist hd1-shell-v3 cache, and defaultCache before the rule)
+// stay until this deletes them.
+self.addEventListener('activate', (event) => {
+    event.waitUntil(
+        purgePrivateCaches(caches).catch((err) => {
+            postSwError(err, { handler: 'activate', stage: 'purgePrivateCaches' });
+        }),
+    );
+});
 
 // --- GlitchTip error bridge ---
 //
