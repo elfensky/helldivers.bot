@@ -42,11 +42,16 @@
 - The service worker never caches `/profile` (account data, API keys, the admin user table), so no
   copy outlives sign-out or loads offline (#670). On activation it deletes the copies that older
   workers stored: the pre-Serwist `hd1-shell-v3` cache (April 2026, every page with no expiry) and
-  every `/profile` entry in the runtime caches.
-- Enable and Disable notifications no longer stay on `...` when the push subscribe, the unsubscribe or
-  the subscription request fails: the button shows the retryable error state. They wait up to 30
-  seconds for the service worker, so a click during the first install does not fail on a slow link.
-  A wait that ends while the worker still installs is not reported to GlitchTip (#670).
+  every `/profile` entry in the runtime caches. Sign-out deletes every runtime cache, because other
+  pages also render session-dependent markup (the admin widget, the archive admin controls).
+- Enable and Disable notifications no longer stay on `...` when the permission request, the push
+  subscribe, the unsubscribe or the subscription request fails, and no longer show success when the
+  subscription request answers with an HTTP error (503 without VAPID keys, 429 from the rate limit).
+  The button shows the retryable error state, and Retry repeats the failed click. Disable sends the
+  `DELETE` first, so a failed request leaves the browser subscribed. They wait up to 30 seconds for
+  the service worker, so a click during the first install does not fail on a slow link. A wait that
+  ends while the worker still installs is not reported to GlitchTip. Other failures are reported at
+  `error` (#670).
 
 ### Security
 
