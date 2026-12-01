@@ -147,7 +147,7 @@ Phase 1.1 moved production to the Hetzner swarm and released v0.96.4.
   4. The seed-refresh workflow's PR path is verified end-to-end (a real season transition, or a controlled simulation), with the run recorded on #501 (HOUSE-04)
   5. `docs/roadmap.md` is deleted and its live items are carried into `.planning/` (ARCH-11 and § Carried over), leaving `.planning/ROADMAP.md` as the one roadmap file (HOUSE-05, done 2026-11-02)
 
-**Plans**: 22/24 plans executed (re-planned 2026-11-14 per 02-CONTEXT.md D-29; 02-01 superseded by 02-13; gap closure 02-16 to 02-25 added 2026-11-15 per 02-VERIFICATION.md gaps_found and D-33; 02-23 split from 02-17; 02-24 split from 02-23 and 02-25 from 02-18 for context size). Reconciled with develop c59e29ec (0.99.0) on 2026-11-30: 02-21 and 02-22 are open, and production runs 0.99.0. Where each finished plan landed: `02-RECONCILE.md`
+**Plans**: 22/24 plans executed (re-planned 2026-11-14 per 02-CONTEXT.md D-29; 02-01 superseded by 02-13; gap closure 02-16 to 02-25 added 2026-11-15 per 02-VERIFICATION.md gaps_found and D-33; 02-23 split from 02-17; 02-24 split from 02-23 and 02-25 from 02-18 for context size). Reconciled with develop c59e29ec (0.99.0) on 2026-11-30: 02-21 and 02-22 are open and need a re-plan after the 2026-12-01 freeze lift; production runs 0.99.0. Where each finished plan landed: `02-RECONCILE.md`
 
 Plans:
 **Wave 1**
@@ -234,11 +234,11 @@ Plans:
 
 **Wave 21** *(blocked on Wave 20 completion)*
 
-- [ ] 02-21-PLAN.md — Release 0.99.1 (D-33): release gate and final check on develop, Andrei's freeze and sign-off, cut, upload pre-flight, release PR, tag, per-leg read, pin (DOCS-02). Open: a session runs Task 1 and, after Andrei's `go 0.99.1`, Task 3; no manual production step
+- [ ] 02-21-PLAN.md — Release 0.99.1 (D-33): release gate and final check on develop, Andrei's freeze and sign-off, cut, upload pre-flight, release PR, tag, per-leg read, pin (DOCS-02). Re-plan: the develop freeze was lifted on 2026-12-01, so the release is no longer docs-only (`.planning/STATE.md`); no manual production step
 
 **Wave 22** *(blocked on Wave 21 completion)*
 
-- [ ] 02-22-PLAN.md — Production 0.99.1: corrected docs live, maps still 404, D-23 production render at a browser checkpoint; DOCS-02 complete with DOCS-01, HOUSE-03, HOUSE-04, HOUSE-05 on their verification evidence (DOCS-02). Open: waits for 02-21; a session does every step, Andrei renders only when no session has a browser tool
+- [ ] 02-22-PLAN.md — Production 0.99.1: corrected docs live, maps still 404, D-23 production render at a browser checkpoint; DOCS-02 complete with DOCS-01, HOUSE-03, HOUSE-04, HOUSE-05 on their verification evidence (DOCS-02). Re-plan: waits for the 02-21 re-plan (freeze lifted 2026-12-01); a session does every step, Andrei renders only when no session has a browser tool
 
 Superseded: 02-01-PLAN.md (release 0.95.7; `status: superseded`, D-29)
 
