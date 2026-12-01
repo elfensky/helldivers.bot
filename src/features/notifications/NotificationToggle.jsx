@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useTrack } from '@/shared/hooks/useTrack.mjs';
 import { reportError } from '@/shared/utils/observability.mjs';
@@ -54,13 +54,15 @@ async function serviceWorkerReady(timeoutMs = SERVICE_WORKER_READY_TIMEOUT_MS) {
 }
 
 /**
- * Reports a toggle failure to GlitchTip, except a worker still installing.
+ * Reports a toggle failure to GlitchTip at the default `error` level, above
+ * tryCatch's `warning` copy (see tryCatch.mjs). A worker still installing is
+ * not reported.
  * @param {Error} error the failure to report
  * @param {{stage?: string}} [context] the step that failed
  */
 function reportFailure(error, context = {}) {
     if (error.name === INSTALLING_ERROR) return;
-    reportError(error, { source: 'NotificationToggle', level: 'warning', ...context });
+    reportError(error, { source: 'NotificationToggle', ...context });
 }
 
 /**
@@ -73,8 +75,8 @@ function reportFailure(error, context = {}) {
  * still work). Returns `{ error: Error }` only when push IS supported but
  * the deploy has no VAPID public key configured (D-15) — a misconfiguration
  * the caller must not present as success — or when the worker is not ready
- * in time. A rejected subscribe or POST rejects; the caller wraps it in
- * tryCatch.
+ * in time. A rejected subscribe, or a failed or rejected POST, rejects; the
+ * caller wraps it in tryCatch.
  * @returns {Promise<{error: Error|null}>}
  */
 async function subscribeToPush() {
@@ -98,19 +100,25 @@ async function subscribeToPush() {
         applicationServerKey: urlBase64ToUint8Array(vapidKey),
     });
 
-    await fetch('/api/notifications/subscribe', {
+    const response = await fetch('/api/notifications/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(subscription.toJSON()),
     });
+    // fetch resolves on 4xx/5xx (503 without VAPID keys, 429 from the rate limit).
+    if (!response.ok)
+        throw new Error(`POST /api/notifications/subscribe: ${response.status}`);
 
     return { error: null };
 }
 
 /**
- * Unsubscribes push and DELETEs the subscription on our backend.
+ * DELETEs the subscription on our backend, then unsubscribes push. The DELETE
+ * goes first: when it fails, the browser keeps its subscription, so the toggle
+ * still finds it and a retry sends the DELETE again.
  * Returns `{ error: Error }` only when the worker is not ready in time. A
- * rejected unsubscribe or DELETE rejects; the caller wraps it in tryCatch.
+ * failed DELETE or a rejected unsubscribe rejects; the caller wraps it in
+ * tryCatch.
  * @returns {Promise<{error: Error|null}>}
  */
 async function unsubscribeFromPush() {
@@ -122,13 +130,14 @@ async function unsubscribeFromPush() {
     const subscription = await registration.pushManager.getSubscription();
     if (!subscription) return { error: null };
 
-    const endpoint = subscription.endpoint;
-    await subscription.unsubscribe();
-    await fetch('/api/notifications/subscribe', {
+    const response = await fetch('/api/notifications/subscribe', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ endpoint }),
+        body: JSON.stringify({ endpoint: subscription.endpoint }),
     });
+    if (!response.ok)
+        throw new Error(`DELETE /api/notifications/subscribe: ${response.status}`);
+    await subscription.unsubscribe();
     return { error: null };
 }
 
@@ -136,6 +145,8 @@ export default function NotificationToggle() {
     const [state, setState] = useState('loading'); // loading | unsupported | denied | enabled | disabled | error
     const [busy, setBusy] = useState(false);
     const [retryToken, setRetryToken] = useState(0);
+    // The click that failed, if one did: Retry repeats it instead of re-checking.
+    const failedActionRef = useRef(/** @type {'enable' | 'disable' | null} */ (null));
     const track = useTrack();
 
     useEffect(() => {
@@ -217,9 +228,73 @@ export default function NotificationToggle() {
         );
     }
 
+    /**
+     * @param {Error} error the failure
+     * @param {string} stage the step that failed
+     * @param {'enable' | 'disable'} action the click that Retry repeats
+     */
+    function fail(error, stage, action) {
+        reportFailure(error, { stage });
+        track('notification-error');
+        failedActionRef.current = action;
+        setState('error');
+    }
+
+    async function enable() {
+        setBusy(true);
+        // tryCatch turns a rejected permission request, subscribe or POST into an error, so busy clears.
+        const { data: permission, error: permissionError } = await tryCatch(
+            Notification.requestPermission(),
+        );
+        if (permissionError) {
+            fail(permissionError, 'requestPermission', 'enable');
+        } else if (permission === 'granted') {
+            track('notification-enable');
+            const { data, error: thrown } = await tryCatch(subscribeToPush());
+            const error = thrown ?? data?.error;
+            if (error) {
+                fail(error, 'subscribeToPush', 'enable');
+            } else {
+                track('push-subscribe');
+                setState('enabled');
+            }
+        } else if (permission === 'denied') {
+            track('notification-permission-denied');
+        }
+        setBusy(false);
+    }
+
+    async function disable() {
+        setBusy(true);
+        // tryCatch turns a failed DELETE or a rejected unsubscribe into an error, so busy clears.
+        const { data, error: thrown } = await tryCatch(unsubscribeFromPush());
+        const error = thrown ?? data?.error;
+        if (error) {
+            fail(error, 'unsubscribeFromPush', 'disable');
+        } else {
+            track('notification-disable');
+            track('push-unsubscribe');
+            setState('disabled');
+        }
+        setBusy(false);
+    }
+
     function retry() {
         track('notification-retry');
-        setRetryToken((t) => t + 1);
+        const action = failedActionRef.current;
+        failedActionRef.current = null;
+        // After a failed POST the browser is still subscribed, so a fresh check
+        // would show "on": repeat the click. Enable gets the existing
+        // subscription back from pushManager.subscribe() and POSTs it again.
+        if (action === 'enable') {
+            setState('disabled');
+            enable();
+        } else if (action === 'disable') {
+            setState('enabled');
+            disable();
+        } else {
+            setRetryToken((t) => t + 1);
+        }
     }
 
     if (state === 'error') {
@@ -235,47 +310,6 @@ export default function NotificationToggle() {
                 </button>
             </span>
         );
-    }
-
-    function fail(error, stage) {
-        reportFailure(error, { stage });
-        track('notification-error');
-        setState('error');
-    }
-
-    async function enable() {
-        setBusy(true);
-        const permission = await Notification.requestPermission();
-        if (permission === 'granted') {
-            track('notification-enable');
-            // tryCatch turns a rejected subscribe or POST into an error, so busy clears.
-            const { data, error: thrown } = await tryCatch(subscribeToPush());
-            const error = thrown ?? data?.error;
-            if (error) {
-                fail(error, 'subscribeToPush');
-            } else {
-                track('push-subscribe');
-                setState('enabled');
-            }
-        } else if (permission === 'denied') {
-            track('notification-permission-denied');
-        }
-        setBusy(false);
-    }
-
-    async function disable() {
-        setBusy(true);
-        // tryCatch turns a rejected unsubscribe or DELETE into an error, so busy clears.
-        const { data, error: thrown } = await tryCatch(unsubscribeFromPush());
-        const error = thrown ?? data?.error;
-        if (error) {
-            fail(error, 'unsubscribeFromPush');
-        } else {
-            track('notification-disable');
-            track('push-unsubscribe');
-            setState('disabled');
-        }
-        setBusy(false);
     }
 
     if (state === 'enabled') {
