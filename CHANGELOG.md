@@ -40,7 +40,13 @@
   and would have been served cache-first. `/docs/architecture` and `/docs/notifications` describe
   the result (#670).
 - The service worker never caches `/profile` (account data, API keys, the admin user table), so no
-  copy outlives sign-out or loads offline (#670).
+  copy outlives sign-out or loads offline (#670). On activation it deletes the copies that older
+  workers stored: the pre-Serwist `hd1-shell-v3` cache (April 2026, every page with no expiry) and
+  every `/profile` entry in the runtime caches.
+- Enable and Disable notifications no longer stay on `...` when the push subscribe, the unsubscribe or
+  the subscription request fails: the button shows the retryable error state. They wait up to 30
+  seconds for the service worker, so a click during the first install does not fail on a slow link.
+  A wait that ends while the worker still installs is not reported to GlitchTip (#670).
 
 ### Security
 
