@@ -6,6 +6,12 @@
 
 - Unit tests now cover the Sentry sourcemap options, the docs mermaid fences, the rendered diagram definitions and the retired docs claims (Phase 2 validation).
 - `scripts/check-mermaid-fences.mjs` checks every `src/app/docs/**/page.mdx` by default.
+- Dependabot group (#695), 20 minor and patch updates: `next`, `@next/mdx` and
+  `@next/eslint-plugin-next` 16.4.5 to 16.4.6; `@sentry/nextjs` 11.10.0 to 11.19.0;
+  `better-auth` 1.7.16 to 1.7.28; `playwright` 1.64.1 to 1.65.1. Smaller updates ride
+  along. The visual regression tests (CI job and `scripts/visual-tests.sh`) run in
+  `mcr.microsoft.com/playwright:v1.65.1-noble`, to match the `playwright` devDependency.
+  That image ships Node 26. No baseline is rewritten.
 
 ### Fixed
 
