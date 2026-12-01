@@ -109,21 +109,19 @@ export async function DELETE(request) {
         return errorResponse(400, start, 'Missing endpoint');
     }
 
+    // deleteMany: a missing row (already unsubscribed) is a 0 count, not an error.
     const { error: dbError } = await tryCatch(
-        db.push_subscription.delete({ where: { endpoint } }),
+        db.push_subscription.deleteMany({ where: { endpoint } }),
     );
 
     if (dbError) {
-        // Ignore "not found" errors — already unsubscribed
-        if (!dbError.message?.includes('Record to delete does not exist')) {
-            console.error('Push subscription delete error:', dbError.message);
-            reportError(dbError, {
-                route: '/api/notifications/subscribe',
-                method: 'DELETE',
-                stage: 'delete',
-            });
-            return errorResponse(500, start, 'Failed to remove subscription');
-        }
+        console.error('Push subscription delete error:', dbError.message);
+        reportError(dbError, {
+            route: '/api/notifications/subscribe',
+            method: 'DELETE',
+            stage: 'delete',
+        });
+        return errorResponse(500, start, 'Failed to remove subscription');
     }
 
     return successResponse(200, start, { unsubscribed: true });

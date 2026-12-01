@@ -58,7 +58,9 @@ const validBody = {
 
 beforeEach(() => {
     vi.mocked(db.push_subscription.upsert).mockReset().mockResolvedValue({});
-    vi.mocked(db.push_subscription.delete).mockReset().mockResolvedValue({});
+    vi.mocked(db.push_subscription.deleteMany)
+        .mockReset()
+        .mockResolvedValue({ count: 1 });
     vi.mocked(enforceRateLimit)
         .mockReset()
         .mockResolvedValue({ error: null, headers: {} });
@@ -215,7 +217,7 @@ describe('DELETE /api/notifications/subscribe', () => {
         expect(res.status).toBe(400);
         const body = await res.json();
         expect(body.error).toBe('Invalid JSON');
-        expect(db.push_subscription.delete).not.toHaveBeenCalled();
+        expect(db.push_subscription.deleteMany).not.toHaveBeenCalled();
     });
 
     test('returns 400 when endpoint is missing', async () => {
@@ -223,13 +225,13 @@ describe('DELETE /api/notifications/subscribe', () => {
         expect(res.status).toBe(400);
         const body = await res.json();
         expect(body.error).toBe('Missing endpoint');
-        expect(db.push_subscription.delete).not.toHaveBeenCalled();
+        expect(db.push_subscription.deleteMany).not.toHaveBeenCalled();
     });
 
     test('returns 400 when endpoint is not a string', async () => {
         const res = await DELETE(deleteJson({ endpoint: 12345 }));
         expect(res.status).toBe(400);
-        expect(db.push_subscription.delete).not.toHaveBeenCalled();
+        expect(db.push_subscription.deleteMany).not.toHaveBeenCalled();
     });
 
     test('returns 200 + unsubscribed envelope on successful delete', async () => {
@@ -242,18 +244,14 @@ describe('DELETE /api/notifications/subscribe', () => {
             message: 'OK',
             data: { unsubscribed: true },
         });
-        expect(db.push_subscription.delete).toHaveBeenCalledWith({
+        expect(db.push_subscription.deleteMany).toHaveBeenCalledWith({
             where: { endpoint: validBody.endpoint },
         });
     });
 
-    test('returns 200 (graceful) when row does not exist (Prisma "Record to delete does not exist")', async () => {
-        // Match the actual Prisma error message substring the source checks for.
-        vi.mocked(db.push_subscription.delete).mockRejectedValue(
-            new Error(
-                'An operation failed because it depends on one or more records that were required but not found. Record to delete does not exist.',
-            ),
-        );
+    test('returns 200 when no row matches the endpoint (already unsubscribed)', async () => {
+        // deleteMany resolves with count 0 for a missing row; it never throws P2025.
+        vi.mocked(db.push_subscription.deleteMany).mockResolvedValue({ count: 0 });
 
         const res = await DELETE(deleteJson({ endpoint: validBody.endpoint }));
         expect(res.status).toBe(200);
@@ -262,14 +260,14 @@ describe('DELETE /api/notifications/subscribe', () => {
     });
 
     test('returns 500 when delete throws for an unrelated reason', async () => {
-        vi.mocked(db.push_subscription.delete).mockRejectedValue(
+        vi.mocked(db.push_subscription.deleteMany).mockRejectedValue(
             new Error('connection refused'),
         );
         const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
         const res = await DELETE(deleteJson({ endpoint: validBody.endpoint }));
         // Lock that delete WAS attempted.
-        expect(db.push_subscription.delete).toHaveBeenCalledTimes(1);
+        expect(db.push_subscription.deleteMany).toHaveBeenCalledTimes(1);
         expect(res.status).toBe(500);
         const body = await res.json();
         expect(body.error).toBe('Failed to remove subscription');
@@ -308,7 +306,7 @@ describe('/api/notifications/subscribe — same-origin + rate limit', () => {
             ),
         );
         expect(res.status).toBe(403);
-        expect(db.push_subscription.delete).not.toHaveBeenCalled();
+        expect(db.push_subscription.deleteMany).not.toHaveBeenCalled();
     });
 
     test('POST delegates to the push limiter (keyed by client IP) and returns its 429', async () => {
