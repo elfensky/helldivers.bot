@@ -40,35 +40,32 @@ function installBrowserAPIs({
     );
 
     // navigator.serviceWorker.ready -> { pushManager: { getSubscription, subscribe } }
+    // The browser's subscription: subscribe() sets it, unsubscribe() clears it.
+    let current = null;
+    const makeSubscription = (endpoint) => ({
+        endpoint,
+        toJSON: () => ({ endpoint, keys: { p256dh: 'p', auth: 'a' } }),
+        unsubscribe: vi.fn(() => {
+            current = null;
+            return Promise.resolve(true);
+        }),
+    });
     const subscription =
-        hasSubscription ?
-            {
-                endpoint: 'https://example.com/push/abc',
-                toJSON: () => ({
-                    endpoint: 'https://example.com/push/abc',
-                    keys: { p256dh: 'p', auth: 'a' },
-                }),
-                unsubscribe: vi.fn(() => Promise.resolve()),
-            }
-        :   null;
+        hasSubscription ? makeSubscription('https://example.com/push/abc') : null;
+    current = subscription;
+    const newSubscription = makeSubscription('https://example.com/push/new');
 
-    const subscribeMock = vi.fn(() =>
-        subscribeRejection ?
-            Promise.reject(subscribeRejection)
-        :   Promise.resolve({
-                endpoint: 'https://example.com/push/new',
-                toJSON: () => ({
-                    endpoint: 'https://example.com/push/new',
-                    keys: { p256dh: 'p', auth: 'a' },
-                }),
-            }),
-    );
+    const subscribeMock = vi.fn(() => {
+        if (subscribeRejection) return Promise.reject(subscribeRejection);
+        current = newSubscription;
+        return Promise.resolve(newSubscription);
+    });
 
     const pushManager = {
         getSubscription: vi.fn(() =>
             getSubscriptionRejection ?
                 Promise.reject(getSubscriptionRejection)
-            :   Promise.resolve(subscription),
+            :   Promise.resolve(current),
         ),
         subscribe: subscribeMock,
     };
@@ -97,7 +94,7 @@ function installBrowserAPIs({
         vi.stubEnv('NEXT_PUBLIC_VAPID_PUBLIC_KEY', 'BAxyz-_=');
     }
 
-    return { subscription, subscribeMock, pushManager };
+    return { subscription, newSubscription, subscribeMock, pushManager };
 }
 
 // A worker that never gets ready; `installing` says whether one is still
@@ -632,8 +629,8 @@ describe('NotificationToggle — rejected push calls', () => {
 });
 
 describe('NotificationToggle — HTTP errors from the subscription endpoint', () => {
-    test('Enable with a non-OK POST shows the error state; Retry subscribes and POSTs again', async () => {
-        const { subscribeMock } = installBrowserAPIs({
+    test('Enable with a non-OK POST drops the browser subscription and shows the error state; Retry subscribes and POSTs again', async () => {
+        const { subscribeMock, newSubscription, pushManager } = installBrowserAPIs({
             permission: 'default',
             fetchOk: false,
         });
@@ -644,15 +641,18 @@ describe('NotificationToggle — HTTP errors from the subscription endpoint', ()
         await waitFor(() => {
             expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
         });
+        expect(newSubscription.unsubscribe).toHaveBeenCalledTimes(1);
+        await expect(pushManager.getSubscription()).resolves.toBeNull();
         expect(screen.queryByText('Notifications on')).not.toBeInTheDocument();
         expect(trackMock).not.toHaveBeenCalledWith('push-subscribe');
-        expect(reportErrorMock).toHaveBeenCalledWith(
-            expect.objectContaining({ message: expect.stringContaining('500') }),
-            { source: 'NotificationToggle', stage: 'subscribeToPush' },
-        );
+        expect(reportErrorMock.mock.calls).toEqual([
+            [
+                expect.objectContaining({ message: expect.stringContaining('500') }),
+                { source: 'NotificationToggle', stage: 'subscribeToPush' },
+            ],
+        ]);
 
-        // The server answers now. Retry repeats Enable instead of a fresh check,
-        // which would find the browser subscription and show "on".
+        // The server answers now. Retry repeats Enable.
         globalThis.fetch.mockResolvedValue({ ok: true, status: 201 });
         fireEvent.click(screen.getByRole('button', { name: /Retry/i }));
 
@@ -693,5 +693,80 @@ describe('NotificationToggle — HTTP errors from the subscription endpoint', ()
         );
         expect(deletes).toHaveLength(2);
         expect(subscription.unsubscribe).toHaveBeenCalledTimes(1);
+    });
+
+    test('a reload after a failed Enable shows "Enable notifications", not "Notifications on"', async () => {
+        installBrowserAPIs({ permission: 'default', fetchOk: false });
+
+        const { unmount } = render(<NotificationToggle />);
+        fireEvent.click(await screen.findByText('Enable notifications'));
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+        });
+        unmount();
+
+        // The permission stays granted after a reload.
+        Notification.permission = 'granted';
+        render(<NotificationToggle />);
+
+        expect(await screen.findByText('Enable notifications')).toBeInTheDocument();
+        expect(screen.queryByText('Notifications on')).not.toBeInTheDocument();
+    });
+
+    test('a failed unsubscribe after a non-OK POST keeps the POST error as the reported failure', async () => {
+        const { newSubscription } = installBrowserAPIs({
+            permission: 'default',
+            fetchOk: false,
+        });
+        const unsubscribeError = new Error('unsubscribe boom');
+        newSubscription.unsubscribe.mockRejectedValue(unsubscribeError);
+
+        render(<NotificationToggle />);
+        fireEvent.click(await screen.findByText('Enable notifications'));
+
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+        });
+        expect(screen.queryByText('...')).not.toBeInTheDocument();
+        expect(reportErrorMock.mock.calls).toEqual([
+            [unsubscribeError, { source: 'tryCatch', level: 'warning' }],
+            [
+                expect.objectContaining({ message: expect.stringContaining('POST') }),
+                { source: 'NotificationToggle', stage: 'subscribeToPush' },
+            ],
+        ]);
+    });
+
+    test('a 429 from the POST shows the error state + Retry without a GlitchTip report', async () => {
+        const { newSubscription } = installBrowserAPIs({ permission: 'default' });
+        globalThis.fetch.mockResolvedValue({ ok: false, status: 429 });
+
+        render(<NotificationToggle />);
+        fireEvent.click(await screen.findByText('Enable notifications'));
+
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+        });
+        expect(newSubscription.unsubscribe).toHaveBeenCalledTimes(1);
+        expect(trackMock).toHaveBeenCalledWith('notification-error');
+        expect(reportErrorMock).not.toHaveBeenCalled();
+    });
+
+    test('a 429 from the DELETE shows the error state + Retry without a GlitchTip report', async () => {
+        const { subscription } = installBrowserAPIs({
+            permission: 'granted',
+            hasSubscription: true,
+        });
+        globalThis.fetch.mockResolvedValue({ ok: false, status: 429 });
+
+        render(<NotificationToggle />);
+        fireEvent.click(await screen.findByText('Notifications on'));
+
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+        });
+        expect(subscription.unsubscribe).not.toHaveBeenCalled();
+        expect(trackMock).toHaveBeenCalledWith('notification-error');
+        expect(reportErrorMock).not.toHaveBeenCalled();
     });
 });

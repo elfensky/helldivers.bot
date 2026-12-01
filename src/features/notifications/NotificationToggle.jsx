@@ -15,6 +15,9 @@ const SERVICE_WORKER_INSTALL_TIMEOUT_MS = 30000;
 // The wait ended while a worker was still installing: expected on a slow
 // first visit, so it shows the retryable error state but is not reported.
 const INSTALLING_ERROR = 'ServiceWorkerInstallingError';
+// The subscription endpoint answered 429 (its rate limit): expected, so it
+// shows the retryable error state but is not reported.
+const RATE_LIMITED_ERROR = 'RateLimitedError';
 
 function urlBase64ToUint8Array(base64String) {
     const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -54,14 +57,28 @@ async function serviceWorkerReady(timeoutMs = SERVICE_WORKER_READY_TIMEOUT_MS) {
 }
 
 /**
+ * The error for a non-OK answer from the subscription endpoint, or null.
+ * fetch resolves on 4xx/5xx (503 without VAPID keys, 429 from the rate limit).
+ * @param {string} method the request method
+ * @param {Response} response the endpoint's answer
+ * @returns {Error|null}
+ */
+function httpError(method, response) {
+    if (response.ok) return null;
+    const error = new Error(`${method} /api/notifications/subscribe: ${response.status}`);
+    if (response.status === 429) error.name = RATE_LIMITED_ERROR;
+    return error;
+}
+
+/**
  * Reports a toggle failure to GlitchTip at the default `error` level, above
- * tryCatch's `warning` copy (see tryCatch.mjs). A worker still installing is
- * not reported.
+ * tryCatch's `warning` copy (see tryCatch.mjs). A worker still installing and
+ * a 429 from the rate limit are not reported.
  * @param {Error} error the failure to report
  * @param {{stage?: string}} [context] the step that failed
  */
 function reportFailure(error, context = {}) {
-    if (error.name === INSTALLING_ERROR) return;
+    if (error.name === INSTALLING_ERROR || error.name === RATE_LIMITED_ERROR) return;
     reportError(error, { source: 'NotificationToggle', ...context });
 }
 
@@ -74,9 +91,10 @@ function reportFailure(error, context = {}) {
  * are indistinguishable to the caller by design (web notifications alone
  * still work). Returns `{ error: Error }` only when push IS supported but
  * the deploy has no VAPID public key configured (D-15) — a misconfiguration
- * the caller must not present as success — or when the worker is not ready
- * in time. A rejected subscribe, or a failed or rejected POST, rejects; the
- * caller wraps it in tryCatch.
+ * the caller must not present as success — when the worker is not ready in
+ * time, or when the POST fails or rejects. After a failed POST it unsubscribes
+ * the browser, so a reload does not show "on" for a subscription the server
+ * never stored. A rejected subscribe rejects; the caller wraps it in tryCatch.
  * @returns {Promise<{error: Error|null}>}
  */
 async function subscribeToPush() {
@@ -100,15 +118,19 @@ async function subscribeToPush() {
         applicationServerKey: urlBase64ToUint8Array(vapidKey),
     });
 
-    const response = await fetch('/api/notifications/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(subscription.toJSON()),
-    });
-    // fetch resolves on 4xx/5xx (503 without VAPID keys, 429 from the rate limit).
-    if (!response.ok)
-        throw new Error(`POST /api/notifications/subscribe: ${response.status}`);
-
+    const { data: response, error: postError } = await tryCatch(
+        fetch('/api/notifications/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(subscription.toJSON()),
+        }),
+    );
+    const failure = postError ?? httpError('POST', response);
+    if (failure) {
+        // A failed unsubscribe is reported by tryCatch; the POST error stays the result.
+        await tryCatch(subscription.unsubscribe());
+        return { error: failure };
+    }
     return { error: null };
 }
 
@@ -116,9 +138,9 @@ async function subscribeToPush() {
  * DELETEs the subscription on our backend, then unsubscribes push. The DELETE
  * goes first: when it fails, the browser keeps its subscription, so the toggle
  * still finds it and a retry sends the DELETE again.
- * Returns `{ error: Error }` only when the worker is not ready in time. A
- * failed DELETE or a rejected unsubscribe rejects; the caller wraps it in
- * tryCatch.
+ * Returns `{ error: Error }` when the worker is not ready in time or the
+ * DELETE answers with an HTTP error. A rejected DELETE or unsubscribe rejects;
+ * the caller wraps it in tryCatch.
  * @returns {Promise<{error: Error|null}>}
  */
 async function unsubscribeFromPush() {
@@ -135,8 +157,8 @@ async function unsubscribeFromPush() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ endpoint: subscription.endpoint }),
     });
-    if (!response.ok)
-        throw new Error(`DELETE /api/notifications/subscribe: ${response.status}`);
+    const deleteError = httpError('DELETE', response);
+    if (deleteError) return { error: deleteError };
     await subscription.unsubscribe();
     return { error: null };
 }
@@ -242,7 +264,7 @@ export default function NotificationToggle() {
 
     async function enable() {
         setBusy(true);
-        // tryCatch turns a rejected permission request, subscribe or POST into an error, so busy clears.
+        // tryCatch turns a rejected permission request or subscribe into an error, so busy clears.
         const { data: permission, error: permissionError } = await tryCatch(
             Notification.requestPermission(),
         );
@@ -266,7 +288,7 @@ export default function NotificationToggle() {
 
     async function disable() {
         setBusy(true);
-        // tryCatch turns a failed DELETE or a rejected unsubscribe into an error, so busy clears.
+        // tryCatch turns a rejected DELETE or unsubscribe into an error, so busy clears.
         const { data, error: thrown } = await tryCatch(unsubscribeFromPush());
         const error = thrown ?? data?.error;
         if (error) {
@@ -283,9 +305,10 @@ export default function NotificationToggle() {
         track('notification-retry');
         const action = failedActionRef.current;
         failedActionRef.current = null;
-        // After a failed POST the browser is still subscribed, so a fresh check
-        // would show "on": repeat the click. Enable gets the existing
-        // subscription back from pushManager.subscribe() and POSTs it again.
+        // After a failed DELETE, or a failed POST whose unsubscribe also failed,
+        // the browser is still subscribed, so a fresh check would show "on":
+        // repeat the click. Enable gets a subscription from
+        // pushManager.subscribe() (the old one, if it is still there) and POSTs it.
         if (action === 'enable') {
             setState('disabled');
             enable();
