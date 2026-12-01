@@ -39,6 +39,8 @@
   (`ignoreURLParametersMatching` in `src/sw.js`). It no longer holds `/`, which renders the session
   and would have been served cache-first. `/docs/architecture` and `/docs/notifications` describe
   the result (#670).
+- The service worker never caches `/profile` (account data, API keys, the admin user table), so no
+  copy outlives sign-out or loads offline (#670).
 
 ### Security
 

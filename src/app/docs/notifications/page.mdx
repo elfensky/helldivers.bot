@@ -182,6 +182,7 @@ The admin section on the profile page (`/profile`) has a Debug section with two 
 - **Notification clicks**: Focuses existing tab or opens new one
 - **Caching**: the precache serves build chunks, Serwist `defaultCache` handles runtime caching (see Caching Strategy below)
 - **API exclusion**: Explicit `NetworkOnly` route for `/api/*` — live data is never cached
+- **Private pages**: Explicit `NetworkOnly` route for `/profile` and its subpaths, HTML and RSC alike — the account page is never cached
 
 ## PWA & Offline
 
@@ -189,7 +190,7 @@ The app is a Progressive Web App with offline support powered by Serwist (`@serw
 
 ### Service Worker Registration and Updates
 
-`ServiceWorkerRegister` (`src/shared/components/ServiceWorkerRegister.jsx`, in the root layout) registers `/sw.js` in production builds. `serwist build` (configurator mode) builds the worker but does not register it. `SerwistProvider` from `@serwist/next/react` is not used: by default it adds an unguarded `location.reload()` on `online`, registers a module worker, and sends every client navigation to the worker, which then fetches the page a second time. A failed registration is reported to GlitchTip at `warning`. A `SecurityError` (site data blocked) is expected and is not reported. `next dev` registers nothing.
+`ServiceWorkerRegister` (`src/shared/components/ServiceWorkerRegister.jsx`, in the root layout) registers `/sw.js` in production builds, after the page's `load` event, so the precache download does not compete with the first page load. `serwist build` (configurator mode) builds the worker but does not register it. `SerwistProvider` from `@serwist/next/react` is not used: by default it adds an unguarded `location.reload()` on `online`, registers a module worker, and sends every client navigation to the worker, which then fetches the page a second time. A failed registration is reported to GlitchTip at `warning`. A `SecurityError` (site data blocked) is expected and is not reported. `next dev` registers nothing.
 
 The service worker (`src/sw.js`) uses `skipWaiting: true` and `clientsClaim: true` — new versions activate immediately on install without user interaction, take control of open tabs, and do not reload the page. `next.config.mjs` serves `/sw.js` with `Cache-Control: no-cache, no-store, must-revalidate`, so the browser checks for a new version on every navigation.
 
@@ -197,23 +198,25 @@ The service worker (`src/sw.js`) uses `skipWaiting: true` and `clientsClaim: tru
 
 Serwist manages two layers of caching:
 
-**Precaching (build-time):** Serwist generates a precache manifest at build time for the build output and `public/`. Chunk file names carry content hashes, so a deploy replaces only the changed files. No manual version bumps needed. Next appends `?dpl=<deploymentId>` to chunk URLs and the manifest lists them without it, so `src/sw.js` adds `dpl` to `ignoreURLParametersMatching`. The precache serves its entries cache-first. It holds no page: `/` renders the session (header, admin widget), and a cache-first copy would freeze it.
+**Precaching (build-time):** Serwist generates a precache manifest at build time for the build output and `public/`. Chunk file names carry content hashes, so a deploy replaces only the changed files. No manual version bumps needed. Next appends `?dpl=<deploymentId>` to chunk URLs and the manifest lists them without it, so `src/sw.js` adds `dpl` to `ignoreURLParametersMatching`. The precache serves its entries cache-first. It holds no page (`precachePrerendered: false` in `serwist.config.js`): `/` renders the session (header, admin widget), and a cache-first copy would freeze it.
 
-**Runtime caching:** the precache answers first. Requests that it does not answer go through Serwist's `defaultCache` from `@serwist/next/worker`, which provides Next.js-optimized strategies:
+**Runtime caching:** the precache answers first. Requests that it does not answer go through the two `NetworkOnly` rules in `src/sw.js`, then Serwist's `defaultCache` from `@serwist/next/worker`, which provides Next.js-optimized strategies:
 
-| Request Type                                            | Strategy                 | Rationale                                                 |
-| ------------------------------------------------------- | ------------------------ | --------------------------------------------------------- |
-| API routes (`/api/*`)                                   | NetworkOnly (explicit)   | Live data must never be served from cache                 |
-| Navigation                                              | Network-first            | HTML must match current build                             |
-| `/_next/static` scripts, the site's own audio and video | Cache-first              | Serve from cache, fetch only on a miss                    |
-| The site's own images, other scripts and stylesheets    | Stale-while-revalidate   | Serve fast from cache, update in background               |
-| Fonts (`?dpl=` on the URL)                              | Network-first (`others`) | `defaultCache`'s `$`-anchored font regex misses the query |
+| Request Type                                                | Strategy                 | Rationale                                                 |
+| ----------------------------------------------------------- | ------------------------ | --------------------------------------------------------- |
+| Build chunks (`/_next/static` JS and CSS), `public/` files  | Precache, cache-first    | Content-hashed; `?dpl=` is ignored when matching          |
+| API routes (`/api/*`)                                       | NetworkOnly (explicit)   | Live data must never be served from cache                 |
+| `/profile` and its subpaths                                 | NetworkOnly (explicit)   | Account data and API keys must never be stored            |
+| Navigation                                                  | Network-first            | HTML must match current build                             |
+| The site's own audio and video                              | Cache-first              | Serve from cache, fetch only on a miss                    |
+| Optimized images (`/_next/image`), other images and scripts | Stale-while-revalidate   | Serve fast from cache, update in background               |
+| Fonts (`?dpl=` on the URL)                                  | Network-first (`others`) | `defaultCache`'s `$`-anchored font regex misses the query |
 
 ### Offline Behavior
 
 When offline, a page visited before loads and shows the last known war data:
 
-1. **Shell**: the SW serves the page's last copy from the runtime cache and its chunks from the precache, so the page renders and hydrates. A page never visited online has no offline copy.
+1. **Shell**: the SW serves the page's last copy from the runtime cache and its chunks from the precache, so the page renders and hydrates. A page has an offline copy only if it was visited while the service worker controlled the tab. The very first page of the first visit has none, because the worker installs after that page loads. The copy lasts at most 24 hours: the `pages` and `others` caches keep 32 entries for 24 hours. After a deploy, an old cached page may not load its scripts offline, because the new worker removes the old chunks from the precache. `/profile` never has an offline copy.
 2. **Data**: `useLiveData` hook falls back to `localStorage` (`hd1-live-cache-v1`)
 3. **Status**: StatusDot shows red "offline" indicator (via `navigator.onLine` check)
 4. **Timestamps**: "Last updated X ago" via `formatTimeAgo` shows data age
