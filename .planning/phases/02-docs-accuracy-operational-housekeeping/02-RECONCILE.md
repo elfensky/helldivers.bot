@@ -46,6 +46,8 @@ Each PR below is merged. Each merge commit is on develop, except the two release
 
 ## Open plans
 
+**Superseded 2026-12-01:** the freeze lift voids the steps below (freeze announcement, `go 0.99.1`). A re-plan of 02-21 and 02-22 comes first (`.planning/STATE.md`).
+
 - **02-21** (release 0.99.1) and **02-22** (production check of 0.99.1). Neither has started.
 - Each plan has a `## Who does what` section. It separates the steps a session can do from the steps that need Andrei.
 - Andrei's steps: the freeze announcement and `go 0.99.1` at 02-21 Task 2, a rollback decision if a release leg fails, and the 02-22 production render only when no session has a browser tool. No step pulls or restarts anything on the production host.

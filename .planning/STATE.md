@@ -102,7 +102,7 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-24: /docs/data-flow re-check found no D-08 drift; ten wording and excerpt fixes landed in one lane commit (1894d747), CHECKED re-issued at that commit
 - [Phase 02]: 02-18: a skipped Sentry upload (empty project, empty org or zero maps) passes the build and ships without uploaded maps; /docs/infrastructure says so and issue #686 tracks the CI guard; /docs/database re-check fixed nine statements in lane commit 4ac3350c
 - [Phase 02]: 02-25: CI secret ids and the Umami host are described by role on /docs/infrastructure (D-06); the plan 02-08 row that said none were present was wrong
-- [Phase 02]: 02-19: develop frozen until the v0.99.1 tag (Andrei, 2026-11-15 21:40); 0.99.1 stays docs-only (D-33); PR #680 waits until after the tag. Gap closure landed as PR #687, develop head 67019064
+- [Phase 02]: 02-19: develop frozen until the v0.99.1 tag (Andrei, 2026-11-15 21:40); 0.99.1 stays docs-only (D-33); PR #680 waits until after the tag. Gap closure landed as PR #687, develop head 67019064 (superseded 2026-12-01, next entry)
 - [Phase 02]: 2026-12-01: Andrei lifted the develop freeze to merge the open code and dependency PRs (#680, #691, #695, #696, #641, #698); this supersedes the 02-19 freeze entry. The next release carries code, so D-33 (docs-only 0.99.1) no longer holds and 02-20 to 02-22 need a re-plan
 - [Phase 02]: IN-04 recorded as fixed with a Partly fixed: Source cell (node-to-panel direction unchecked); IN-02 skipped with its reason
 
