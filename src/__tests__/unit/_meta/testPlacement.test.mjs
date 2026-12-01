@@ -17,8 +17,8 @@ import { fileURLToPath } from 'node:url';
 // (StatGrid.StatCard.test.jsx tests StatCard inside StatGrid.jsx); the rule
 // ignores it. Escape hatches, all name-based so there is no allowlist to rot:
 //
-//   *.contract.test.*      a contract spanning several modules, placed in the
-//   *.integration.test.*   directory of the code it covers
+//   *.contract.{test,spec}.*      a contract spanning several modules, placed in
+//   *.integration.{test,spec}.*   the directory of the code it covers
 //   src/__tests__/unit/_meta/**    tests of the repo itself, not of a module
 //   src/__tests__/unit/public/**   tests of public/<path>, mirrored here
 //                                  because public/ is served as static files
@@ -78,7 +78,7 @@ function misplacement(abs) {
         return 'a unit test outside unit/_meta and unit/public; move it beside its module';
     }
 
-    if (/\.(contract|integration)\.(test|spec)\./.test(rel)) return null;
+    if (/\.(contract|integration)\.(test|spec)\./.test(path.basename(abs))) return null;
     return hasSibling(path.dirname(abs), base) ? null : (
             `needs src/${path.dirname(rel)}/${base}.* in the same directory`
         );
@@ -93,6 +93,10 @@ describe('unit tests sit beside the module they test', () => {
             ['src/features/stats/StatGrid.StatCard.test.jsx', null],
             ['src/features/dashboard/anything.contract.test.mjs', null],
             ['src/features/dashboard/anything.integration.spec.mjs', null],
+            [
+                'src/features/x.integration.spec.fixtures/orphan.test.mjs',
+                'needs src/features/x.integration.spec.fixtures/orphan.*',
+            ],
             ['src/__tests__/unit/_meta/anything.test.mjs', null],
             ['src/__tests__/unit/public/workers/cron.test.mjs', null],
             [
@@ -113,6 +117,8 @@ describe('unit tests sit beside the module they test', () => {
             if (expected === null) expect(why, rel).toBeNull();
             else expect(why, rel).toContain(expected);
         }
+        // The public/ scan must see tests Vitest would never run.
+        expect(PUBLIC_TEST_FILE.test('cron.test.cjs')).toBe(true);
 
         const offenders = [
             ...testFiles(SRC),
@@ -145,7 +151,7 @@ describe('unit tests sit beside the module they test', () => {
                     '     src/features/stats/StatGrid.StatCard.test.jsx). Several test files',
                     '     may share one module via <Module>.<concern>.test.*.',
                     '  3. If it has no single module, use an escape hatch:',
-                    '     *.contract.test.* or *.integration.test.* in the directory it covers;',
+                    '     *.contract.{test,spec}.* or *.integration.{test,spec}.* in the directory it covers;',
                     '     src/__tests__/unit/_meta/** for tests of the repo itself;',
                     '     src/__tests__/unit/public/<path> for a module in public/<path>.',
                     '',
