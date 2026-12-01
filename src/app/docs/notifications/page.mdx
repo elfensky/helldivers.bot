@@ -180,7 +180,7 @@ The admin section on the profile page (`/profile`) has a Debug section with two 
 
 - **Push events**: Parses payload, validates `icon`/`badge` same-origin, passes `tag`/`renotify` to `showNotification()`
 - **Notification clicks**: Focuses existing tab or opens new one
-- **Caching**: the precache serves build chunks, Serwist `defaultCache` handles runtime caching (see [Caching Strategy](#caching-strategy))
+- **Caching**: the precache serves build chunks, Serwist `defaultCache` handles runtime caching (see Caching Strategy below)
 - **API exclusion**: Explicit `NetworkOnly` route for `/api/*` — live data is never cached
 
 ## PWA & Offline
@@ -199,14 +199,15 @@ Serwist manages two layers of caching:
 
 **Precaching (build-time):** Serwist generates a precache manifest at build time for the build output and `public/`. Chunk file names carry content hashes, so a deploy replaces only the changed files. No manual version bumps needed. Next appends `?dpl=<deploymentId>` to chunk URLs and the manifest lists them without it, so `src/sw.js` adds `dpl` to `ignoreURLParametersMatching`. The precache serves its entries cache-first. It holds no page: `/` renders the session (header, admin widget), and a cache-first copy would freeze it.
 
-**Runtime caching:** Serwist's `defaultCache` from `@serwist/next/worker` provides Next.js-optimized strategies:
+**Runtime caching:** the precache answers first. Requests that it does not answer go through Serwist's `defaultCache` from `@serwist/next/worker`, which provides Next.js-optimized strategies:
 
-| Request Type                                                | Strategy               | Rationale                                   |
-| ----------------------------------------------------------- | ---------------------- | ------------------------------------------- |
-| API routes (`/api/*`)                                       | NetworkOnly (explicit) | Live data must never be served from cache   |
-| Navigation                                                  | Network-first          | HTML must match current build               |
-| `/_next/static` scripts, the site's own audio and video     | Cache-first            | Serve from cache, fetch only on a miss      |
-| The site's own images, fonts, other scripts and stylesheets | Stale-while-revalidate | Serve fast from cache, update in background |
+| Request Type                                            | Strategy                 | Rationale                                                 |
+| ------------------------------------------------------- | ------------------------ | --------------------------------------------------------- |
+| API routes (`/api/*`)                                   | NetworkOnly (explicit)   | Live data must never be served from cache                 |
+| Navigation                                              | Network-first            | HTML must match current build                             |
+| `/_next/static` scripts, the site's own audio and video | Cache-first              | Serve from cache, fetch only on a miss                    |
+| The site's own images, other scripts and stylesheets    | Stale-while-revalidate   | Serve fast from cache, update in background               |
+| Fonts (`?dpl=` on the URL)                              | Network-first (`others`) | `defaultCache`'s `$`-anchored font regex misses the query |
 
 ### Offline Behavior
 
