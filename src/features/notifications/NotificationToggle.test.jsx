@@ -666,6 +666,25 @@ describe('NotificationToggle — HTTP errors from the subscription endpoint', ()
         expect(posts).toHaveLength(2);
     });
 
+    test('a failed POST in a stale tab keeps a subscription another tab created', async () => {
+        const { newSubscription, pushManager } = installBrowserAPIs({
+            permission: 'default',
+            fetchOk: false,
+        });
+
+        render(<NotificationToggle />);
+        const enable = await screen.findByText('Enable notifications');
+        // Another tab subscribes while this tab still shows "Enable".
+        await pushManager.subscribe();
+        fireEvent.click(enable);
+
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+        });
+        expect(newSubscription.unsubscribe).not.toHaveBeenCalled();
+        await expect(pushManager.getSubscription()).resolves.toBe(newSubscription);
+    });
+
     test('Disable with a non-OK DELETE keeps the browser subscription; Retry DELETEs again', async () => {
         const { subscription } = installBrowserAPIs({
             permission: 'granted',
