@@ -40,10 +40,7 @@
 
 **Sourcemaps shipped in production image — #502 (chore, infrastructure):** Fixed in Phase 2 (HOUSE-03, plan 02-10): token builds upload the browser maps, then delete them from `.next/static`; #502 closes after the four D-15 steps (plans 02-09 and 02-12).
 
-**Test tree not co-located with source (#466, chore, testing):**
-- Current state: `src/__tests__/unit/` contains 190 test files, fully mirroring the source tree per the documented convention (`src/__tests__/unit/_meta/mirrorTree.test.mjs` enforces this). Zero co-located tests exist outside `__tests__/` today (`find src -name "*.test.*" -not -path "*__tests__*"` returns none).
-- Issue: the mirrored-tree convention was a deliberate choice, but #466 proposes co-locating unit tests next to their modules and shrinking `src/__tests__/` to genuinely cross-cutting tests only (contract/integration tests, `_meta` repo-level tests).
-- Impact: this is a large mechanical migration (190 files) that also requires rewriting `mirrorTree.test.mjs`'s enforcement logic and the "Test Layout" section of CLAUDE.md. Any other in-flight branch that adds tests under `src/__tests__/unit/` will conflict with this migration if both land around the same time — sequence carefully.
+**Test tree not co-located with source (#466, chore, testing):** Fixed in Phase 3 (HOUSE-01, PR #698): unit tests sit beside their modules, and `src/__tests__/unit/_meta/testPlacement.test.mjs` replaces `mirrorTree.test.mjs` and fails CI on a misplaced test.
 
 **Large files approaching CLAUDE.md's 500-800 LOC guidance:**
 CLAUDE.md sets file-size guidance at ~500–800 LOC (soft) / 1000 LOC (hard split threshold) and function size at ~100 lines (soft) / 200 lines (hard). No file in `src/` currently exceeds 500 lines by a wide margin and none approach the 1000-line hard limit, but several sit close enough to the soft threshold that the next feature addition should trigger a split rather than more growth:

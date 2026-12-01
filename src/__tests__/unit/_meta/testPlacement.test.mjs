@@ -23,6 +23,9 @@ import { fileURLToPath } from 'node:url';
 //   src/__tests__/unit/public/**   tests of public/<path>, mirrored here
 //                                  because public/ is served as static files
 //   src/__tests__/{smoke,visual}/  separate suites with their own configs
+//
+// No test may sit in public/: Next serves that folder as is, the image copies
+// it whole, and Vitest never runs it there.
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const REPO = path.resolve(SRC, '..');
@@ -53,6 +56,10 @@ function hasSibling(dir, base) {
 
 /** @returns {string | null} why the test is misplaced, or null when it is fine */
 function misplacement(abs) {
+    const repoRel = path.relative(REPO, abs).split(path.sep).join('/');
+    if (repoRel.startsWith('public/')) {
+        return `in public/, which is served and shipped as is; move it to src/__tests__/unit/${path.dirname(repoRel)}/`;
+    }
     const rel = path.relative(SRC, abs).split(path.sep).join('/');
     const base = moduleName(path.basename(abs));
 
@@ -76,7 +83,7 @@ function misplacement(abs) {
 }
 
 describe('unit tests sit beside the module they test', () => {
-    test('every test file under src/ is co-located or in an allowed folder', () => {
+    test('every test file under src/ and public/ is co-located or in an allowed folder', () => {
         // Self-check first: a rule that accepts everything would pass the tree
         // check below without guarding anything.
         for (const [rel, expected] of [
@@ -94,18 +101,22 @@ describe('unit tests sit beside the module they test', () => {
                 'src/__tests__/unit/public/workers/nope.test.mjs',
                 'needs public/workers/nope.*',
             ],
+            [
+                'public/workers/cron.test.js',
+                'move it to src/__tests__/unit/public/workers/',
+            ],
         ]) {
             const why = misplacement(path.join(REPO, rel));
             if (expected === null) expect(why, rel).toBeNull();
             else expect(why, rel).toContain(expected);
         }
 
-        const offenders = testFiles(SRC)
+        const offenders = [...testFiles(SRC), ...testFiles(path.join(REPO, 'public'))]
             .map((abs) => ({ abs, why: misplacement(abs) }))
             .filter((o) => o.why !== null)
             .map(
                 (o) =>
-                    `src/${path.relative(SRC, o.abs).split(path.sep).join('/')}\n    -> ${o.why}`,
+                    `${path.relative(REPO, o.abs).split(path.sep).join('/')}\n    -> ${o.why}`,
             )
             .sort();
 
