@@ -52,6 +52,8 @@ Each PR below is merged. Each merge commit is on develop, except the two release
 
 ## develop after the 2026-11-15 freeze
 
+**Superseded 2026-12-01:** Andrei lifted the freeze to merge the open code and dependency PRs. This section describes develop on 2026-11-30 only: the 02-20 staging render no longer binds, and the PR hold below no longer applies (`.planning/STATE.md`).
+
 The freeze (Andrei, 2026-11-15 21:40) holds develop until tag v0.99.1. Two commits landed after it:
 
 - b3fa744e (2026-11-18): `deploy/README.md` and comments in `deploy/staging/compose.yaml` (staging stack name).

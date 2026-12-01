@@ -6,9 +6,9 @@ current_phase: 02
 current_phase_name: Docs Accuracy & Operational Housekeeping
 status: executing
 stopped_at: Completed 02-20-PLAN.md
-last_updated: "2026-11-30T22:30:00.000Z"
-last_activity: 2026-11-30
-last_activity_desc: "Phase 2 planning set reconciled with develop c59e29ec (0.99.0): 22 of 24 plans landed (02-RECONCILE.md); 02-21 (release 0.99.1) and 02-22 open; production runs 0.99.0"
+last_updated: "2026-12-01T11:00:00.000Z"
+last_activity: 2026-12-01
+last_activity_desc: "Andrei lifted the develop freeze on 2026-12-01, so 02-20 to 02-22 need a re-plan. Planning set reconciled with develop c59e29ec (0.99.0): 22 of 24 plans landed (02-RECONCILE.md); 02-21 (release 0.99.1) and 02-22 open; production runs 0.99.0"
 state_head: ef1d65cf34a6e51657144fa5a6a82b8996152049
 progress:
   total_phases: 5
@@ -33,7 +33,7 @@ Phase: 02 (Docs Accuracy & Operational Housekeeping) — EXECUTING
 Plan: 22 of 24 summarized (02-01 superseded); gap-closure plans 02-16, 02-17, 02-23, 02-24, 02-18, 02-25, 02-19 and 02-20 done; the lane landed on develop as PR #687 (head 67019064), lane removed; staging 0.99.0-dev.6701906 rendered all three pages (PASS), review record closed (open: 0); 02-21 (release 0.99.1) has not started, 02-22 follows it. Where each plan landed: `02-RECONCILE.md`
 Repository on 2026-11-30: develop c59e29ec, version 0.99.0, newest tag v0.99.0; production 0.99.0 (pin v0.99.0); staging 0.99.0-dev.b3fa744. Andrei lifted the develop freeze (set 2026-11-15 21:40) on 2026-12-01 to merge the open code and dependency PRs, so the next release is no longer docs-only and the 02-20 staging render no longer binds
 Status: Executing gap closure — `02-VERIFICATION.md` found gaps (4/5, DOCS-02 partial); the docs fixes ship in the next release, which 02-20 to 02-22 must re-plan (D-33 no longer holds)
-Last activity: 2026-11-30 — planning set reconciled with develop c59e29ec; read-only pre-check of the 02-21 release gate and sweeps passed (`02-RECONCILE.md`)
+Last activity: 2026-12-01 — Andrei lifted the develop freeze; 02-20 to 02-22 need a re-plan. 2026-11-30: planning set reconciled with develop c59e29ec; read-only pre-check of the 02-21 release gate and sweeps passed (`02-RECONCILE.md`)
 
 Progress: [░░░░░░░░░░] 0%
 
