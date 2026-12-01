@@ -14,6 +14,12 @@ vi.mock('@/shared/hooks/useTrack.mjs', () => ({
     useTrack: () => trackMock,
 }));
 
+// tryCatch imports the same module, so this catches its reports too.
+const reportErrorMock = vi.fn();
+vi.mock('@/shared/utils/observability.mjs', () => ({
+    reportError: (...args) => reportErrorMock(...args),
+}));
+
 import NotificationToggle from '@/features/notifications/NotificationToggle';
 
 // Helper: set up a complete browser-API environment for one scenario.
@@ -23,6 +29,7 @@ function installBrowserAPIs({
     hasSubscription = false,
     fetchOk = true,
     getSubscriptionRejection = null,
+    subscribeRejection = null,
     withVapidKey = true,
 } = {}) {
     // Notification
@@ -46,13 +53,15 @@ function installBrowserAPIs({
         :   null;
 
     const subscribeMock = vi.fn(() =>
-        Promise.resolve({
-            endpoint: 'https://example.com/push/new',
-            toJSON: () => ({
+        subscribeRejection ?
+            Promise.reject(subscribeRejection)
+        :   Promise.resolve({
                 endpoint: 'https://example.com/push/new',
-                keys: { p256dh: 'p', auth: 'a' },
+                toJSON: () => ({
+                    endpoint: 'https://example.com/push/new',
+                    keys: { p256dh: 'p', auth: 'a' },
+                }),
             }),
-        }),
     );
 
     const pushManager = {
@@ -68,6 +77,7 @@ function installBrowserAPIs({
         configurable: true,
         value: {
             ready: Promise.resolve({ pushManager }),
+            getRegistration: vi.fn(() => Promise.resolve(undefined)),
         },
     });
 
@@ -90,8 +100,23 @@ function installBrowserAPIs({
     return { subscription, subscribeMock, pushManager };
 }
 
+// A worker that never gets ready; `installing` says whether one is still
+// installing when the wait ends.
+function stallServiceWorker({ installing = false } = {}) {
+    Object.defineProperty(navigator, 'serviceWorker', {
+        configurable: true,
+        value: {
+            ready: new Promise(() => {}),
+            getRegistration: vi.fn(() =>
+                Promise.resolve(installing ? { installing: {} } : undefined),
+            ),
+        },
+    });
+}
+
 beforeEach(() => {
     trackMock.mockClear();
+    reportErrorMock.mockClear();
 });
 
 afterEach(() => {
@@ -111,10 +136,7 @@ describe('NotificationToggle — render gates', () => {
             permission: 'granted',
             // Block the effect: serviceWorker.ready never resolves.
         });
-        Object.defineProperty(navigator, 'serviceWorker', {
-            configurable: true,
-            value: { ready: new Promise(() => {}) },
-        });
+        stallServiceWorker();
 
         const { container } = render(<NotificationToggle />);
         // Initial render: state === 'loading' → null.
@@ -336,10 +358,7 @@ describe('NotificationToggle — error state (hung/rejecting service worker)', (
 
     test('serviceWorker.ready never resolves -> after 5s renders error copy + Retry', async () => {
         installBrowserAPIs({ permission: 'granted' });
-        Object.defineProperty(navigator, 'serviceWorker', {
-            configurable: true,
-            value: { ready: new Promise(() => {}) },
-        });
+        stallServiceWorker();
 
         render(<NotificationToggle />);
 
@@ -370,10 +389,7 @@ describe('NotificationToggle — error state (hung/rejecting service worker)', (
 
     test('clicking Retry re-runs init against a now-healthy environment and reaches a terminal state', async () => {
         installBrowserAPIs({ permission: 'granted' });
-        Object.defineProperty(navigator, 'serviceWorker', {
-            configurable: true,
-            value: { ready: new Promise(() => {}) },
-        });
+        stallServiceWorker();
 
         render(<NotificationToggle />);
 
@@ -403,6 +419,7 @@ describe('NotificationToggle — error state (hung/rejecting service worker)', (
                 ready: new Promise((resolve) => {
                     resolveReady = resolve;
                 }),
+                getRegistration: () => Promise.resolve(undefined),
             },
         });
 
@@ -425,12 +442,9 @@ describe('NotificationToggle — error state (hung/rejecting service worker)', (
         expect(screen.queryByText('Enable notifications')).not.toBeInTheDocument();
     });
 
-    test('Enable with a worker that never gets ready -> after 5s renders error copy + Retry', async () => {
+    test('Enable with a worker that never gets ready -> after 30s renders error copy + Retry and reports', async () => {
         const { subscribeMock } = installBrowserAPIs({ permission: 'default' });
-        Object.defineProperty(navigator, 'serviceWorker', {
-            configurable: true,
-            value: { ready: new Promise(() => {}) },
-        });
+        stallServiceWorker();
 
         render(<NotificationToggle />);
         await act(async () => {
@@ -439,7 +453,7 @@ describe('NotificationToggle — error state (hung/rejecting service worker)', (
         fireEvent.click(screen.getByText('Enable notifications'));
 
         await act(async () => {
-            await vi.advanceTimersByTimeAsync(4999);
+            await vi.advanceTimersByTimeAsync(29999);
         });
         expect(screen.queryByRole('button', { name: /Retry/i })).not.toBeInTheDocument();
 
@@ -449,9 +463,35 @@ describe('NotificationToggle — error state (hung/rejecting service worker)', (
         expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
         expect(subscribeMock).not.toHaveBeenCalled();
         expect(trackMock).toHaveBeenCalledWith('notification-error');
+        expect(reportErrorMock).toHaveBeenCalledWith(
+            expect.any(Error),
+            expect.objectContaining({
+                source: 'NotificationToggle',
+                stage: 'subscribeToPush',
+                level: 'warning',
+            }),
+        );
     });
 
-    test('Disable with a worker that stops being ready -> after 5s renders error copy + Retry', async () => {
+    test('Enable while a worker is still installing -> after 30s renders Retry without a GlitchTip report', async () => {
+        const { subscribeMock } = installBrowserAPIs({ permission: 'default' });
+        stallServiceWorker({ installing: true });
+
+        render(<NotificationToggle />);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(0);
+        });
+        fireEvent.click(screen.getByText('Enable notifications'));
+
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(30000);
+        });
+        expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+        expect(subscribeMock).not.toHaveBeenCalled();
+        expect(reportErrorMock).not.toHaveBeenCalled();
+    });
+
+    test('Disable with a worker that stops being ready -> after 30s renders error copy + Retry', async () => {
         const { subscription } = installBrowserAPIs({
             permission: 'granted',
             hasSubscription: true,
@@ -461,14 +501,16 @@ describe('NotificationToggle — error state (hung/rejecting service worker)', (
         await act(async () => {
             await vi.advanceTimersByTimeAsync(0);
         });
-        Object.defineProperty(navigator, 'serviceWorker', {
-            configurable: true,
-            value: { ready: new Promise(() => {}) },
-        });
+        stallServiceWorker();
         fireEvent.click(screen.getByText('Notifications on'));
 
         await act(async () => {
             await vi.advanceTimersByTimeAsync(5000);
+        });
+        expect(screen.queryByRole('button', { name: /Retry/i })).not.toBeInTheDocument();
+
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(25000);
         });
         expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
         expect(subscription.unsubscribe).not.toHaveBeenCalled();
@@ -477,10 +519,7 @@ describe('NotificationToggle — error state (hung/rejecting service worker)', (
 
     test('clicking Retry twice in quick succession leaves exactly one terminal state', async () => {
         installBrowserAPIs({ permission: 'granted' });
-        Object.defineProperty(navigator, 'serviceWorker', {
-            configurable: true,
-            value: { ready: new Promise(() => {}) },
-        });
+        stallServiceWorker();
 
         render(<NotificationToggle />);
 
@@ -547,5 +586,27 @@ describe('NotificationToggle — missing VAPID key (D-15)', () => {
         await waitFor(() => {
             expect(screen.getByText('Notifications on')).toBeInTheDocument();
         });
+    });
+});
+
+describe('NotificationToggle — rejected push calls', () => {
+    test('a rejected pushManager.subscribe clears busy and shows the error state + Retry', async () => {
+        const rejection = new Error('subscribe boom');
+        installBrowserAPIs({ permission: 'default', subscribeRejection: rejection });
+
+        render(<NotificationToggle />);
+        fireEvent.click(await screen.findByText('Enable notifications'));
+
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+        });
+        expect(screen.queryByText('...')).not.toBeInTheDocument();
+        expect(screen.queryByText('Notifications on')).not.toBeInTheDocument();
+        expect(globalThis.fetch).not.toHaveBeenCalled();
+        expect(trackMock).not.toHaveBeenCalledWith('push-subscribe');
+        expect(reportErrorMock).toHaveBeenCalledWith(
+            rejection,
+            expect.objectContaining({ stage: 'subscribeToPush' }),
+        );
     });
 });
