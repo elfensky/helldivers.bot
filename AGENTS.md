@@ -97,7 +97,7 @@ reaches `develop` through its own PR.
 - **Live views only see active events.** `computeLiveMap` (`src/shared/utils/game/computeMapState.mjs`) is
   the single active-events filter, used by both `/api/h1/live` and `/api/v1/h1/map`; SSR/OG callers use
   `computeLiveMapState`. Lagged cross-season event slots must not leak into the current season
-  (`queryUpsertEvent` skips `event.season !== season`).
+  (`upsertEvent` skips `event.season !== season`).
 - **All dates render in UTC** (`timeZone: 'UTC'` at every render-time consumer) — locale divergence on
   the client caused the #418/#496 hydration class.
 - **Stale-version reload** has exactly three layers, all sharing `guardedReload()`
