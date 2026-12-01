@@ -16,9 +16,12 @@
   along. The visual regression tests (CI job and `scripts/visual-tests.sh`) run in
   `mcr.microsoft.com/playwright:v1.65.1-noble`, to match the `playwright` devDependency.
   That image ships Node 26. No baseline is rewritten.
+- `.dockerignore` keeps `@references/` (design originals) out of the build context. The folder
+  stays tracked.
 
 ### Fixed
 
+- docs: correct stale README/CONTRIBUTING/AGENTS lines.
 - The `/docs` pages now match the code on the points the phase verification found. A new service
   worker activates at once. The `h1_*` panels on `/docs/architecture` use the schema types. The
   overview and notification diagrams show that only the poller lease holder calls the official API.
@@ -29,6 +32,11 @@
   `/docs/infrastructure` fixed further drift: the `updateSeason` and `confirmSeason` details, the
   standby answer, the lease claim, the Caching Strategy table, the workflow gates, the Dockerfile
   cache mounts and the environment variable table.
+
+### Security
+
+- The transitive `cross-spawn` moves from 7.0.6 to 7.1.2 (GHSA-ghv9-86vm-4v8m) and `glob` from
+  14.0.3 to 14.0.7 (GHSA-qxr8-q827-836c), by a lockfile-only update; no override changes.
 
 ## 0.99.0
 
