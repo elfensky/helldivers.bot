@@ -425,6 +425,56 @@ describe('NotificationToggle — error state (hung/rejecting service worker)', (
         expect(screen.queryByText('Enable notifications')).not.toBeInTheDocument();
     });
 
+    test('Enable with a worker that never gets ready -> after 5s renders error copy + Retry', async () => {
+        const { subscribeMock } = installBrowserAPIs({ permission: 'default' });
+        Object.defineProperty(navigator, 'serviceWorker', {
+            configurable: true,
+            value: { ready: new Promise(() => {}) },
+        });
+
+        render(<NotificationToggle />);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(0);
+        });
+        fireEvent.click(screen.getByText('Enable notifications'));
+
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(4999);
+        });
+        expect(screen.queryByRole('button', { name: /Retry/i })).not.toBeInTheDocument();
+
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(1);
+        });
+        expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+        expect(subscribeMock).not.toHaveBeenCalled();
+        expect(trackMock).toHaveBeenCalledWith('notification-error');
+    });
+
+    test('Disable with a worker that stops being ready -> after 5s renders error copy + Retry', async () => {
+        const { subscription } = installBrowserAPIs({
+            permission: 'granted',
+            hasSubscription: true,
+        });
+
+        render(<NotificationToggle />);
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(0);
+        });
+        Object.defineProperty(navigator, 'serviceWorker', {
+            configurable: true,
+            value: { ready: new Promise(() => {}) },
+        });
+        fireEvent.click(screen.getByText('Notifications on'));
+
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(5000);
+        });
+        expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+        expect(subscription.unsubscribe).not.toHaveBeenCalled();
+        expect(trackMock).not.toHaveBeenCalledWith('push-unsubscribe');
+    });
+
     test('clicking Retry twice in quick succession leaves exactly one terminal state', async () => {
         installBrowserAPIs({ permission: 'granted' });
         Object.defineProperty(navigator, 'serviceWorker', {
