@@ -240,7 +240,7 @@ Plans:
 
 - [ ] 02-22-PLAN.md — Production 0.99.1: corrected docs live, maps still 404, D-23 production render at a browser checkpoint; DOCS-02 complete with DOCS-01, HOUSE-03, HOUSE-04, HOUSE-05 on their verification evidence (DOCS-02). Re-plan: waits for the 02-21 re-plan (freeze lifted 2026-12-01); a session does every step, Andrei renders only when no session has a browser tool
 
-Superseded: 02-01-PLAN.md (release 0.95.7; `status: superseded`, D-29)
+Superseded: 02-01-PLAN.md (release 0.95.7; `status: superseded`, D-29). On hold, not replaced: 02-21 and 02-22 carry `status: superseded` only until their re-plan (freeze lifted 2026-12-01); they stay open and stay counted in the 24
 
 ### Phase 3: Test Co-location
 
