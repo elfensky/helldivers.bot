@@ -164,7 +164,7 @@ and the value never printed. The names follow `<app>_<secret>`, as on staging.
 `image:` line and force-pushes the result as `deploy/production`. Git Sync redeploys on that
 commit. `develop` and `main` carry `:production-unpinned` and say nothing about what runs.
 
-- **A tag push** (`vX.Y.Z`, § Release process in `../AGENTS.md`) builds both images, then pins the
+- **A tag push** (`vX.Y.Z`, § Release Process in `../CONTRIBUTING.md`) builds both images, then pins the
   tag.
 - **An existing release** is pinned without a rebuild:
   `gh workflow run build-release.yml --ref <branch> -f tag=vX.Y.Z`. The job pins the tag into the

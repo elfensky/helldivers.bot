@@ -27,7 +27,7 @@ develop ──────●──●──●──●──●──── (s
 - `feature/<short-desc>` — e.g., `feature/war-event-tracking`
 - `bugfix/<short-desc>` — e.g., `bugfix/dispatch-parser`
 - `hotfix/<semver>` — e.g., `hotfix/0.16.1`
-- `chore/<short-desc>` — e.g., `chore/upgrade-discord-js`
+- `chore/<short-desc>` — e.g., `chore/upgrade-prisma`
 
 ## Workflow
 
@@ -65,7 +65,7 @@ There is no merge-back into `develop`. Full rules: [AGENTS.md § Branches](AGENT
 
 Semantic versioning with `v` prefix (`vMAJOR.MINOR.PATCH`):
 
-- **Major**: Breaking API changes, Discord.js major upgrade
+- **Major**: Breaking API changes, Next.js major upgrade
 - **Minor**: New commands, features, event handlers
 - **Patch**: Bug fixes, dependency updates
 
@@ -78,13 +78,13 @@ Use conventional commits:
 ```
 feat: add war event tracking
 fix: correct dispatch message parsing
-chore: upgrade discord.js to v15
+chore: upgrade prisma to 7.10
 refactor: extract event handler base class
 ```
 
 ## CI/CD
 
-| Event                       | Action                                         |
-| --------------------------- | ---------------------------------------------- |
-| Push to `main` or `develop` | Build + deploy staging Docker image            |
-| Tag `v*.*.*`                | Build production Docker images (app + migrate) |
+| Event                                     | Action                                         |
+| ----------------------------------------- | ---------------------------------------------- |
+| `Check: CI` passes on a push to `develop` | Build + deploy staging Docker image            |
+| Tag `v*.*.*`                              | Build production Docker images (app + migrate) |
