@@ -1,5 +1,9 @@
 import { describe, test, expect } from 'vitest';
-import { isPrivatePath, purgePrivateCaches } from '@/shared/utils/purgePrivateCaches.mjs';
+import {
+    isPrivatePath,
+    purgePrivateCaches,
+    purgeRuntimeCaches,
+} from '@/shared/utils/purgePrivateCaches.mjs';
 
 const ORIGIN = 'https://helldivers.bot';
 
@@ -88,5 +92,22 @@ describe('purgePrivateCaches', () => {
 
         await expect(purgePrivateCaches(storage)).resolves.toBeUndefined();
         expect(storage.snapshot()).toEqual({});
+    });
+});
+
+describe('purgeRuntimeCaches', () => {
+    test('deletes every runtime cache and keeps the precache', async () => {
+        const storage = fakeCacheStorage({
+            'serwist-precache-v2-https://helldivers.bot/': ['/sw.js'],
+            pages: ['/', '/archives'],
+            'pages-rsc': ['/archives?_rsc=abc'],
+            others: ['/legal'],
+        });
+
+        await purgeRuntimeCaches(storage);
+
+        expect(storage.snapshot()).toEqual({
+            'serwist-precache-v2-https://helldivers.bot/': ['/sw.js'],
+        });
     });
 });
