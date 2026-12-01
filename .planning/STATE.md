@@ -31,8 +31,8 @@ See: .planning/PROJECT.md (updated 2026-11-09)
 
 Phase: 02 (Docs Accuracy & Operational Housekeeping) — EXECUTING
 Plan: 22 of 24 summarized (02-01 superseded); gap-closure plans 02-16, 02-17, 02-23, 02-24, 02-18, 02-25, 02-19 and 02-20 done; the lane landed on develop as PR #687 (head 67019064), lane removed; staging 0.99.0-dev.6701906 rendered all three pages (PASS), review record closed (open: 0); 02-21 (release 0.99.1) has not started, 02-22 follows it. Where each plan landed: `02-RECONCILE.md`
-Repository on 2026-11-30: develop c59e29ec, version 0.99.0, newest tag v0.99.0; production 0.99.0 (pin v0.99.0); staging 0.99.0-dev.b3fa744. The freeze (Andrei, 2026-11-15 21:40) holds develop until the v0.99.1 tag; two docs-only commits landed after it (b3fa744e, c59e29ec), outside `src/app/docs` and the diagram sources, so the 02-20 staging render still binds
-Status: Executing gap closure — `02-VERIFICATION.md` found gaps (4/5, DOCS-02 partial); the docs fixes ship in patch release 0.99.1 (D-33)
+Repository on 2026-11-30: develop c59e29ec, version 0.99.0, newest tag v0.99.0; production 0.99.0 (pin v0.99.0); staging 0.99.0-dev.b3fa744. Andrei lifted the develop freeze (set 2026-11-15 21:40) on 2026-12-01 to merge the open code and dependency PRs, so the next release is no longer docs-only and the 02-20 staging render no longer binds
+Status: Executing gap closure — `02-VERIFICATION.md` found gaps (4/5, DOCS-02 partial); the docs fixes ship in the next release, which 02-20 to 02-22 must re-plan (D-33 no longer holds)
 Last activity: 2026-11-30 — planning set reconciled with develop c59e29ec; read-only pre-check of the 02-21 release gate and sweeps passed (`02-RECONCILE.md`)
 
 Progress: [░░░░░░░░░░] 0%
@@ -103,6 +103,7 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-18: a skipped Sentry upload (empty project, empty org or zero maps) passes the build and ships without uploaded maps; /docs/infrastructure says so and issue #686 tracks the CI guard; /docs/database re-check fixed nine statements in lane commit 4ac3350c
 - [Phase 02]: 02-25: CI secret ids and the Umami host are described by role on /docs/infrastructure (D-06); the plan 02-08 row that said none were present was wrong
 - [Phase 02]: 02-19: develop frozen until the v0.99.1 tag (Andrei, 2026-11-15 21:40); 0.99.1 stays docs-only (D-33); PR #680 waits until after the tag. Gap closure landed as PR #687, develop head 67019064
+- [Phase 02]: 2026-12-01: Andrei lifted the develop freeze to merge the open code and dependency PRs (#680, #691, #695, #696, #641, #698); this supersedes the 02-19 freeze entry. The next release carries code, so D-33 (docs-only 0.99.1) no longer holds and 02-20 to 02-22 need a re-plan
 - [Phase 02]: IN-04 recorded as fixed with a Partly fixed: Source cell (node-to-panel direction unchecked); IN-02 skipped with its reason
 
 ### Pending Todos
@@ -156,7 +157,6 @@ Resume file: None
 
 ## Operator Next Steps
 
-- A session runs `/gsd-execute-phase 02 --gaps-only` from a lane worktree. It starts at plan 02-21 Task 1 (release gate and final check at the develop head R)
-- Andrei announces the develop freeze and replies `go 0.99.1` or `hold` at plan 02-21 Task 2. Nothing is cut without `go 0.99.1`
-- PRs #680, #691, #695 and #696 stay unmerged until tag v0.99.1 exists (D-33: 0.99.1 is docs only)
+- Re-plan 02-20 (staging render), 02-21 (release) and 02-22 (production check) against the develop head after the 2026-12-01 merges: the release now carries code and dependency changes, so 0.99.1 is no longer docs-only
+- Andrei replies `go <version>` or `hold` at the release step. Nothing is cut without his go
 - After the tag, plan 02-22 checks production; production deploys through Pin Production and Arcane Git Sync, with no manual pull
