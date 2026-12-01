@@ -113,6 +113,8 @@ async function subscribeToPush() {
         SERVICE_WORKER_INSTALL_TIMEOUT_MS,
     );
     if (error) return { error };
+    // Another tab may already hold a working subscription; a failed POST here must not remove it.
+    const existing = await registration.pushManager.getSubscription();
     const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(vapidKey),
@@ -127,8 +129,9 @@ async function subscribeToPush() {
     );
     const failure = postError ?? httpError('POST', response);
     if (failure) {
-        // A failed unsubscribe is reported by tryCatch; the POST error stays the result.
-        await tryCatch(subscription.unsubscribe());
+        // Undo only a subscription this click created. A failed unsubscribe is
+        // reported by tryCatch; the POST error stays the result.
+        if (!existing) await tryCatch(subscription.unsubscribe());
         return { error: failure };
     }
     return { error: null };
