@@ -22,8 +22,10 @@
 ### Fixed
 
 - Session replay is off for every visitor (#617). No page loads the Umami recorder (replay and
-  heatmaps), because it needs consent and the site has no consent UI yet. Cookieless Umami page
-  counting stays. `/legal` says replay is off. The `/recorder.js` relay stays for the consent work.
+  heatmaps), because it needs consent and the site has no consent UI yet. The `/recorder.js` route
+  and the `/api/record` and `/api/websites/:id/recorder` rewrites are gone, so a tab that loaded the
+  recorder before the deploy cannot upload either. Cookieless Umami page counting stays. `/legal`
+  says replay is off.
 - docs: correct stale README/CONTRIBUTING/AGENTS lines.
 - The `/docs` pages now match the code on the points the phase verification found. A new service
   worker activates at once. The `h1_*` panels on `/docs/architecture` use the schema types. The
