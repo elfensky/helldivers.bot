@@ -95,7 +95,7 @@ export default function AnalyticsOptOut() {
             </button>
             <p className="text-small text-text-muted" aria-live="polite">
                 {optedOut ?
-                    'Opted out. From the next page load, this browser transmits no analytics.'
+                    'Opted out. This browser now transmits no analytics.'
                 :   'Currently counted.'}
             </p>
         </div>
