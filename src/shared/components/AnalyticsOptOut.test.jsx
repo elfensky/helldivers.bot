@@ -42,9 +42,7 @@ describe('AnalyticsOptOut', () => {
         });
         expect(localStorage.getItem(KEY)).toBe('1');
         expect(
-            screen.getByText(
-                'Opted out. From the next page load, this browser transmits no analytics.',
-            ),
+            screen.getByText('Opted out. This browser now transmits no analytics.'),
         ).toBeInTheDocument();
 
         await user.click(off);

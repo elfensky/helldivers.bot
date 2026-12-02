@@ -192,9 +192,9 @@ export default function LegalPage() {
                     </h3>
                     <p>
                         Session replay is off. The terminal does not load the session
-                        recorder for any citizen, so it records no visits and collects no
-                        click or scroll heatmaps. Recordings made before replay was
-                        switched off fall under Data Retention Protocols below.
+                        recorder for any citizen, so it creates no session recordings and
+                        collects no click or scroll heatmaps. Recordings made before
+                        replay was switched off fall under Data Retention Protocols below.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
