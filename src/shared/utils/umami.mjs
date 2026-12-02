@@ -66,7 +66,7 @@ export async function umamiTrackEvent(title, url, name, data = {}) {
  * with the URL alone: nothing from the visitor's request (cookies included)
  * reaches the Umami host, which a Next.js rewrite would forward.
  *
- * @param {string} file - Upstream file name, script.js or recorder.js.
+ * @param {string} file - Upstream file name, such as script.js.
  * @returns {Promise<Response>}
  */
 export async function proxyUmamiScript(file) {
