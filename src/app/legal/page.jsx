@@ -26,7 +26,7 @@ export default function LegalPage() {
                     Approved for citizen consumption by Super Earth High Command
                 </p>
                 <p className="mt-1 text-small text-text-muted italic">
-                    Last updated: April 2026
+                    Last updated: December 2026
                 </p>
             </header>
 
@@ -191,19 +191,10 @@ export default function LegalPage() {
                         Session Recording Protocols
                     </h3>
                     <p>
-                        A sample of visits may be recorded for review. A recording is not
-                        video and not a capture of your screen — the page structure and
-                        its text are re-serialised and replayed, which is how the Ministry
-                        identifies where the interface fails its citizens. Anything you
-                        type into a form field is masked inside your own browser before
-                        transmission, so the value itself never leaves your device. Click
-                        and scroll heatmaps are collected separately from recordings:
-                        pointer positions and scroll depth per page, sampled on their own,
-                        so a visit can add to a heatmap without being recorded. A browser
-                        that has opted out (see Citizen Rights) does not load the
-                        recorder. Note that while you are signed in, a recording is linked
-                        to your citizen ID by the section above, and is therefore
-                        attributable to your account rather than anonymous.
+                        Session replay is off. The terminal does not load the session
+                        recorder for any citizen, so it records no visits and collects no
+                        click or scroll heatmaps. Recordings made before replay was
+                        switched off fall under Data Retention Protocols below.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
