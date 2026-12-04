@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.99.1
+
 ### Changed
 
 - Unit tests sit beside the module they cover (`src/x/y.test.mjs`) instead of in a mirrored tree under
