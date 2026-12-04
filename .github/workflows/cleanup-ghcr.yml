@@ -39,7 +39,7 @@ jobs:
         timeout-minutes: 20
         steps:
             - name: sha-<commit> builds, keep the newest 3
-              uses: dataaxiom/ghcr-cleanup-action@v1.2.2
+              uses: dataaxiom/ghcr-cleanup-action@v1.3.0
               with:
                   packages: ${{ env.PACKAGES }}
                   delete-tags: 'sha-*'
@@ -47,7 +47,7 @@ jobs:
                   exclude-tags: ${{ env.KEEP }}
                   dry-run: ${{ env.DRY_RUN }}
             - name: vX.Y.Z releases, keep the newest 3
-              uses: dataaxiom/ghcr-cleanup-action@v1.2.2
+              uses: dataaxiom/ghcr-cleanup-action@v1.3.0
               with:
                   packages: ${{ env.PACKAGES }}
                   delete-tags: 'v*'
@@ -55,7 +55,7 @@ jobs:
                   exclude-tags: ${{ env.KEEP }}
                   dry-run: ${{ env.DRY_RUN }}
             - name: untagged leftovers
-              uses: dataaxiom/ghcr-cleanup-action@v1.2.2
+              uses: dataaxiom/ghcr-cleanup-action@v1.3.0
               with:
                   packages: ${{ env.PACKAGES }}
                   delete-untagged: true

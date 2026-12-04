@@ -25,9 +25,9 @@ develop ──────●──●──●──●──●──── (s
 ### Branch Naming
 
 - `feature/<short-desc>` — e.g., `feature/war-event-tracking`
-- `bugfix/<short-desc>` — e.g., `bugfix/dispatch-parser`
+- `bugfix/<short-desc>` — e.g., `bugfix/s159-statistics`
 - `hotfix/<semver>` — e.g., `hotfix/0.16.1`
-- `chore/<short-desc>` — e.g., `chore/upgrade-discord-js`
+- `chore/<short-desc>` — e.g., `chore/upgrade-prisma`
 
 ## Workflow
 
@@ -39,7 +39,7 @@ developer handbook (`~/vault/knowledge/developer/developer.md`), chapter
 1. Create a worktree + branch from `origin/develop`
 2. Make changes, commit with conventional commits (`feat:`, `fix:`, `chore:`), add a note under `## Unreleased` in `CHANGELOG.md`; no version bump
 3. Push and open a pull request to `develop`
-4. Rebase-merge when CI passes (`gh pr merge --rebase --delete-branch`)
+4. Rebase-merge when CI passes (`gh pr merge --rebase`; GitHub deletes the branch)
 5. Changes deploy to staging
 
 ## Release Process
@@ -65,8 +65,8 @@ There is no merge-back into `develop`. Full rules: [AGENTS.md § Branches](AGENT
 
 Semantic versioning with `v` prefix (`vMAJOR.MINOR.PATCH`):
 
-- **Major**: Breaking API changes, Discord.js major upgrade
-- **Minor**: New commands, features, event handlers
+- **Major**: Breaking API changes, Next.js major upgrade
+- **Minor**: New features, pages, API endpoints
 - **Patch**: Bug fixes, dependency updates
 
 **Important:** Always use `v` prefix on tags (e.g., `v0.16.1`, not `0.16.1`).
@@ -77,14 +77,14 @@ Use conventional commits:
 
 ```
 feat: add war event tracking
-fix: correct dispatch message parsing
-chore: upgrade discord.js to v15
-refactor: extract event handler base class
+fix: correct the S159 statistics jump
+chore: upgrade prisma to 7.10
+refactor: extract the live map state computation
 ```
 
 ## CI/CD
 
-| Event                       | Action                                         |
-| --------------------------- | ---------------------------------------------- |
-| Push to `main` or `develop` | Build + deploy staging Docker image            |
-| Tag `v*.*.*`                | Build production Docker images (app + migrate) |
+| Event                                     | Action                                         |
+| ----------------------------------------- | ---------------------------------------------- |
+| `Check: CI` passes on a push to `develop` | Build + deploy staging Docker image            |
+| Tag `v*.*.*`                              | Build production Docker images (app + migrate) |

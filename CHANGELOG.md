@@ -2,6 +2,75 @@
 
 ## Unreleased
 
+## 0.99.1
+
+### Changed
+
+- Unit tests sit beside the module they cover (`src/x/y.test.mjs`) instead of in a mirrored tree under
+  `src/__tests__/unit/` (Phase 3, HOUSE-01). `_meta/testPlacement.test.mjs` replaces `mirrorTree.test.mjs`
+  and fails when a test is misplaced; `src/__tests__/unit/` keeps only `_meta/` and the `public/workers`
+  tests.
+- Unit tests now cover the Sentry sourcemap options, the docs mermaid fences, the rendered diagram definitions and the retired docs claims (Phase 2 validation).
+- `scripts/check-mermaid-fences.mjs` checks every `src/app/docs/**/page.mdx` by default.
+- Dependabot group (#695), 20 minor and patch updates: `next`, `@next/mdx` and
+  `@next/eslint-plugin-next` 16.4.5 to 16.4.6; `@sentry/nextjs` 11.10.0 to 11.19.0;
+  `better-auth` 1.7.16 to 1.7.28; `playwright` 1.64.1 to 1.65.1. Smaller updates ride
+  along. The visual regression tests (CI job and `scripts/visual-tests.sh`) run in
+  `mcr.microsoft.com/playwright:v1.65.1-noble`, to match the `playwright` devDependency.
+  That image ships Node 26. No baseline is rewritten.
+- `.dockerignore` keeps `@references/` (design originals) out of the build context. The folder
+  stays tracked.
+
+### Fixed
+
+- Session replay is off for every visitor (#617). No page loads the Umami recorder (replay and
+  heatmaps), because it needs consent and the site has no consent UI yet. The `/recorder.js` route
+  and the `/api/record` and `/api/websites/:id/recorder` rewrites are gone, so a tab that loaded the
+  recorder before the deploy cannot upload either. Cookieless Umami page counting stays. `/legal`
+  says replay is off.
+- docs: correct stale README/CONTRIBUTING/AGENTS lines.
+- The `/docs` pages now match the code on the points the phase verification found. A new service
+  worker activates at once. The `h1_*` panels on `/docs/architecture` use the schema types. The
+  overview and notification diagrams show that only the poller lease holder calls the official API.
+  The Dashboard path, the manifest path (`public/site.webmanifest`) and the OAuth lists (Discord,
+  GitHub and Google) are correct. `/docs/infrastructure` says which Sentry upload failures stop a
+  build. The statement-by-statement re-checks of `/docs/architecture`, `/docs`,
+  `/docs/notifications`, `/docs/testing`, `/docs/data-flow`, `/docs/database` and
+  `/docs/infrastructure` fixed further drift: the `updateSeason` and `confirmSeason` details, the
+  standby answer, the lease claim, the Caching Strategy table, the workflow gates, the Dockerfile
+  cache mounts and the environment variable table.
+- Push notifications and the offline shell work again. No page had registered the service worker
+  since the Serwist migration (abe570f9, 2026-04-07), so `navigator.serviceWorker.ready` never
+  resolved and push subscribe hung. `ServiceWorkerRegister` in the root layout registers `/sw.js` in
+  production builds. The precache now matches chunk URLs that end in `?dpl=<deploymentId>`
+  (`ignoreURLParametersMatching` in `src/sw.js`). It no longer holds `/`, which renders the session
+  and would have been served cache-first. `/docs/architecture` and `/docs/notifications` describe
+  the result (#670).
+- The service worker never caches `/profile` (account data, API keys, the admin user table), so no
+  copy outlives sign-out or loads offline (#670). On activation it deletes the copies that older
+  workers stored: the pre-Serwist `hd1-shell-v3` cache (April 2026, every page with no expiry) and
+  every `/profile` entry in the runtime caches. Sign-out deletes every runtime cache, because other
+  pages also render session-dependent markup (the admin widget, the archive admin controls). Known
+  limit: a session that expires or that the server revokes deletes no cache, so cached pages may
+  still hold admin-only markup until they expire. They hold no admin data, and the server checks
+  every admin action.
+- Enable and Disable notifications no longer stay on `...` when the permission request, the push
+  subscribe, the unsubscribe or the subscription request fails, and no longer show success when the
+  subscription request answers with an HTTP error (503 without VAPID keys, 429 from the rate limit).
+  The button shows the retryable error state, and Retry repeats the failed click. A failed Enable
+  request unsubscribes the browser, so a reload shows "Enable notifications". Disable sends the
+  `DELETE` first, so a failed request leaves the browser subscribed. A `DELETE` for an endpoint that
+  has no row answers 200. They wait up to 30 seconds for the service worker, so a click during the
+  first install does not fail on a slow link. A wait that ends while the worker still installs and a
+  429 from the rate limit are not reported to GlitchTip. Other failures are reported at `error`
+  (#670).
+
+### Security
+
+- The transitive `cross-spawn` moves from 7.0.6 to 7.1.2 (GHSA-ghv9-86vm-4v8m) and `glob` from
+  14.0.3 to 14.0.7 (GHSA-qxr8-q827-836c) (#699). The `glob` override rises to `^14.0.7` and the
+  `minimatch` override to `^11.0.5`, glob's own floor.
+
 ## 0.99.0
 
 ### Added

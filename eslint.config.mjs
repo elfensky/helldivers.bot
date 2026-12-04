@@ -89,6 +89,7 @@ export default [
             'scripts/**',
             'prisma/seed/**',
             'src/__tests__/**',
+            'src/**/*.{test,spec}.{js,mjs,jsx}',
             'vitest.setup.mjs',
             '*.config.{js,mjs}',
         ],
@@ -121,7 +122,7 @@ export default [
 
     {
         files: [
-            '**/*.test.{js,mjs,jsx}',
+            '**/*.{test,spec}.{js,mjs,jsx}',
             '**/__tests__/**',
             'vitest*.config.*',
             'vitest.setup.mjs',

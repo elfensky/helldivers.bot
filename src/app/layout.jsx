@@ -8,7 +8,7 @@ import Header from '@/shared/components/Header/Header';
 import Footer from '@/shared/components/Footer/Footer';
 import BottomNav from '@/shared/components/BottomNav/BottomNav';
 import PreferenceTracker from '@/shared/components/PreferenceTracker';
-import RecorderScript from '@/shared/components/RecorderScript';
+import ServiceWorkerRegister from '@/shared/components/ServiceWorkerRegister';
 import LiveDataProvider from '@/shared/providers/LiveDataProvider';
 import MinistryProvider from '@/features/ministry/MinistryProvider';
 import MinistryTriggerWidget from '@/features/admin/MinistryTriggerWidget';
@@ -247,25 +247,18 @@ export default async function RootLayout({ children }) {
                         <MinistryTriggerWidget isAdmin={isAdmin} />
                     </MinistryProvider>
                 </LiveDataProvider>
+                <ServiceWorkerRegister />
+                {/* No session replay: the recorder needs consent (analytics
+                    standard, Tier 2), and there is no consent UI yet (#617). */}
                 {isProduction && process.env.UMAMI_SITE_ID ?
-                    <>
-                        <Script
-                            nonce={nonce}
-                            // src="https://umami.lav.ren/script.js"
-                            src="/stats.js"
-                            data-website-id={process.env.UMAMI_SITE_ID}
-                            data-performance="true"
-                            strategy="afterInteractive"
-                        />
-                        {/* Session replay + heatmaps, served same-origin by
-                            src/app/recorder.js/route.js. Rendered only for
-                            browsers that have not opted out; inert until
-                            turned on for this site in Umami. */}
-                        <RecorderScript
-                            nonce={nonce}
-                            siteId={process.env.UMAMI_SITE_ID}
-                        />
-                    </>
+                    <Script
+                        nonce={nonce}
+                        // src="https://umami.lav.ren/script.js"
+                        src="/stats.js"
+                        data-website-id={process.env.UMAMI_SITE_ID}
+                        data-performance="true"
+                        strategy="afterInteractive"
+                    />
                 :   null}
             </body>
         </html>

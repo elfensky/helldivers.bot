@@ -153,7 +153,7 @@ Server-initiated notifications that work when the browser is closed:
 ### Subscription Flow
 
 1. User clicks "Enable notifications" (`NotificationToggle` component — enables both web notifications and push in one action)
-2. Service worker registers, `pushManager.subscribe()` creates a subscription
+2. `subscribeToPush` waits for `navigator.serviceWorker.ready` (the worker that `ServiceWorkerRegister` registered on page load), then `pushManager.subscribe()` creates a subscription
 3. `POST /api/notifications/subscribe` stores it in `push_subscription` table
 4. Validated with Zod: endpoint URL max 2048 chars, keys base64 max 256 chars
 
@@ -180,43 +180,50 @@ The admin section on the profile page (`/profile`) has a Debug section with two 
 
 - **Push events**: Parses payload, validates `icon`/`badge` same-origin, passes `tag`/`renotify` to `showNotification()`
 - **Notification clicks**: Focuses existing tab or opens new one
-- **Caching**: Serwist `defaultCache` provides Next.js-optimized runtime caching strategies
+- **Caching**: the precache serves build chunks, Serwist `defaultCache` handles runtime caching (see Caching Strategy below)
 - **API exclusion**: Explicit `NetworkOnly` route for `/api/*` — live data is never cached
+- **Private pages**: Explicit `NetworkOnly` route for `/profile` and its subpaths, HTML and RSC alike — the account page is never cached. On activation the worker also deletes the `/profile` copies that older workers stored: the pre-Serwist `hd1-shell-v3` cache and the runtime cache entries (`purgePrivateCaches` in `src/shared/utils/purgePrivateCaches.mjs`). Other pages carry session-dependent markup too (the admin widget, the archive admin controls), so sign-out deletes every runtime cache before it redirects (`purgeRuntimeCaches`, called by `signOut` in `src/auth-client.js`). Known limit: only an explicit `signOut()` deletes them. When a session expires or the server revokes it, the cached pages may still hold admin-only markup until their cache entries expire. They hold no admin data, and the server checks every admin action
 
 ## PWA & Offline
 
 The app is a Progressive Web App with offline support powered by Serwist (`@serwist/next`).
 
-### Service Worker Updates
+### Service Worker Registration and Updates
 
-The service worker uses `skipWaiting: true` and `clientsClaim: true` — new versions activate immediately on install without user interaction. Serwist handles registration automatically via the `register: true` config option.
+`ServiceWorkerRegister` (`src/shared/components/ServiceWorkerRegister.jsx`, in the root layout) registers `/sw.js` in production builds, after the page's `load` event, so the precache download does not compete with the first page load. `serwist build` (configurator mode) builds the worker but does not register it. `SerwistProvider` from `@serwist/next/react` is not used: by default it adds an unguarded `location.reload()` on `online`, registers a module worker, and sends every client navigation to the worker, which then fetches the page a second time. A failed registration is reported to GlitchTip at `warning`. A `SecurityError` (site data blocked) is expected and is not reported. `next dev` registers nothing.
+
+The service worker (`src/sw.js`) uses `skipWaiting: true` and `clientsClaim: true` — new versions activate immediately on install without user interaction, take control of open tabs, and do not reload the page. `next.config.mjs` serves `/sw.js` with `Cache-Control: no-cache, no-store, must-revalidate`, so the browser checks for a new version on every navigation.
 
 ### Caching Strategy
 
 Serwist manages two layers of caching:
 
-**Precaching (build-time):** Serwist generates a precache manifest at build time with content hashes for all build output. Changed files get new hashes — cache busting is automatic on every deploy. No manual version bumps needed.
+**Precaching (build-time):** Serwist generates a precache manifest at build time for the build output and `public/`. Chunk file names carry content hashes, so a deploy replaces only the changed files. No manual version bumps needed. Next appends `?dpl=<deploymentId>` to chunk URLs and the manifest lists them without it, so `src/sw.js` adds `dpl` to `ignoreURLParametersMatching`. The precache serves its entries cache-first. It holds no page (`precachePrerendered: false` in `serwist.config.js`): `/` renders the session (header, admin widget), and a cache-first copy would freeze it.
 
-**Runtime caching:** Serwist's `defaultCache` from `@serwist/next/worker` provides Next.js-optimized strategies:
+**Runtime caching:** the precache answers first. Requests that it does not answer go through the two `NetworkOnly` rules in `src/sw.js`, then Serwist's `defaultCache` from `@serwist/next/worker`, which provides Next.js-optimized strategies:
 
-| Request Type          | Strategy               | Rationale                                   |
-| --------------------- | ---------------------- | ------------------------------------------- |
-| API routes (`/api/*`) | NetworkOnly (explicit) | Live data must never be served from cache   |
-| Navigation            | Network-first          | HTML must match current build               |
-| Static assets         | Stale-while-revalidate | Serve fast from cache, update in background |
+| Request Type                                                | Strategy                 | Rationale                                                 |
+| ----------------------------------------------------------- | ------------------------ | --------------------------------------------------------- |
+| Build chunks (`/_next/static` JS and CSS), `public/` files  | Precache, cache-first    | Content-hashed; `?dpl=` is ignored when matching          |
+| API routes (`/api/*`)                                       | NetworkOnly (explicit)   | Live data must never be served from cache                 |
+| `/profile` and its subpaths                                 | NetworkOnly (explicit)   | Account data and API keys must never be stored            |
+| Navigation                                                  | Network-first            | HTML must match current build                             |
+| The site's own audio and video                              | Cache-first              | Serve from cache, fetch only on a miss                    |
+| Optimized images (`/_next/image`), other images and scripts | Stale-while-revalidate   | Serve fast from cache, update in background               |
+| Fonts (`?dpl=` on the URL)                                  | Network-first (`others`) | `defaultCache`'s `$`-anchored font regex misses the query |
 
 ### Offline Behavior
 
-When offline, the app loads precached assets and displays last known war data:
+When offline, a page visited before loads and shows the last known war data:
 
-1. **Shell**: SW serves precached HTML + assets → app renders visually complete
-2. **Data**: `useLiveData` hook falls back to `localStorage` (`hd1-live-cache`)
+1. **Shell**: the SW serves the page's last copy from the runtime cache and its chunks from the precache, so the page renders and hydrates. A page has an offline copy only if it was visited while the service worker controlled the tab. The very first page of the first visit has none, because the worker installs after that page loads. The copy lasts at most 24 hours: the `pages` and `others` caches keep 32 entries for 24 hours. After a deploy, an old cached page may not load its scripts offline, because the new worker removes the old chunks from the precache. An offline reload needs a cached HTML copy of the page. A page reached only by client-side navigation may have only its RSC payload cached, so an offline reload of it can fail. `/profile` never has an offline copy.
+2. **Data**: `useLiveData` hook falls back to `localStorage` (`hd1-live-cache-v1`)
 3. **Status**: StatusDot shows red "offline" indicator (via `navigator.onLine` check)
 4. **Timestamps**: "Last updated X ago" via `formatTimeAgo` shows data age
 
 ### PWA Metadata
 
-The web app manifest (`src/app/site.webmanifest`) and layout metadata enable full PWA installability:
+The web app manifest (`public/site.webmanifest`) and layout metadata enable full PWA installability:
 
 - `display: standalone` — app launches without browser chrome
 - `orientation: portrait` — locked to portrait (mobile-first dashboard)
@@ -242,6 +249,7 @@ The web app manifest (`src/app/site.webmanifest`) and layout metadata enable ful
 | --------------------------------------------------- | ------------------------------------------------------------- |
 | `src/sw.js`                                         | Serwist SW source (precache + push handlers)                  |
 | `serwist.config.js`                                 | Serwist build config (configurator mode)                      |
+| `src/shared/components/ServiceWorkerRegister.jsx`   | Registers `/sw.js` (production builds only)                   |
 | `src/app/api/h1/live/route.js`                      | Polling endpoint (getCampaign + computeMapState + appVersion) |
 | `src/shared/hooks/useLiveData.mjs`                  | Polling hook + BroadcastChannel leader + version detection    |
 | `src/shared/utils/reloadGuard.mjs`                  | Version mismatch reload guard (circuit breaker)               |
@@ -252,4 +260,4 @@ The web app manifest (`src/app/site.webmanifest`) and layout metadata enable ful
 | `src/shared/components/StatusDot.jsx`               | Tri-state connection indicator                                |
 | `src/update/pushNotifier.mjs`                       | Server-side push fan-out                                      |
 | `src/app/api/notifications/subscribe/route.js`      | Push subscription CRUD                                        |
-| `src/app/site.webmanifest`                          | PWA manifest (install, icons, orientation)                    |
+| `public/site.webmanifest`                           | PWA manifest (install, icons, orientation)                    |

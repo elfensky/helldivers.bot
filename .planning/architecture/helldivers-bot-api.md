@@ -31,7 +31,7 @@ not hold yet backfills it through the update pipeline's `updateSeason()`.
 | `src/app/api/auth/[...all]/route.js` | — | BetterAuth catch-all (503 when auth is disabled) |
 | `src/app/api/healthcheck/route.js` | none | Liveness for the swarm health check |
 | `src/app/api/glitchtip/route.js`, `src/app/api/umami/route.js` | none | Sentry tunnel and Umami proxy, so ad blockers don't break them |
-| `src/app/stats.js/route.js`, `src/app/recorder.js/route.js` | none | Umami script proxies (`proxyUmamiScript`) |
+| `src/app/stats.js/route.js` | none | Umami script proxy (`proxyUmamiScript`) |
 
 ## Rules it keeps
 

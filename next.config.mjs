@@ -58,21 +58,6 @@ const nextConfig = {
                 source: '/api/send',
                 destination: '/api/umami',
             },
-            // Session replay + heatmaps. /stats.js and /recorder.js are route
-            // handlers (src/app/stats.js/, src/app/recorder.js/), because a
-            // rewrite forwards the visitor's cookies to the Umami host. The
-            // rewrites below carry no cookie: recorder.js calls them with
-            // credentials: "omit". The host is fixed here, not read from
-            // UMAMI_SITE_URL: rewrites are resolved at build time and that
-            // variable exists only at runtime.
-            {
-                source: '/api/record',
-                destination: 'https://umami.lav.ren/api/record',
-            },
-            {
-                source: '/api/websites/:id/recorder',
-                destination: 'https://umami.lav.ren/api/websites/:id/recorder',
-            },
         ];
     },
     async headers() {
@@ -181,7 +166,7 @@ const nextConfig = {
                 //   /_next/*           — Next.js asset/data chunks (content-hashed)
                 //   asset roots        — pinned `immutable` above with longer TTLs
                 //   /sw.js             — service worker must always revalidate
-                //   /stats.js, /recorder.js — the Umami script handlers set their own
+                //   /stats.js          — the Umami script handler sets its own
                 //                        Cache-Control
                 //   /workers/*         — cron worker source (immutable above)
                 //   /profile/*         — per-user content, must not be shared
@@ -191,7 +176,7 @@ const nextConfig = {
                 //                        config-level header previously overrode both,
                 //                        silently freezing a cached fallback in front
                 //                        of every crawler until the segment TTL expired
-                source: '/((?!api/|_next/|profile|favicons/|fonts/|icons/|images/|svgs/|sw\\.js|stats\\.js|recorder\\.js|workers/|opengraph-image).*)',
+                source: '/((?!api/|_next/|profile|favicons/|fonts/|icons/|images/|svgs/|sw\\.js|stats\\.js|workers/|opengraph-image).*)',
                 headers: [
                     {
                         key: 'Cache-Control',

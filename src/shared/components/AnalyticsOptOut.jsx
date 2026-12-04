@@ -45,11 +45,8 @@ async function writeOptOut(optOut) {
  * Opt-out switch for the self-hosted Umami analytics.
  *
  * The tracker checks `OPT_OUT_KEY` before every send and sends nothing while
- * the key is set. recorder.js has no check of its own, so `RecorderScript`
- * does not render it for an opted-out browser. A change made on the current
- * page applies fully from the next page load: a recorder that is already
- * running keeps its session in memory until then. This key is the only value
- * the analytics stack writes to the visitor's device.
+ * the key is set. The site loads no session recorder. This key is the only
+ * value the analytics stack writes to the visitor's device.
  *
  * `null` means storage threw (private mode, blocked site data); the control
  * reports that instead of pretending the choice was saved.
@@ -98,7 +95,7 @@ export default function AnalyticsOptOut() {
             </button>
             <p className="text-small text-text-muted" aria-live="polite">
                 {optedOut ?
-                    'Opted out. From the next page load, this browser transmits no analytics.'
+                    'Opted out. This browser now transmits no analytics.'
                 :   'Currently counted.'}
             </p>
         </div>

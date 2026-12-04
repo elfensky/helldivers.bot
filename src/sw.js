@@ -1,8 +1,14 @@
 import { defaultCache } from '@serwist/next/worker';
 import { Serwist, NetworkOnly } from 'serwist';
+import { isPrivatePath, purgePrivateCaches } from './shared/utils/purgePrivateCaches.mjs';
 
 const serwist = new Serwist({
     precacheEntries: self.__SW_MANIFEST,
+    // Next appends `?dpl=<deploymentId>` to every chunk URL, and the manifest
+    // lists them without it. Without `dpl` here no chunk matches the precache,
+    // and defaultCache's `$`-anchored regexes miss them too. The default list
+    // is replaced, not extended, so it is repeated.
+    precacheOptions: { ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^dpl$/] },
     skipWaiting: true,
     clientsClaim: true,
     runtimeCaching: [
@@ -12,11 +18,30 @@ const serwist = new Serwist({
                 sameOrigin && url.pathname.startsWith('/api/'),
             handler: new NetworkOnly(),
         },
+        // Private pages: never cache, HTML or RSC. /profile renders the account,
+        // its API keys and, for an admin, every user's email; a cached copy
+        // would outlive sign-out and load offline.
+        {
+            matcher: ({ sameOrigin, url: { pathname } }) =>
+                sameOrigin && isPrivatePath(pathname),
+            handler: new NetworkOnly(),
+        },
         ...defaultCache,
     ],
 });
 
 serwist.addEventListeners();
+
+// The rule above stops new /profile copies only. Copies that older workers
+// wrote (the pre-Serwist hd1-shell-v3 cache, and defaultCache before the rule)
+// stay until this deletes them.
+self.addEventListener('activate', (event) => {
+    event.waitUntil(
+        purgePrivateCaches(caches).catch((err) => {
+            postSwError(err, { handler: 'activate', stage: 'purgePrivateCaches' });
+        }),
+    );
+});
 
 // --- GlitchTip error bridge ---
 //

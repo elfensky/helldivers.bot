@@ -225,12 +225,12 @@ the findings are written up at
 
 ### Self-checks
 
-Each module runs its own `assert`-based self-check when invoked directly
-(`import.meta.filename === process.argv[1]`) -- there are no vitest files
-for these scripts. `src/__tests__/unit/_meta/mirrorTree.test.mjs` resolves
-every unit-test path against the `src` and `public` roots only, so a test
-under `scripts/` has no mirrored source root to land on and would fail that
-rule. The in-module `assert` blocks are the test suite for this directory.
+Each module runs its own `assert`-based self-check -- there are no vitest
+files for these scripts. The two `lib/` modules gate theirs on being invoked
+directly (`import.meta.filename === process.argv[1]`); the numbered scripts
+assert on every run. `vitest.config.mjs` runs only tests under `src/`, so a
+test file under `scripts/` would never run. The in-module `assert` blocks are
+the test suite for this directory.
 
 ### Running
 

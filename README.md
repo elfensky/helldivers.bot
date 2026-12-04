@@ -48,7 +48,7 @@ notifications when campaign events transition state.
 | Framework     | Next.js 16 (App Router) on Node.js 26, React 19         |
 | Styling       | Tailwind CSS v4 (`@theme` in `src/app/layout.css`)      |
 | Database      | PostgreSQL via Prisma 7 (`@prisma/adapter-pg`)          |
-| Auth          | BetterAuth (Discord + GitHub OAuth, optional)           |
+| Auth          | BetterAuth (Discord, GitHub + Google OAuth, optional)   |
 | Real-time     | Client polling + `BroadcastChannel` leader election     |
 | Notifications | Sonner toasts + Web Notifications API + `web-push`      |
 | PWA           | Serwist (`@serwist/next`) service worker                |
@@ -99,14 +99,9 @@ state machine, CSS var pipeline, and breakpoint matrix.
 
 On startup, it runs instrumentation.js (once) which will:
 
-1. check if openapi spec exists (or generate it in dev mode)
-2. check if database connection exists and is valid
-3. initialize the database:
-    1. run migrations.
-    2. fetch remote currentStatus + currentSeason
-    3. save normalized data in the 5-table h1\_\* schema (`h1_season`, `h1_status`, `h1_statistic`, `h1_event`, `h1_event_progress`). Past seasons referenced by lagged event slots are skipped per `queryUpsertEvent`'s `event.season !== season` guard rather than being seeded as empty rows.
-
-4. start a worker thread that will continiously update the database from the official Helldivers API. It simply queries the /api/h1/update endpoint every `UPDATE_INTERVAL` seconds using the `UPDATE_KEY` token.
+1. check that the required environment variables are set
+2. apply pending migrations, and the seed when its data changed (`migrateOrWait`)
+3. start a worker thread that will continuously update the database from the official Helldivers API. It simply queries the /api/h1/update endpoint every `UPDATE_INTERVAL` seconds using the `UPDATE_KEY` token. Each update saves normalized data in the 5-table h1\_\* schema (`h1_season`, `h1_status`, `h1_statistic`, `h1_event`, `h1_event_progress`). Past seasons referenced by lagged event slots are skipped per `upsertEvent`'s `event.season !== season` guard rather than being seeded as empty rows.
 
 ### API
 
@@ -119,17 +114,18 @@ tunnels).
     - Triggers a fresh campaign status + snapshot refresh from the
       official Helldivers 1 API and persists the result to the
       normalized `h1_*` tables via the shared bucket-upsert pipeline.
-    - Requires a valid `key` query parameter matching the server's
-      `UPDATE_KEY` environment variable — this is the same token
-      the background worker uses.
-- `GET /api/h1/rebroadcast`
+    - Requires an `Authorization: Bearer <UPDATE_KEY>` header matching
+      the server's `UPDATE_KEY` environment variable — this is the same
+      token the background worker uses.
+- `POST /api/h1/rebroadcast`
     - Mirrors the official Helldivers 1 API behavior byte-for-byte
       by reconstructing the wire format on demand from the
       normalized `h1_*` tables.
-    - Request body:
+    - Form body (`multipart/form-data` or
+      `application/x-www-form-urlencoded`):
         - `action`: string — one of `get_campaign_status`,
-          `get_snapshot`
-        - `season`: integer — required when `action` is `get_snapshot`
+          `get_snapshots`
+        - `season`: integer — required when `action` is `get_snapshots`
 - `GET /api/h1/campaign`
     - Custom endpoint with an optional `season` query parameter.
     - Returns combined status + snapshot information for a specific
@@ -158,10 +154,11 @@ Internal routes not listed above:
 All user-facing features below are gated behind BetterAuth. When
 `BETTER_AUTH_SECRET` is not set, the sign-in UI is hidden, `/profile`
 redirects home, and the auth API returns `503` — the public
-dashboard, `/archives`, and the `/api/h1/*` rebroadcast endpoints
-all still work without authentication.
+dashboard and `/archives` still work without authentication.
+`POST /api/h1/rebroadcast` always needs an API key
+(`Authorization: Bearer`).
 
-- **Authentication** via Discord or GitHub OAuth (powered by
+- **Authentication** via Discord, GitHub or Google OAuth (powered by
   [BetterAuth](https://www.better-auth.com/))
 - **Account management** — login / logout via OAuth, account deletion
 - **API keys** — create and revoke API keys for programmatic access
@@ -204,8 +201,8 @@ docker build -f ./Dockerfile.app -t ghcr.io/elfensky/helldiversbot:staging .
 #### Deploy to ghcr.io
 
 - Manually | Use `docker push ghcr.io/elfensky/helldiversbot:staging` to push the image to ghcr.io
-- Automatically | On every normal commit, Github Actions will generate a new `:staging` image
-- Automatically | On every tagged commit, Github Actions will generate a new `:production` image alongside and create a new Release (using Release.md)
+- Automatically | When `Check: CI` passes on a push to `develop`, Github Actions will generate a new `:staging` image
+- Automatically | On every tagged commit, Github Actions will generate a new `:production` image alongside and create a new Release (notes taken from `CHANGELOG.md`)
 
 ## Prisma
 

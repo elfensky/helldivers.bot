@@ -166,7 +166,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | STAB-06 | Phase 1 | Complete |
 | STAB-07 | Phase 1 | Complete |
 | DOCS-01 | Phase 2 | Pending |
-| DOCS-02 | Phase 2 | Pending |
+| DOCS-02 | Phase 2 | Gaps Found |
 | HOUSE-03 | Phase 2 | Pending |
 | HOUSE-04 | Phase 2 | Pending |
 | HOUSE-05 | Phase 2 | Complete |

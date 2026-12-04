@@ -28,7 +28,7 @@
 - MDX via `@next/mdx` + `@mdx-js/react` + `@mdx-js/loader` (`pageExtensions: ['js', 'jsx', 'mdx']`), `remark-gfm` for GFM support — used for `/docs` content
 
 **Testing:**
-- Vitest 5.0.5 — unit tests (`vitest run`), smoke tests (`vitest.smoke.config.mjs`, plain `fetch` against a running server), visual regression (`@vitest/browser` + `@vitest/browser-playwright`, Playwright 1.64.1 browser engine)
+- Vitest 5.0.5 — unit tests (`vitest run`), smoke tests (`vitest.smoke.config.mjs`, plain `fetch` against a running server), visual regression (`@vitest/browser` + `@vitest/browser-playwright`, Playwright 1.65.1 browser engine)
 - `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event` — component testing
 - `@vitest/coverage-v8` — coverage reports
 
@@ -67,7 +67,7 @@
 - Build-time vs runtime vars distinguished: `NEXT_PUBLIC_*` vars are inlined at `next build` time (site URL, deploy env, VAPID public key, Sentry DSN, app version)
 
 **Build:**
-- `next.config.mjs` — MDX wrapper, conditional Sentry wrapper (only when `SENTRY_AUTH_TOKEN` set), security headers, cache-control rules per route type, redirects (`/war` → `/archives`, `/profile/admin` → `/profile`), rewrites (`/api/send` → `/api/umami`, `/api/record` and `/api/websites/:id/recorder` → Umami recorder endpoints); `/stats.js` and `/recorder.js` are route handlers, not rewrites
+- `next.config.mjs` — MDX wrapper, conditional Sentry wrapper (only when `SENTRY_AUTH_TOKEN` set), security headers, cache-control rules per route type, redirects (`/war` → `/archives`, `/profile/admin` → `/profile`), rewrites (`/api/send` → `/api/umami`); `/stats.js` is a route handler, not a rewrite
 - `deploymentId` set from `package.json` version (dots replaced with dashes) — drives Next.js's built-in stale-chunk detection
 - `jsconfig.json` — `@/*` → `./src/*` path alias, `@test-utils` alias, `checkJs: true` strict-null JSDoc typechecking with `noImplicitAny: false`
 - `browserslist` in `package.json`: `defaults`, Firefox ≥115, Chrome ≥109, Safari ≥15.6, excludes dead/op_mini/kaios/android-browser

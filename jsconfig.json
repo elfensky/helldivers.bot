@@ -25,7 +25,8 @@
         "maxNodeModuleJsDepth": 0,
         "paths": {
             "@/*": ["./src/*"],
-            "@test-utils": ["./src/__tests__/test-utils.mjs"]
+            "@test-utils": ["./src/__tests__/utils/index.mjs"],
+            "@test-utils/*": ["./src/__tests__/utils/*"]
         }
     },
     "include": ["src/**/*.js", "src/**/*.jsx", "src/**/*.mjs", "src/types/**/*.d.ts"],
@@ -36,6 +37,8 @@
         "coverage",
         "src/generated",
         "src/__tests__",
+        "src/**/*.test.*",
+        "src/**/*.spec.*",
         "src/sw.js"
     ]
 }

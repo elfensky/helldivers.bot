@@ -22,7 +22,7 @@ export const inAppFlowConfig = createFlowConfig({
                 {
                     type: 'text',
                     content:
-                        'Official Helldivers 1 API. Updates approximately every second, but the worker polls less frequently to avoid overload.',
+                        'Official Helldivers 1 API. Updates approximately every second. Only the poller lease holder fetches it, once per UPDATE_INTERVAL seconds.',
                 },
             ],
         },
@@ -44,7 +44,7 @@ export const inAppFlowConfig = createFlowConfig({
                 {
                     type: 'text',
                     content:
-                        'Validates bearer token, then runs updateStatus() and updateSeason(). Also triggers checkAndNotify() for push notifications (fire-and-forget).',
+                        'Validates bearer token and claims the poller lease (a replica without it answers standby and stops), then runs updateStatus() and updateSeason(). Also triggers checkAndNotify() for push notifications (fire-and-forget).',
                 },
             ],
         },

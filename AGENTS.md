@@ -41,9 +41,8 @@ composite action in `.github/actions/verify/`. Env vars are documented in `.exam
 `develop` integrates, `main` releases on a `v*.*.*` tag push (the tag triggers the production build).
 The `develop` ruleset requires a PR with checks `Test & Build`, `Visual Regression`,
 `Review Dependencies` and allows only the `rebase` merge method. Merge work PRs with
-`gh pr merge <n> --rebase`, then delete the branch with `git push origin --delete <branch>` once
-`gh pr view <n> --json state` reports `MERGED` (gh's own branch-delete flag removes a lane worktree that
-has the branch checked out). A release PR `develop` → `main` uses a merge commit, never deletes its head
+`gh pr merge <n> --rebase`. GitHub deletes the merged branch (never pass gh's own branch-delete flag: it
+removes a lane worktree that has the branch checked out). A release PR `develop` → `main` uses a merge commit, never deletes its head
 branch `develop`, and gets tagged `vX.Y.Z`. There is no merge-back (#621): `main` does not require an
 up-to-date branch, so the next release PR merges without `main`'s merge commit on `develop`. A fix made directly on `main`
 reaches `develop` through its own PR.
@@ -66,8 +65,11 @@ reaches `develop` through its own PR.
 - All external/upstream data is validated with Zod schemas (`src/validators/`) before any database write.
 - Every interactive element carries Umami tracking (`data-umami-event="category-action"`, or `useTrack()`
   for dynamic events); new external API routes also get a server-side `sendUmamiEvent()` inside `after()`.
-- Unit tests mirror the source tree under `src/__tests__/unit/`, enforced by
-  `src/__tests__/unit/_meta/mirrorTree.test.mjs`.
+- Unit tests sit beside the module they cover as `<module>[.<qualifier>].test.<ext>`
+  (`src/shared/utils/time.mjs` → `src/shared/utils/time.test.mjs`). `*.contract.test.*` and
+  `*.integration.test.*` sit in the directory they cover. `src/__tests__/unit/` holds only `_meta/`
+  (tests of the repo itself) and `public/` (tests of `public/` modules).
+  `src/__tests__/unit/_meta/testPlacement.test.mjs` enforces the layout.
 - `@/*` maps to `./src/*` (`jsconfig.json`).
 - **Feature-folder layout** (exception to the handbook's Next.js layout, decided 2026-11-09, #635): a
   feature keeps its view and logic files together in `src/features/<feature>/`; modules that more than
@@ -95,12 +97,17 @@ reaches `develop` through its own PR.
 - **Live views only see active events.** `computeLiveMap` (`src/shared/utils/game/computeMapState.mjs`) is
   the single active-events filter, used by both `/api/h1/live` and `/api/v1/h1/map`; SSR/OG callers use
   `computeLiveMapState`. Lagged cross-season event slots must not leak into the current season
-  (`queryUpsertEvent` skips `event.season !== season`).
+  (`upsertEvent` skips `event.season !== season`).
 - **All dates render in UTC** (`timeZone: 'UTC'` at every render-time consumer) — locale divergence on
   the client caused the #418/#496 hydration class.
 - **Stale-version reload** has exactly three layers, all sharing `guardedReload()`
   (`src/shared/utils/reloadGuard.mjs`: localStorage circuit breaker, 30 s TTL, max 3 attempts). Never add
   an unguarded `location.reload()`.
+- **Test files never reach the production image.** Co-located `*.test.*` files stay out of the image three
+  ways: `.dockerignore` drops `src/**/*.test.*` from the build context, `output: 'standalone'` traces only
+  imported files, and `pageExtensions` (`js`, `jsx`, `mdx`) plus Next's special file names mean
+  `page.test.jsx` or `route.test.mjs` is never a route. Never put a test in `public/`: Next serves that
+  folder as is, and the image copies it whole.
 
 ## Website standard
 
