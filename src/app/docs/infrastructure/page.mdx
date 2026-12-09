@@ -405,19 +405,17 @@ The project uses the Sentry SDK (`@sentry/nextjs`) but targets a **self-hosted G
         process.env.DEPLOY_ENV ||
         process.env.NODE_ENV,
     release: process.env.NEXT_PUBLIC_APP_VERSION,  // the version tag on every event
-    dataCollection: {                   // server value; keeps the v10 scope
-        httpBodies: ['incomingRequest'],
-        databaseQueryData: false,
-        stackFrameVariables: false,
-    },
+    dataCollection: SENTRY_DATA_COLLECTION,  // src/shared/utils/sentryDataCollection.mjs
     tracesSampleRate: 1.0,              // server: 100% of requests traced; client: see below
     debug: false,
 }
 ```
 
+`SENTRY_DATA_COLLECTION` is the same block on both runtimes: the v10 default from the Sentry 11 migration guide, plus `stackFrameVariables: false`. Events carry no user info (so no IP address), no cookies, no HTTP bodies, no database query data and no GenAI or queue payloads. Headers and query parameters drop every name that matches `forwarded`, `-ip`, `remote-`, `via` or `-user`. The tunnel forwards only the envelope body, so GlitchTip sees the server's address, not the visitor's.
+
 Trace sampling differs by runtime. The server (`sentry.server.config.js`) samples 100% of requests. The client (`src/instrumentation-client.js`) samples 10% in production and 100% in every other environment.
 
-Client-only additions: `tunnel: '/api/glitchtip'` (ad blocker bypass), `dataCollection: { httpBodies: [] }` (the browser sends no HTTP bodies), and a `beforeSend` hook that calls `guardedReload('chunk')` when the event is a chunk-load error from a stale tab.
+Client-only additions: `tunnel: '/api/glitchtip'` (ad blocker bypass) and a `beforeSend` hook that calls `guardedReload('chunk')` when the event is a chunk-load error from a stale tab.
 
 The server config also sets `serverName` from `SENTRY_SERVER_NAME`. Without it the SDK uses the container hostname, which changes on every redeploy.
 
