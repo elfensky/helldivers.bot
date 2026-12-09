@@ -20,6 +20,7 @@ vi.mock('@/update/lease.mjs', () => ({
 import { claimLease, persistPollerState } from '@/update/lease.mjs';
 import { after } from 'next/server';
 import { checkAndNotify } from '@/update/pushNotifier';
+import db from '@/db/db';
 
 describe('GET /api/h1/update', () => {
     beforeEach(() => {
@@ -94,6 +95,33 @@ describe('GET /api/h1/update', () => {
         expect(updateSeason).not.toHaveBeenCalled();
         expect(checkAndNotify).not.toHaveBeenCalled();
         expect(persistPollerState).not.toHaveBeenCalled();
+    });
+
+    test('holder purges ended sessions in the hourly maintenance pass; standby does not', async () => {
+        // The pass is throttled by module state, so move the clock past the hour.
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(Date.now() + 2 * 3_600_000);
+        const deferred = [];
+        vi.mocked(after).mockImplementation((fn) => deferred.push(fn()));
+        vi.mocked(updateStatus).mockResolvedValue({ season: 5, time: 1000 });
+        vi.mocked(updateSeason).mockResolvedValue({});
+        const req = () =>
+            new Request('http://localhost/api/h1/update', {
+                headers: { Authorization: 'Bearer test-secret-key' },
+            });
+
+        vi.mocked(claimLease).mockResolvedValueOnce(null);
+        await GET(req());
+        await Promise.all(deferred);
+        expect(db.session.deleteMany).not.toHaveBeenCalled();
+
+        await GET(req());
+        await Promise.all(deferred);
+        vi.useRealTimers();
+        expect(db.session.deleteMany).toHaveBeenCalledOnce();
+        expect(db.session.deleteMany).toHaveBeenCalledWith({
+            where: { expiresAt: { lt: expect.any(Date) } },
+        });
     });
 
     test('holder diffs against the prevEvents from the lease row and persists the new snapshot', async () => {

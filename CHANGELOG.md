@@ -10,6 +10,12 @@
   (`src/shared/utils/sentryDataCollection.mjs`): the v10 default from the Sentry migration
   guide, plus no stack-frame variables. The server no longer sends incoming request bodies.
   `/legal` and `/docs/infrastructure` say so.
+- Sessions are deleted 90 days after they end (#705). better-auth deletes a `Session` row
+  (IP address, browser) only on sign-out or when an expired session is used again, so most
+  ended rows stayed until account deletion. The lease holder's hourly cleanup in
+  `/api/h1/update` now also runs `purgeEndedSessions()` (`src/update/sessionRetention.mjs`),
+  which deletes rows whose `expiresAt` is more than 90 days in the past. `/legal` and
+  `/docs/database` say so.
 
 ## 0.99.1
 
