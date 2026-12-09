@@ -222,9 +222,10 @@ export default function LegalPage() {
                     <p>
                         A self-hosted error tracking system (GlitchTip) collects crash
                         reports when the terminal malfunctions. These reports may include
-                        device information, IP address, and browser user-agent. This data
-                        is used solely to diagnose and repair technical failures. Session
-                        tracking is disabled.
+                        device information and browser user-agent. They do not include
+                        your IP address, cookies, or the content of your requests. This
+                        data is used solely to diagnose and repair technical failures.
+                        Session tracking is disabled.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">

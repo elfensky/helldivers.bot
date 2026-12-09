@@ -3,6 +3,7 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from '@sentry/nextjs';
+import { SENTRY_DATA_COLLECTION } from '@/shared/utils/sentryDataCollection.mjs';
 import { guardedReload } from '@/shared/utils/reloadGuard.mjs';
 import { isChunkError } from '@/shared/utils/isChunkError.mjs';
 import { registerSwErrorBridge } from '@/shared/utils/swErrorBridge.mjs';
@@ -16,8 +17,8 @@ Sentry.init({
     // Same version tag as the server config — see sentry.server.config.js.
     // No serverName here: it is a server-only concept.
     release: process.env.NEXT_PUBLIC_APP_VERSION,
-    // Keep the v10 scope: the browser SDK sent no HTTP bodies.
-    dataCollection: { httpBodies: [] },
+    // No IP address, cookies, bodies or query data — see sentryDataCollection.mjs.
+    dataCollection: SENTRY_DATA_COLLECTION,
     // 10% transaction sampling in production trims per-navigation/per-request
     // SDK overhead while staying statistically useful; full sampling in
     // dev/preview so local traces are never missed.

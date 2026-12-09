@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Fixed
+
+- Error reports carry no personal data the fault search does not need (#704). Sentry 11
+  collects user info (IP address), cookies, headers and HTTP bodies unless `dataCollection`
+  turns them off. The server and client `Sentry.init` calls now share one block
+  (`src/shared/utils/sentryDataCollection.mjs`): the v10 default from the Sentry migration
+  guide, plus no stack-frame variables. The server no longer sends incoming request bodies.
+  `/legal` and `/docs/infrastructure` say so.
+
 ## 0.99.1
 
 ### Changed
