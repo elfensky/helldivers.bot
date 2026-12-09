@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.99.2
+
 ### Fixed
 
 - Error reports carry no personal data the fault search does not need (#704). Sentry 11
