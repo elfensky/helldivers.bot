@@ -215,6 +215,15 @@ export default function LegalPage() {
                         </Link>
                         .
                     </p>
+                    <p>
+                        If your sign-in provider gives no picture, the terminal shows a
+                        default picture. On the profile page you can switch on your
+                        Gravatar picture. The server then sends a hash of your email
+                        address to Gravatar (Automattic Inc., United States) to fetch it;
+                        your browser does not contact Gravatar. The EU-U.S. Data Privacy
+                        Framework does not cover Gravatar, so the switch is off until you
+                        turn it on, and you can turn it off at any time.
+                    </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
                         Stability Monitoring
@@ -222,9 +231,10 @@ export default function LegalPage() {
                     <p>
                         A self-hosted error tracking system (GlitchTip) collects crash
                         reports when the terminal malfunctions. These reports may include
-                        device information, IP address, and browser user-agent. This data
-                        is used solely to diagnose and repair technical failures. Session
-                        tracking is disabled.
+                        device information and browser user-agent. They do not include
+                        your IP address, cookies, or the content of your requests. This
+                        data is used solely to diagnose and repair technical failures.
+                        Session tracking is disabled.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
@@ -241,11 +251,13 @@ export default function LegalPage() {
                         Data Retention Protocols
                     </h3>
                     <p>
-                        Account data persists while your account exists. Analytics data,
-                        including session recordings, is retained until deleted by the
-                        operator; no automatic expiry is configured. Error reports are
-                        retained per standard stability monitoring practices. Push
-                        notification subscriptions are deleted on unsubscribe.
+                        Account data persists while your account exists. When a session
+                        ends, its IP address and browser are kept for 90 days to protect
+                        your account, then deleted. Analytics data, including session
+                        recordings, is retained until deleted by the operator; no
+                        automatic expiry is configured. Error reports are retained per
+                        standard stability monitoring practices. Push notification
+                        subscriptions are deleted on unsubscribe.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">

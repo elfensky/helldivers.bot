@@ -76,6 +76,7 @@ model User {
     image         String?
     role          String    @default("user")
     banned        Boolean   @default(false)
+    gravatarOptIn Boolean   @default(false) // #706: consent to send the email hash to Gravatar
     accounts      Account[]
     sessions      Session[]
     createdAt     DateTime  @default(now())

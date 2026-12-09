@@ -3,7 +3,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import db from '@/db/db';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
-import { getGravatarUrl } from '@/shared/utils/gravatar.mjs';
+import { getAvatarUrl } from '@/shared/utils/avatar.mjs';
 import AdminSection from '@/features/admin/AdminSection';
 import AccountSection from '@/features/account/AccountSection';
 import { ROLE } from '@/shared/enums/roles.mjs';
@@ -30,7 +30,7 @@ export default async function ProfilePage() {
         id: a.id,
         providerId: a.providerId,
     }));
-    const avatarUrl = user.image ?? (await getGravatarUrl(user.email));
+    const avatarUrl = await getAvatarUrl(user);
 
     return (
         <div className="flex flex-col gap-6">

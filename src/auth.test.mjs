@@ -71,6 +71,15 @@ describe('auth privilege escalation guards', () => {
         expect(role.defaultValue).toBe('user');
     });
 
+    test('the Gravatar opt-in is off by default; the user may set it (#706)', async () => {
+        const config = await loadAuthConfig();
+        expect(config.user.additionalFields.gravatarOptIn).toEqual({
+            type: 'boolean',
+            defaultValue: false,
+            input: true,
+        });
+    });
+
     test('account linking is limited to the three known OAuth providers', async () => {
         const config = await loadAuthConfig();
         const linking = config.account.accountLinking;

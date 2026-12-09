@@ -441,9 +441,10 @@ Central user record. Extended beyond the BetterAuth baseline with `username`, `r
 | `username`      | `String?`   | `TEXT`          | `@unique` — intended to hold the user's Discord username               |
 | `email`         | `String?`   | `TEXT`          | `@unique`                                                              |
 | `emailVerified` | `Boolean`   | `BOOLEAN`       | `@default(false)` — whether the user's email is confirmed              |
-| `image`         | `String?`   | `TEXT`          | Avatar URL from OAuth provider or Gravatar fallback                    |
+| `image`         | `String?`   | `TEXT`          | Avatar URL from the OAuth provider                                     |
 | `role`          | `String`    | `TEXT`          | `@default("user")` — application role string, not an enum              |
 | `banned`        | `Boolean`   | `BOOLEAN`       | `@default(false)` — a banned user's sessions are revoked on the next `/profile` request |
+| `gravatarOptIn` | `Boolean`   | `BOOLEAN`       | `@default(false)` — the profile page's Gravatar switch (#706); `getAvatarUrl` asks Gravatar only when true |
 | `createdAt`     | `DateTime`  | `TIMESTAMP(3)` | `@default(now())`                                                      |
 | `updatedAt`     | `DateTime`  | `TIMESTAMP(3)` | `@updatedAt`                                                           |
 
@@ -486,7 +487,7 @@ BetterAuth OAuth account record. Links a user to an OAuth provider. Multiple pro
 
 ### Session
 
-BetterAuth database session. Each row represents an active session with metadata.
+BetterAuth database session. Each row holds one session, active or ended. BetterAuth deletes a row on sign-out or when an expired session is used again, and account deletion cascades. Every other ended session goes 90 days after `expiresAt`: the lease holder's hourly cleanup (`purgeEndedSessions` in `src/update/sessionRetention.mjs`) deletes it (#705).
 
 | Field       | Prisma Type | PostgreSQL Type | Constraints / Notes                                            |
 | ----------- | ----------- | --------------- | -------------------------------------------------------------- |

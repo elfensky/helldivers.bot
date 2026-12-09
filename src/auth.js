@@ -56,6 +56,13 @@ export const auth =
                         defaultValue: ROLE.USER,
                         input: false,
                     },
+                    // Consent to fetch the user's Gravatar (#706). Off by default;
+                    // the profile page switch sets it through updateUser.
+                    gravatarOptIn: {
+                        type: 'boolean',
+                        defaultValue: false,
+                        input: true,
+                    },
                 },
             },
         })
