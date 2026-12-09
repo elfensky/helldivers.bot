@@ -28,6 +28,8 @@ const baseSession = {
         image: null,
     },
 };
+// The Gravatar switch on the profile page is off by default (#706).
+const optInSession = { user: { ...baseSession.user, gravatarOptIn: true } };
 
 beforeEach(() => {
     vi.mocked(useLiveDataContext).mockReturnValue({ status: 'live' });
@@ -90,7 +92,7 @@ describe('UserSection — render gates', () => {
     test('renders skeleton when logged in but avatar URL has not resolved yet', () => {
         // Gravatar fetch never resolves — exposes the in-flight state.
         vi.mocked(getGravatarUrl).mockImplementation(() => new Promise(() => {}));
-        vi.mocked(useSession).mockReturnValue({ data: baseSession, isPending: false });
+        vi.mocked(useSession).mockReturnValue({ data: optInSession, isPending: false });
 
         const { container } = render(<UserSection />);
 
@@ -105,7 +107,7 @@ describe('UserSection — render gates', () => {
         await waitFor(() => {
             // Avatar Image rendered (next/image is stubbed to <img>)
             const img = screen.getByAltText(`${baseSession.user.name} avatar`);
-            expect(img.getAttribute('src')).toBe('https://gravatar/avatar-hash');
+            expect(img.getAttribute('src')).toBe('/images/avatar-default.svg');
         });
 
         const profile = screen.getByRole('link', { name: /avatar/i });
@@ -139,8 +141,20 @@ describe('UserSection — avatar URL resolution', () => {
         expect(getGravatarUrl).not.toHaveBeenCalled();
     });
 
-    test('falls back to gravatar for the email when session.user.image is null', async () => {
+    test('switch off (the default): shows the self-hosted picture, never a gravatar.com URL', async () => {
         vi.mocked(useSession).mockReturnValue({ data: baseSession, isPending: false });
+
+        render(<UserSection />);
+
+        await waitFor(() => {
+            const img = screen.getByAltText(/Test User avatar/);
+            expect(img.getAttribute('src')).toBe('/images/avatar-default.svg');
+        });
+        expect(getGravatarUrl).not.toHaveBeenCalled();
+    });
+
+    test('switch on: falls back to gravatar for the email when session.user.image is null', async () => {
+        vi.mocked(useSession).mockReturnValue({ data: optInSession, isPending: false });
 
         render(<UserSection />);
 

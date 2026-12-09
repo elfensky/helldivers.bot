@@ -16,6 +16,14 @@
   `/api/h1/update` now also runs `purgeEndedSessions()` (`src/update/sessionRetention.mjs`),
   which deletes rows whose `expiresAt` is more than 90 days in the past. `/legal` and
   `/docs/database` say so.
+- Gravatar is opt-in (#706). An account without a sign-in provider picture shows a self-hosted
+  default picture (`public/images/avatar-default.svg`) and sends nothing to gravatar.com. A switch
+  on the profile page, off by default, turns the Gravatar picture on and says that the email hash
+  goes to Automattic in the US, outside the Data Privacy Framework. The choice is stored on the user
+  (`User.gravatarOptIn`, migration `20261209120000_user_gravatar_opt_in`) through better-auth's
+  `updateUser`, so switching it off stops the requests at once, in the header too. One rule,
+  `getAvatarUrl` (`src/shared/utils/avatar.mjs`), serves the profile page and the header. `/legal`,
+  `/docs/utilities` and `/docs/database` say so.
 
 ## 0.99.1
 

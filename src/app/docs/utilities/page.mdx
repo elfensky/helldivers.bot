@@ -343,10 +343,20 @@ getGravatarUrl(email: string): string
 **Behavior:**
 
 1. Normalizes email: `email.trim().toLowerCase()`.
-2. MD5-hashes the normalized string using Node's built-in `crypto.createHash('md5')`.
+2. SHA-256-hashes the normalized string with the Web Crypto API (`crypto.subtle.digest`), so it runs in Node, browsers and edge runtimes.
 3. Returns `https://www.gravatar.com/avatar/{hash}?s=64`.
 
-Size parameter is hardcoded to 64px. Used in dashboard UI to display user avatars.
+Size parameter is hardcoded to 64px. Only `getAvatarUrl` calls it.
+
+### `getAvatarUrl(user)`
+
+`src/shared/utils/avatar.mjs`
+
+```ts
+getAvatarUrl(user: { image?: string | null, email?: string | null, gravatarOptIn?: boolean }): Promise<string>
+```
+
+The one avatar rule for the profile page and the header (`UserSection`): the sign-in provider's picture, else the Gravatar URL when `user.gravatarOptIn` is true, else `DEFAULT_AVATAR` (`/images/avatar-default.svg`, served from `public/`). The Gravatar switch on the profile page is off by default (#706): the email hash goes to Automattic in the US without a transfer safeguard, so it needs explicit consent. Next.js `<Image>` fetches a Gravatar picture on the server, so the visitor's browser never contacts gravatar.com.
 
 ---
 

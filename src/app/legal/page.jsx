@@ -215,6 +215,15 @@ export default function LegalPage() {
                         </Link>
                         .
                     </p>
+                    <p>
+                        If your sign-in provider gives no picture, the terminal shows a
+                        default picture. On the profile page you can switch on your
+                        Gravatar picture. The server then sends a hash of your email
+                        address to Gravatar (Automattic Inc., United States) to fetch it;
+                        your browser does not contact Gravatar. The EU-U.S. Data Privacy
+                        Framework does not cover Gravatar, so the switch is off until you
+                        turn it on, and you can turn it off at any time.
+                    </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
                         Stability Monitoring
