@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useSession } from '@/auth-client';
 import { SignIn, SignOut } from '@/shared/components/Auth/Auth';
-import { getGravatarUrl } from '@/shared/utils/gravatar.mjs';
+import { getAvatarUrl } from '@/shared/utils/avatar.mjs';
 import { useLiveDataContext } from '@/shared/providers/LiveDataContext.mjs';
 
 export default function UserSection() {
@@ -19,11 +19,7 @@ export default function UserSection() {
 
     const user = session?.user;
     useEffect(() => {
-        if (user && !user.image) {
-            getGravatarUrl(user.email).then(setAvatarUrl);
-        } else if (user?.image) {
-            setAvatarUrl(user.image);
-        }
+        if (user) getAvatarUrl(user).then(setAvatarUrl);
     }, [user]);
 
     useEffect(() => {

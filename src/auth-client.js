@@ -52,5 +52,14 @@ export const linkSocial = (provider) =>
  */
 export const unlinkAccount = (accountId) => authClient.unlinkAccount({ accountId });
 
+/**
+ * Save the Gravatar choice on the current user (#706). better-auth refetches the
+ * session after `/update-user`, so the header avatar follows at once.
+ * @param {boolean} on - True to use the Gravatar picture, false to stop.
+ */
+export const setGravatarOptIn = (on) =>
+    // `gravatarOptIn` is a server additionalField the client type does not infer.
+    authClient.updateUser(/** @type {Record<string, boolean>} */ ({ gravatarOptIn: on }));
+
 /** React hook for accessing the current session in client components. */
 export const useSession = authClient.useSession;

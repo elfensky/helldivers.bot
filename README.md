@@ -162,8 +162,8 @@ dashboard and `/archives` still work without authentication.
   [BetterAuth](https://www.better-auth.com/))
 - **Account management** — login / logout via OAuth, account deletion
 - **API keys** — create and revoke API keys for programmatic access
-- **Profile** — view connected OAuth providers and Gravatar, GDPR
-  data export (JSON download), GDPR account deletion
+- **Profile** — view connected OAuth providers, an opt-in Gravatar switch
+  (off by default), GDPR data export (JSON download), GDPR account deletion
 - **Admin dashboard** (admin role required) — system overview (worker
   health, game data stats, user metrics) and user management (role
   changes, bans, API key oversight)

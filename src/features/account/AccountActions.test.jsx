@@ -11,8 +11,15 @@ vi.mock('@/features/account/actions', () => ({
     deleteUserAccount: vi.fn(),
 }));
 
+vi.mock('@/auth-client', () => ({
+    linkSocial: vi.fn(),
+    unlinkAccount: vi.fn(),
+    setGravatarOptIn: vi.fn(),
+}));
+
 import { toast } from 'sonner';
 import { exportUserData, deleteUserAccount } from '@/features/account/actions';
+import { setGravatarOptIn } from '@/auth-client';
 import AccountActions from '@/features/account/AccountActions';
 
 describe('AccountActions', () => {
@@ -25,6 +32,52 @@ describe('AccountActions', () => {
         vi.mocked(toast.error).mockClear();
         vi.mocked(exportUserData).mockReset();
         vi.mocked(deleteUserAccount).mockReset();
+        vi.mocked(setGravatarOptIn)
+            .mockReset()
+            .mockResolvedValue({ data: { status: true } });
+    });
+
+    describe('Gravatar switch (privacy notice § 15.7)', () => {
+        const gravatarSwitch = () =>
+            screen.getByRole('switch', { name: /use my gravatar picture/i });
+
+        test('is off by default and says the email hash goes to Automattic in the US', () => {
+            render(<AccountActions {...props} />);
+            expect(gravatarSwitch()).not.toBeChecked();
+            expect(gravatarSwitch()).toHaveAttribute(
+                'data-umami-event',
+                'profile-gravatar-toggle',
+            );
+            expect(
+                screen.getByText(/Automattic Inc\., United States/),
+            ).toBeInTheDocument();
+            expect(screen.getByText(/Data Privacy Framework/)).toBeInTheDocument();
+        });
+
+        test('switching it on saves the choice with the user', async () => {
+            render(<AccountActions {...props} />);
+            fireEvent.click(gravatarSwitch());
+            await waitFor(() => expect(gravatarSwitch()).toBeChecked());
+            expect(setGravatarOptIn).toHaveBeenCalledWith(true);
+        });
+
+        test('switching it off saves the choice at once', async () => {
+            render(<AccountActions {...props} user={{ ...user, gravatarOptIn: true }} />);
+            expect(gravatarSwitch()).toBeChecked();
+            fireEvent.click(gravatarSwitch());
+            await waitFor(() => expect(gravatarSwitch()).not.toBeChecked());
+            expect(setGravatarOptIn).toHaveBeenCalledWith(false);
+        });
+
+        test('a failed save keeps the old state and says so', async () => {
+            vi.mocked(setGravatarOptIn).mockResolvedValue({
+                error: { status: 500, message: 'boom' },
+            });
+            render(<AccountActions {...props} />);
+            fireEvent.click(gravatarSwitch());
+            await waitFor(() => expect(toast.error).toHaveBeenCalled());
+            expect(gravatarSwitch()).not.toBeChecked();
+        });
     });
 
     test('renders profile info', () => {

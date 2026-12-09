@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { toast } from 'sonner';
 import { exportUserData, deleteUserAccount } from '@/features/account/actions.mjs';
-import { linkSocial, unlinkAccount } from '@/auth-client';
+import { linkSocial, unlinkAccount, setGravatarOptIn } from '@/auth-client';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 import Button from '@/shared/components/Button/Button';
 
@@ -54,6 +54,26 @@ export default function AccountActions({ user, avatarUrl, providers, canUnlink }
             URL.revokeObjectURL(url);
         }
     }, [user.id]);
+
+    // `gravatarOptIn` is a better-auth additionalField (#706), absent from the inferred type.
+    const [gravatar, setGravatar] = useState(
+        Boolean(/** @type {{ gravatarOptIn?: boolean }} */ (user).gravatarOptIn),
+    );
+    const [savingGravatar, setSavingGravatar] = useState(false);
+
+    const handleGravatar = async () => {
+        const next = !gravatar;
+        setSavingGravatar(true);
+        // better-auth answers `{ error }` instead of throwing; a network failure throws.
+        const { data, error } = await tryCatch(setGravatarOptIn(next));
+        setSavingGravatar(false);
+        if (error || data?.error) {
+            toast.error('Could not save the Gravatar choice. Please try again.');
+            return;
+        }
+        setGravatar(next);
+        router.refresh();
+    };
 
     const [deleting, setDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState(/** @type {string | null} */ (null));
@@ -143,6 +163,26 @@ export default function AccountActions({ user, avatarUrl, providers, canUnlink }
                                 <p className="text-small text-danger">{linkError}</p>
                             )}
                         </div>
+                        <label className="mt-3 flex cursor-pointer items-start gap-2">
+                            <input
+                                type="checkbox"
+                                role="switch"
+                                checked={gravatar}
+                                onChange={handleGravatar}
+                                disabled={savingGravatar}
+                                data-umami-event="profile-gravatar-toggle"
+                                className="mt-1 accent-primary"
+                            />
+                            <span className="text-body text-text">
+                                Use my Gravatar picture
+                                <span className="block text-small text-text-muted">
+                                    Our server sends a hash of your email address to
+                                    Gravatar (Automattic Inc., United States). The EU-U.S.
+                                    Data Privacy Framework does not cover Gravatar, so EU
+                                    data protection may not apply there.
+                                </span>
+                            </span>
+                        </label>
                     </div>
                 </div>
 
