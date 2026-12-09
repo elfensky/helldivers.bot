@@ -242,11 +242,13 @@ export default function LegalPage() {
                         Data Retention Protocols
                     </h3>
                     <p>
-                        Account data persists while your account exists. Analytics data,
-                        including session recordings, is retained until deleted by the
-                        operator; no automatic expiry is configured. Error reports are
-                        retained per standard stability monitoring practices. Push
-                        notification subscriptions are deleted on unsubscribe.
+                        Account data persists while your account exists. When a session
+                        ends, its IP address and browser are kept for 90 days to protect
+                        your account, then deleted. Analytics data, including session
+                        recordings, is retained until deleted by the operator; no
+                        automatic expiry is configured. Error reports are retained per
+                        standard stability monitoring practices. Push notification
+                        subscriptions are deleted on unsubscribe.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">

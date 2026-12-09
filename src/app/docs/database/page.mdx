@@ -486,7 +486,7 @@ BetterAuth OAuth account record. Links a user to an OAuth provider. Multiple pro
 
 ### Session
 
-BetterAuth database session. Each row represents an active session with metadata.
+BetterAuth database session. Each row holds one session, active or ended. BetterAuth deletes a row on sign-out or when an expired session is used again, and account deletion cascades. Every other ended session goes 90 days after `expiresAt`: the lease holder's hourly cleanup (`purgeEndedSessions` in `src/update/sessionRetention.mjs`) deletes it (#705).
 
 | Field       | Prisma Type | PostgreSQL Type | Constraints / Notes                                            |
 | ----------- | ----------- | --------------- | -------------------------------------------------------------- |
