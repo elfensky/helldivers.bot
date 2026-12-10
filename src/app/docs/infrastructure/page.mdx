@@ -467,9 +467,10 @@ The service worker at `src/sw.js` runs in a separate worker context with no DOM,
 
 Umami v3 analytics use a same-origin proxy to bypass ad blockers:
 
-1. **Script proxy:** `/stats.js` is a route handler (`src/app/stats.js/route.js`, shared code `proxyUmamiScript` in `src/shared/utils/umami.mjs`). It fetches `script.js` from `UMAMI_SITE_URL` with no visitor headers, so visitor cookies, the auth session cookie included, never reach the Umami host. A Next.js rewrite would forward them.
-2. **Data proxy:** `/api/send` → `/api/umami` (Next.js rewrite) → `https://<UMAMI_SITE_URL>/api/send` (API route proxy)
-3. **No session replay:** the site serves and relays no Umami recorder (session replay and heatmaps). Replay needs consent, and the site has no consent UI yet (#617).
+1. **Browser signals:** the page loads `public/js/analytics-loader.js`, not the tracker. With Global Privacy Control (`navigator.globalPrivacyControl === true`) or Do Not Track (`'1'`), the loader stops, and the browser fetches no Umami script and sends no hit. Otherwise it adds `/stats.js`. The opt-out switch on `/legal` stays with the tracker, which checks `localStorage['umami.disabled']` before every send.
+2. **Script proxy:** `/stats.js` is a route handler (`src/app/stats.js/route.js`, shared code `proxyUmamiScript` in `src/shared/utils/umami.mjs`). It fetches `script.js` from `UMAMI_SITE_URL` with no visitor headers, so visitor cookies, the auth session cookie included, never reach the Umami host. A Next.js rewrite would forward them.
+3. **Data proxy:** `/api/send` → `/api/umami` (Next.js rewrite) → `https://<UMAMI_SITE_URL>/api/send` (API route proxy)
+4. **No session replay:** the site serves and relays no Umami recorder (session replay and heatmaps). Replay needs consent, and the site has no consent UI yet (#617).
 
 The proxy writes the visitor's IP from Cloudflare's `cf-connecting-ip` into the hit as `payload.ip`, so Umami uses the visitor, not this server, for its cookieless session hash and its location. Without it, the relay's second pass through Cloudflare labels every hit with the server's IP and country. The app sets no Content-Security-Policy header and the production edge sets one. Every Umami request (script, send) is same-origin, so `'self'` in `script-src` and `connect-src` covers it and no Umami domain needs an allowance.
 

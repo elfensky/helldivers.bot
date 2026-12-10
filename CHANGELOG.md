@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Fixed
+
+- The Umami tracker does not load when the browser sends Global Privacy Control or Do Not Track
+  (analytics standard r2.1, row 7). The page now loads `public/js/analytics-loader.js`, which
+  stops on `navigator.globalPrivacyControl === true` or a Do Not Track value of `'1'` and
+  otherwise adds `/stats.js` with the same attributes as before. The HTML no longer preloads
+  `/stats.js`, so a browser with either signal fetches no Umami script and sends no hit. The
+  opt-out switch on `/legal` works as before. `/docs/infrastructure` says so.
+
 ## 0.99.2
 
 ### Fixed
