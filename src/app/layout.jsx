@@ -248,15 +248,15 @@ export default async function RootLayout({ children }) {
                     </MinistryProvider>
                 </LiveDataProvider>
                 <ServiceWorkerRegister />
-                {/* No session replay: the recorder needs consent (analytics
+                {/* The loader adds /stats.js only without GPC or DNT. Never point
+                    this tag at /stats.js: next/script preloads its src in the HTML.
+                    No session replay: the recorder needs consent (analytics
                     standard, Tier 2), and there is no consent UI yet (#617). */}
                 {isProduction && process.env.UMAMI_SITE_ID ?
                     <Script
                         nonce={nonce}
-                        // src="https://umami.lav.ren/script.js"
-                        src="/stats.js"
+                        src="/js/analytics-loader.js"
                         data-website-id={process.env.UMAMI_SITE_ID}
-                        data-performance="true"
                         strategy="afterInteractive"
                     />
                 :   null}
