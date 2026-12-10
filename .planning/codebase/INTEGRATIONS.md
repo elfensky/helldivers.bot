@@ -65,6 +65,7 @@
 
 **Analytics:**
 - Umami v3 (self-hosted, cookieless) — `UMAMI_SITE_URL`, `UMAMI_SITE_ID`
+- Loader first: `public/js/analytics-loader.js` adds the tracker only when the browser sends neither Global Privacy Control nor Do Not Track
 - Client script served same-origin by a route handler: `/stats.js` fetches `script.js` from `UMAMI_SITE_URL` with no visitor headers (`proxyUmamiScript` in `src/shared/utils/umami.mjs`); event posts proxied via `/api/send` → `/api/umami` (both to dodge ad blockers). No session recorder: replay needs consent (#617)
 - Server-side event sender: `sendUmamiEvent()` in `src/shared/utils/umami.mjs` — posts directly server-to-server, production-only (`NODE_ENV === 'production'` gate), used inside `after()` calls in API routes so it never blocks the response
 - Client-side dynamic tracking: `useTrack()` hook (`src/shared/hooks/useTrack.mjs`) and direct `window.umami?.track()` calls
