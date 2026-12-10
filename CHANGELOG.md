@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.99.3
+
 ### Fixed
 
 - The Umami tracker does not load when the browser sends Global Privacy Control or Do Not Track
