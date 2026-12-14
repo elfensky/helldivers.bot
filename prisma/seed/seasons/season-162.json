@@ -1,0 +1,978 @@
+{
+    "time": 1797272468,
+    "error_code": 0,
+    "introduction_order": [
+        2,
+        1,
+        0
+    ],
+    "points_max": [
+        472420,
+        286600,
+        158490
+    ],
+    "snapshots": [
+        {
+            "season": 162,
+            "time": 1793768628,
+            "data": "[{\"points\":236210,\"points_taken\":0,\"status\":\"hidden\"},{\"points\":143300,\"points_taken\":0,\"status\":\"hidden\"},{\"points\":79245,\"points_taken\":0,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1793836801,
+            "data": "[{\"points\":236210,\"points_taken\":0,\"status\":\"hidden\"},{\"points\":143300,\"points_taken\":0,\"status\":\"hidden\"},{\"points\":109440,\"points_taken\":30195,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1793923202,
+            "data": "[{\"points\":236210,\"points_taken\":0,\"status\":\"hidden\"},{\"points\":169315,\"points_taken\":26015,\"status\":\"active\"},{\"points\":127203,\"points_taken\":47958,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1794009601,
+            "data": "[{\"points\":252483,\"points_taken\":16273,\"status\":\"active\"},{\"points\":197835,\"points_taken\":54414,\"status\":\"active\"},{\"points\":139545,\"points_taken\":60300,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1794096001,
+            "data": "[{\"points\":274225,\"points_taken\":38015,\"status\":\"active\"},{\"points\":137942,\"points_taken\":80501,\"status\":\"active\"},{\"points\":152848,\"points_taken\":73603,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1794182401,
+            "data": "[{\"points\":295818,\"points_taken\":59608,\"status\":\"active\"},{\"points\":160162,\"points_taken\":102721,\"status\":\"active\"},{\"points\":158490,\"points_taken\":80395,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1794268801,
+            "data": "[{\"points\":310504,\"points_taken\":74294,\"status\":\"active\"},{\"points\":177943,\"points_taken\":120502,\"status\":\"active\"},{\"points\":158490,\"points_taken\":80482,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1794355201,
+            "data": "[{\"points\":324207,\"points_taken\":87997,\"status\":\"active\"},{\"points\":196688,\"points_taken\":139247,\"status\":\"active\"},{\"points\":78335,\"points_taken\":84941,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1794441601,
+            "data": "[{\"points\":340922,\"points_taken\":104712,\"status\":\"active\"},{\"points\":208937,\"points_taken\":151496,\"status\":\"active\"},{\"points\":86516,\"points_taken\":93122,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1794528001,
+            "data": "[{\"points\":353877,\"points_taken\":117667,\"status\":\"active\"},{\"points\":193493,\"points_taken\":164712,\"status\":\"active\"},{\"points\":91657,\"points_taken\":98263,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1794614401,
+            "data": "[{\"points\":370018,\"points_taken\":133808,\"status\":\"active\"},{\"points\":151695,\"points_taken\":180234,\"status\":\"active\"},{\"points\":98177,\"points_taken\":104783,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1794700801,
+            "data": "[{\"points\":388949,\"points_taken\":152739,\"status\":\"active\"},{\"points\":168741,\"points_taken\":197280,\"status\":\"active\"},{\"points\":90150,\"points_taken\":112605,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1794787201,
+            "data": "[{\"points\":269787,\"points_taken\":175303,\"status\":\"active\"},{\"points\":184796,\"points_taken\":213335,\"status\":\"active\"},{\"points\":97474,\"points_taken\":119929,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1794873601,
+            "data": "[{\"points\":238390,\"points_taken\":191148,\"status\":\"active\"},{\"points\":195867,\"points_taken\":224406,\"status\":\"active\"},{\"points\":102931,\"points_taken\":125386,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1794960001,
+            "data": "[{\"points\":255255,\"points_taken\":208013,\"status\":\"active\"},{\"points\":208664,\"points_taken\":237203,\"status\":\"active\"},{\"points\":107876,\"points_taken\":130331,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1795046401,
+            "data": "[{\"points\":272238,\"points_taken\":224996,\"status\":\"active\"},{\"points\":220162,\"points_taken\":248701,\"status\":\"active\"},{\"points\":111757,\"points_taken\":134212,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1795132801,
+            "data": "[{\"points\":287600,\"points_taken\":240358,\"status\":\"active\"},{\"points\":234948,\"points_taken\":263487,\"status\":\"active\"},{\"points\":116262,\"points_taken\":138717,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1795219201,
+            "data": "[{\"points\":312876,\"points_taken\":265634,\"status\":\"active\"},{\"points\":259518,\"points_taken\":288057,\"status\":\"active\"},{\"points\":124616,\"points_taken\":147071,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1795305601,
+            "data": "[{\"points\":341524,\"points_taken\":294282,\"status\":\"active\"},{\"points\":286600,\"points_taken\":316147,\"status\":\"active\"},{\"points\":55070,\"points_taken\":160361,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1795392001,
+            "data": "[{\"points\":377105,\"points_taken\":329863,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317129,\"status\":\"active\"},{\"points\":72061,\"points_taken\":177352,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1795478401,
+            "data": "[{\"points\":425563,\"points_taken\":378321,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":84361,\"points_taken\":189652,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1795564801,
+            "data": "[{\"points\":466180,\"points_taken\":418938,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":102466,\"points_taken\":207757,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1795651201,
+            "data": "[{\"points\":299432,\"points_taken\":449952,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":114429,\"points_taken\":219720,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1795737601,
+            "data": "[{\"points\":336833,\"points_taken\":487353,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":130431,\"points_taken\":235722,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1795824001,
+            "data": "[{\"points\":377548,\"points_taken\":528068,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":147513,\"points_taken\":252804,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1795910401,
+            "data": "[{\"points\":423138,\"points_taken\":573658,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":158490,\"points_taken\":264855,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1795996801,
+            "data": "[{\"points\":464714,\"points_taken\":615234,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":158490,\"points_taken\":265309,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1796083201,
+            "data": "[{\"points\":472420,\"points_taken\":625187,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":133687,\"points_taken\":277038,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1796169601,
+            "data": "[{\"points\":472420,\"points_taken\":625863,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":152379,\"points_taken\":295730,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1796256001,
+            "data": "[{\"points\":346671,\"points_taken\":651492,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":158490,\"points_taken\":304530,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1796342401,
+            "data": "[{\"points\":379317,\"points_taken\":684138,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":158490,\"points_taken\":304909,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1796428801,
+            "data": "[{\"points\":404844,\"points_taken\":709665,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":46880,\"points_taken\":317424,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1796515201,
+            "data": "[{\"points\":441294,\"points_taken\":746115,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":65353,\"points_taken\":335897,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1796601601,
+            "data": "[{\"points\":472420,\"points_taken\":778666,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":31253,\"points_taken\":351557,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1796688001,
+            "data": "[{\"points\":472420,\"points_taken\":780058,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":43077,\"points_taken\":363381,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1796774401,
+            "data": "[{\"points\":430374,\"points_taken\":785660,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":59867,\"points_taken\":380171,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1796860801,
+            "data": "[{\"points\":459460,\"points_taken\":814746,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":70977,\"points_taken\":391281,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1796947201,
+            "data": "[{\"points\":472420,\"points_taken\":829051,\"status\":\"active\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":79870,\"points_taken\":400174,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1797033601,
+            "data": "[{\"points\":472420,\"points_taken\":830145,\"status\":\"defeated\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":93225,\"points_taken\":413529,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1797120001,
+            "data": "[{\"points\":472420,\"points_taken\":830145,\"status\":\"defeated\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":135600,\"points_taken\":455904,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1797206401,
+            "data": "[{\"points\":472420,\"points_taken\":830145,\"status\":\"defeated\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":158490,\"points_taken\":483238,\"status\":\"active\"}]"
+        },
+        {
+            "season": 162,
+            "time": 1797254041,
+            "data": "[{\"points\":472420,\"points_taken\":830145,\"status\":\"defeated\"},{\"points\":286600,\"points_taken\":317272,\"status\":\"defeated\"},{\"points\":158490,\"points_taken\":483526,\"status\":\"defeated\"}]"
+        }
+    ],
+    "defend_events": [
+        {
+            "season": 162,
+            "event_id": 5242,
+            "start_time": 1793925961,
+            "end_time": 1793932681,
+            "region": 6,
+            "enemy": 1,
+            "points_max": 572,
+            "points": 572,
+            "status": "success",
+            "players_at_start": 127
+        },
+        {
+            "season": 162,
+            "event_id": 5243,
+            "start_time": 1794061381,
+            "end_time": 1794070381,
+            "region": 8,
+            "enemy": 1,
+            "points_max": 2001,
+            "points": 693,
+            "status": "fail",
+            "players_at_start": 334
+        },
+        {
+            "season": 162,
+            "event_id": 5244,
+            "start_time": 1794070441,
+            "end_time": 1794079441,
+            "region": 7,
+            "enemy": 1,
+            "points_max": 1429,
+            "points": 907,
+            "status": "fail",
+            "players_at_start": 355
+        },
+        {
+            "season": 162,
+            "event_id": 5245,
+            "start_time": 1794079501,
+            "end_time": 1794088501,
+            "region": 6,
+            "enemy": 1,
+            "points_max": 1053,
+            "points": 611,
+            "status": "fail",
+            "players_at_start": 321
+        },
+        {
+            "season": 162,
+            "event_id": 5246,
+            "start_time": 1794088561,
+            "end_time": 1794094621,
+            "region": 5,
+            "enemy": 1,
+            "points_max": 666,
+            "points": 666,
+            "status": "success",
+            "players_at_start": 258
+        },
+        {
+            "season": 162,
+            "event_id": 5247,
+            "start_time": 1794311522,
+            "end_time": 1794320522,
+            "region": 9,
+            "enemy": 2,
+            "points_max": 518,
+            "points": 322,
+            "status": "fail",
+            "players_at_start": 109
+        },
+        {
+            "season": 162,
+            "event_id": 5248,
+            "start_time": 1794320581,
+            "end_time": 1794329581,
+            "region": 8,
+            "enemy": 2,
+            "points_max": 676,
+            "points": 478,
+            "status": "fail",
+            "players_at_start": 176
+        },
+        {
+            "season": 162,
+            "event_id": 5249,
+            "start_time": 1794329641,
+            "end_time": 1794338641,
+            "region": 7,
+            "enemy": 2,
+            "points_max": 552,
+            "points": 213,
+            "status": "fail",
+            "players_at_start": 169
+        },
+        {
+            "season": 162,
+            "event_id": 5250,
+            "start_time": 1794338701,
+            "end_time": 1794347701,
+            "region": 6,
+            "enemy": 2,
+            "points_max": 348,
+            "points": 296,
+            "status": "fail",
+            "players_at_start": 154
+        },
+        {
+            "season": 162,
+            "event_id": 5251,
+            "start_time": 1794347761,
+            "end_time": 1794354421,
+            "region": 5,
+            "enemy": 2,
+            "points_max": 337,
+            "points": 337,
+            "status": "success",
+            "players_at_start": 162
+        },
+        {
+            "season": 162,
+            "event_id": 5252,
+            "start_time": 1794510542,
+            "end_time": 1794519542,
+            "region": 8,
+            "enemy": 1,
+            "points_max": 471,
+            "points": 456,
+            "status": "fail",
+            "players_at_start": 123
+        },
+        {
+            "season": 162,
+            "event_id": 5253,
+            "start_time": 1794519601,
+            "end_time": 1794528601,
+            "region": 7,
+            "enemy": 1,
+            "points_max": 582,
+            "points": 488,
+            "status": "fail",
+            "players_at_start": 155
+        },
+        {
+            "season": 162,
+            "event_id": 5254,
+            "start_time": 1794528661,
+            "end_time": 1794537661,
+            "region": 6,
+            "enemy": 1,
+            "points_max": 481,
+            "points": 461,
+            "status": "fail",
+            "players_at_start": 140
+        },
+        {
+            "season": 162,
+            "event_id": 5255,
+            "start_time": 1794537721,
+            "end_time": 1794544321,
+            "region": 5,
+            "enemy": 1,
+            "points_max": 493,
+            "points": 493,
+            "status": "success",
+            "players_at_start": 147
+        },
+        {
+            "season": 162,
+            "event_id": 5256,
+            "start_time": 1794651782,
+            "end_time": 1794660782,
+            "region": 7,
+            "enemy": 2,
+            "points_max": 475,
+            "points": 428,
+            "status": "fail",
+            "players_at_start": 170
+        },
+        {
+            "season": 162,
+            "event_id": 5257,
+            "start_time": 1794660841,
+            "end_time": 1794667321,
+            "region": 6,
+            "enemy": 2,
+            "points_max": 497,
+            "points": 497,
+            "status": "success",
+            "players_at_start": 188
+        },
+        {
+            "season": 162,
+            "event_id": 5258,
+            "start_time": 1794759601,
+            "end_time": 1794768601,
+            "region": 9,
+            "enemy": 0,
+            "points_max": 3052,
+            "points": 1117,
+            "status": "fail",
+            "players_at_start": 239
+        },
+        {
+            "season": 162,
+            "event_id": 5259,
+            "start_time": 1794768661,
+            "end_time": 1794777661,
+            "region": 8,
+            "enemy": 0,
+            "points_max": 2141,
+            "points": 630,
+            "status": "fail",
+            "players_at_start": 246
+        },
+        {
+            "season": 162,
+            "event_id": 5260,
+            "start_time": 1794777721,
+            "end_time": 1794786721,
+            "region": 7,
+            "enemy": 0,
+            "points_max": 1220,
+            "points": 644,
+            "status": "fail",
+            "players_at_start": 217
+        },
+        {
+            "season": 162,
+            "event_id": 5261,
+            "start_time": 1794786722,
+            "end_time": 1794795722,
+            "region": 6,
+            "enemy": 0,
+            "points_max": 820,
+            "points": 732,
+            "status": "fail",
+            "players_at_start": 191
+        },
+        {
+            "season": 162,
+            "event_id": 5262,
+            "start_time": 1794795781,
+            "end_time": 1794803341,
+            "region": 5,
+            "enemy": 0,
+            "points_max": 611,
+            "points": 611,
+            "status": "success",
+            "players_at_start": 151
+        },
+        {
+            "season": 162,
+            "event_id": 5263,
+            "start_time": 1794897181,
+            "end_time": 1794904621,
+            "region": 7,
+            "enemy": 2,
+            "points_max": 317,
+            "points": 317,
+            "status": "success",
+            "players_at_start": 87
+        },
+        {
+            "season": 162,
+            "event_id": 5264,
+            "start_time": 1795045801,
+            "end_time": 1795052941,
+            "region": 6,
+            "enemy": 0,
+            "points_max": 454,
+            "points": 454,
+            "status": "success",
+            "players_at_start": 95
+        },
+        {
+            "season": 162,
+            "event_id": 5265,
+            "start_time": 1795214102,
+            "end_time": 1795223102,
+            "region": 8,
+            "enemy": 2,
+            "points_max": 1316,
+            "points": 693,
+            "status": "fail",
+            "players_at_start": 301
+        },
+        {
+            "season": 162,
+            "event_id": 5266,
+            "start_time": 1795223161,
+            "end_time": 1795232161,
+            "region": 7,
+            "enemy": 2,
+            "points_max": 1140,
+            "points": 797,
+            "status": "fail",
+            "players_at_start": 274
+        },
+        {
+            "season": 162,
+            "event_id": 5267,
+            "start_time": 1795232162,
+            "end_time": 1795241162,
+            "region": 6,
+            "enemy": 2,
+            "points_max": 1463,
+            "points": 987,
+            "status": "fail",
+            "players_at_start": 363
+        },
+        {
+            "season": 162,
+            "event_id": 5268,
+            "start_time": 1795241221,
+            "end_time": 1795250221,
+            "region": 5,
+            "enemy": 2,
+            "points_max": 1554,
+            "points": 1126,
+            "status": "fail",
+            "players_at_start": 400
+        },
+        {
+            "season": 162,
+            "event_id": 5269,
+            "start_time": 1795250282,
+            "end_time": 1795259282,
+            "region": 4,
+            "enemy": 2,
+            "points_max": 1490,
+            "points": 1139,
+            "status": "fail",
+            "players_at_start": 396
+        },
+        {
+            "season": 162,
+            "event_id": 5270,
+            "start_time": 1795259341,
+            "end_time": 1795267202,
+            "region": 3,
+            "enemy": 2,
+            "points_max": 1346,
+            "points": 1346,
+            "status": "success",
+            "players_at_start": 368
+        },
+        {
+            "season": 162,
+            "event_id": 5271,
+            "start_time": 1795458662,
+            "end_time": 1795467302,
+            "region": 6,
+            "enemy": 2,
+            "points_max": 1592,
+            "points": 1592,
+            "status": "success",
+            "players_at_start": 383
+        },
+        {
+            "season": 162,
+            "event_id": 5272,
+            "start_time": 1795572301,
+            "end_time": 1795581301,
+            "region": 10,
+            "enemy": 0,
+            "points_max": 1386,
+            "points": 1149,
+            "status": "fail",
+            "players_at_start": 232
+        },
+        {
+            "season": 162,
+            "event_id": 5273,
+            "start_time": 1795581302,
+            "end_time": 1795590302,
+            "region": 9,
+            "enemy": 0,
+            "points_max": 1510,
+            "points": 914,
+            "status": "fail",
+            "players_at_start": 264
+        },
+        {
+            "season": 162,
+            "event_id": 5274,
+            "start_time": 1795590361,
+            "end_time": 1795599361,
+            "region": 8,
+            "enemy": 0,
+            "points_max": 966,
+            "points": 760,
+            "status": "fail",
+            "players_at_start": 188
+        },
+        {
+            "season": 162,
+            "event_id": 5275,
+            "start_time": 1795599421,
+            "end_time": 1795608421,
+            "region": 7,
+            "enemy": 0,
+            "points_max": 907,
+            "points": 799,
+            "status": "fail",
+            "players_at_start": 187
+        },
+        {
+            "season": 162,
+            "event_id": 5276,
+            "start_time": 1795608482,
+            "end_time": 1795616101,
+            "region": 6,
+            "enemy": 0,
+            "points_max": 1135,
+            "points": 1135,
+            "status": "success",
+            "players_at_start": 242
+        },
+        {
+            "season": 162,
+            "event_id": 5277,
+            "start_time": 1795744262,
+            "end_time": 1795752062,
+            "region": 9,
+            "enemy": 2,
+            "points_max": 846,
+            "points": 846,
+            "status": "success",
+            "players_at_start": 196
+        },
+        {
+            "season": 162,
+            "event_id": 5278,
+            "start_time": 1796044982,
+            "end_time": 1796053982,
+            "region": 9,
+            "enemy": 2,
+            "points_max": 1508,
+            "points": 642,
+            "status": "fail",
+            "players_at_start": 305
+        },
+        {
+            "season": 162,
+            "event_id": 5279,
+            "start_time": 1796054041,
+            "end_time": 1796062681,
+            "region": 8,
+            "enemy": 2,
+            "points_max": 1462,
+            "points": 1462,
+            "status": "success",
+            "players_at_start": 398
+        },
+        {
+            "season": 162,
+            "event_id": 5280,
+            "start_time": 1796192101,
+            "end_time": 1796201101,
+            "region": 9,
+            "enemy": 0,
+            "points_max": 890,
+            "points": 533,
+            "status": "fail",
+            "players_at_start": 162
+        },
+        {
+            "season": 162,
+            "event_id": 5281,
+            "start_time": 1796201162,
+            "end_time": 1796210162,
+            "region": 8,
+            "enemy": 0,
+            "points_max": 945,
+            "points": 672,
+            "status": "fail",
+            "players_at_start": 172
+        },
+        {
+            "season": 162,
+            "event_id": 5282,
+            "start_time": 1796210222,
+            "end_time": 1796217841,
+            "region": 7,
+            "enemy": 0,
+            "points_max": 962,
+            "points": 962,
+            "status": "success",
+            "players_at_start": 175
+        },
+        {
+            "season": 162,
+            "event_id": 5283,
+            "start_time": 1796367121,
+            "end_time": 1796376121,
+            "region": 9,
+            "enemy": 2,
+            "points_max": 526,
+            "points": 386,
+            "status": "fail",
+            "players_at_start": 138
+        },
+        {
+            "season": 162,
+            "event_id": 5284,
+            "start_time": 1796376182,
+            "end_time": 1796385182,
+            "region": 8,
+            "enemy": 2,
+            "points_max": 507,
+            "points": 383,
+            "status": "fail",
+            "players_at_start": 133
+        },
+        {
+            "season": 162,
+            "event_id": 5285,
+            "start_time": 1796385241,
+            "end_time": 1796394241,
+            "region": 7,
+            "enemy": 2,
+            "points_max": 740,
+            "points": 539,
+            "status": "fail",
+            "players_at_start": 194
+        },
+        {
+            "season": 162,
+            "event_id": 5286,
+            "start_time": 1796394302,
+            "end_time": 1796403302,
+            "region": 6,
+            "enemy": 2,
+            "points_max": 1236,
+            "points": 446,
+            "status": "fail",
+            "players_at_start": 324
+        },
+        {
+            "season": 162,
+            "event_id": 5287,
+            "start_time": 1796403361,
+            "end_time": 1796412361,
+            "region": 5,
+            "enemy": 2,
+            "points_max": 1140,
+            "points": 564,
+            "status": "fail",
+            "players_at_start": 299
+        },
+        {
+            "season": 162,
+            "event_id": 5288,
+            "start_time": 1796412362,
+            "end_time": 1796421362,
+            "region": 4,
+            "enemy": 2,
+            "points_max": 889,
+            "points": 618,
+            "status": "fail",
+            "players_at_start": 233
+        },
+        {
+            "season": 162,
+            "event_id": 5289,
+            "start_time": 1796421422,
+            "end_time": 1796429461,
+            "region": 3,
+            "enemy": 2,
+            "points_max": 744,
+            "points": 744,
+            "status": "success",
+            "players_at_start": 195
+        },
+        {
+            "season": 162,
+            "event_id": 5290,
+            "start_time": 1796565722,
+            "end_time": 1796574722,
+            "region": 5,
+            "enemy": 2,
+            "points_max": 1591,
+            "points": 893,
+            "status": "fail",
+            "players_at_start": 375
+        },
+        {
+            "season": 162,
+            "event_id": 5291,
+            "start_time": 1796574782,
+            "end_time": 1796583782,
+            "region": 4,
+            "enemy": 2,
+            "points_max": 1396,
+            "points": 692,
+            "status": "fail",
+            "players_at_start": 329
+        },
+        {
+            "season": 162,
+            "event_id": 5292,
+            "start_time": 1796583841,
+            "end_time": 1796592841,
+            "region": 3,
+            "enemy": 2,
+            "points_max": 1188,
+            "points": 1186,
+            "status": "fail",
+            "players_at_start": 280
+        },
+        {
+            "season": 162,
+            "event_id": 5293,
+            "start_time": 1796592842,
+            "end_time": 1796600702,
+            "region": 2,
+            "enemy": 2,
+            "points_max": 1048,
+            "points": 1048,
+            "status": "success",
+            "players_at_start": 247
+        },
+        {
+            "season": 162,
+            "event_id": 5294,
+            "start_time": 1796752862,
+            "end_time": 1796760121,
+            "region": 9,
+            "enemy": 0,
+            "points_max": 1101,
+            "points": 1101,
+            "status": "success",
+            "players_at_start": 171
+        },
+        {
+            "season": 162,
+            "event_id": 5295,
+            "start_time": 1796906282,
+            "end_time": 1796913361,
+            "region": 5,
+            "enemy": 2,
+            "points_max": 477,
+            "points": 477,
+            "status": "success",
+            "players_at_start": 99
+        },
+        {
+            "season": 162,
+            "event_id": 5296,
+            "start_time": 1797078362,
+            "end_time": 1797085382,
+            "region": 8,
+            "enemy": 2,
+            "points_max": 1227,
+            "points": 1227,
+            "status": "success",
+            "players_at_start": 202
+        }
+    ],
+    "attack_events": [
+        {
+            "season": 162,
+            "event_id": 937,
+            "start_time": 1794138721,
+            "end_time": 1794311521,
+            "enemy": 2,
+            "points_max": 35634,
+            "points": 10633,
+            "status": "fail",
+            "players_at_start": 263
+        },
+        {
+            "season": 162,
+            "event_id": 938,
+            "start_time": 1795287061,
+            "end_time": 1795458601,
+            "enemy": 1,
+            "points_max": 51151,
+            "points": 51151,
+            "status": "success",
+            "players_at_start": 421
+        },
+        {
+            "season": 162,
+            "event_id": 939,
+            "start_time": 1795872121,
+            "end_time": 1796044921,
+            "enemy": 2,
+            "points_max": 32545,
+            "points": 27565,
+            "status": "fail",
+            "players_at_start": 370
+        },
+        {
+            "season": 162,
+            "event_id": 940,
+            "start_time": 1796019242,
+            "end_time": 1796192042,
+            "enemy": 0,
+            "points_max": 42507,
+            "points": 31738,
+            "status": "fail",
+            "players_at_start": 356
+        },
+        {
+            "season": 162,
+            "event_id": 941,
+            "start_time": 1796194262,
+            "end_time": 1796367062,
+            "enemy": 2,
+            "points_max": 17878,
+            "points": 11528,
+            "status": "fail",
+            "players_at_start": 218
+        },
+        {
+            "season": 162,
+            "event_id": 942,
+            "start_time": 1796580002,
+            "end_time": 1796752802,
+            "enemy": 0,
+            "points_max": 33671,
+            "points": 24734,
+            "status": "fail",
+            "players_at_start": 282
+        },
+        {
+            "season": 162,
+            "event_id": 943,
+            "start_time": 1796916481,
+            "end_time": 1797022921,
+            "enemy": 0,
+            "points_max": 15403,
+            "points": 15403,
+            "status": "success",
+            "players_at_start": 129
+        },
+        {
+            "season": 162,
+            "event_id": 944,
+            "start_time": 1797168422,
+            "end_time": 1797254041,
+            "enemy": 2,
+            "points_max": 17632,
+            "points": 17632,
+            "status": "success",
+            "players_at_start": 215
+        }
+    ]
+}
