@@ -69,7 +69,7 @@ jobs:
               # Only needed to run the smoke suite from the runner host against
               # the container's published port. Placed after the stack is up so
               # a broken image build fails before we pay for the install.
-              uses: actions/setup-node@v7.1.0
+              uses: actions/setup-node@v7.2.0
               with:
                   node-version-file: '.node-version'
                   cache: 'npm'
