@@ -826,7 +826,14 @@ const activeEvents = (data.events ?? []).filter((e) => e.status === 'active');
 const mapState = computeMapState(data.status, activeEvents);
 ```
 
-**For the timeline** (`WarTimeline`): pass time-filtered events including completed ones, as the timeline reconstructs historical state from snapshots where the score at that moment matches the events.
+**For a past event** (war archive, event log): call `computeMapStateAtEvent(event, data)` from `src/shared/utils/game/computeMapStateAtEvent.mjs`. It moves the campaign score of each faction from the last snapshot to the start of the event, then calls `computeMapState` with that score and the events that ran at that moment. The replay follows the rules of the game:
+
+- a failed defend or a failed homeworld assault costs one sector
+- an assault starts at ten sectors, and a won assault defeats the faction
+- the sector under attack is the front
+- a faction joins 24 or 48 hours after the war start
+
+Between two snapshots the score is an estimate (a straight line). A faction that is almost exactly on a sector border can be drawn one sector too low or too high.
 
 ### Defend event behavior
 
@@ -839,12 +846,11 @@ Defend events are sorted by `end_time` (most recent wins per region):
 
 ### Used by
 
-| Caller                                          | Events passed                                     |
-| ----------------------------------------------- | ------------------------------------------------- |
-| `src/app/page.jsx` (homepage)                   | Active only                                       |
-| `src/app/api/og/route.js` (OG image)            | Active only                                       |
-| `src/app/archives/page.jsx` (history)           | None (`[]`) — timeline handles its own            |
-| `src/components/h1/WarTimeline/WarTimeline.jsx` | Time-filtered (active + completed at that moment) |
+| Caller                                                                      | Map        |
+| --------------------------------------------------------------------------- | ---------- |
+| `computeLiveMap` (`/api/h1/live`, `/api/v1/h1/map`)                         | Live       |
+| `computeLiveMapState` (`src/app/layout.jsx`, `src/app/opengraph-image.jsx`) | Live       |
+| `computeMapStateAtEvent` (`ArchiveMap`, `HomeClient`)                       | Past event |
 
 ---
 
