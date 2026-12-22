@@ -195,6 +195,10 @@ The easing is `ease-out 400ms`. Paired with the z-index drop on
 `@media (prefers-reduced-motion: reduce)` disables the animation on
 the `--pinning` class.
 
+The same media query in `src/app/layout.css` covers the rest of the site:
+every other CSS animation and transition jumps to its end state. An active
+map sector then keeps a steady red outline (`src/features/galaxy/Map.css`).
+
 ## Scroll-hiding header integration
 
 At md+ (`≥768px`) the header uses

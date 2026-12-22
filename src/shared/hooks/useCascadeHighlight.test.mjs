@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useCascadeHighlight } from '@/shared/hooks/useCascadeHighlight.mjs';
 
@@ -11,6 +11,7 @@ describe('useCascadeHighlight', () => {
         window.location.hash = '';
     });
     afterEach(() => {
+        vi.unstubAllGlobals();
         window.location.hash = '';
     });
 
@@ -41,4 +42,31 @@ describe('useCascadeHighlight', () => {
         const { result } = renderHook(() => useCascadeHighlight(cascades, railRef));
         expect(result.current.highlightedKeys).toBeNull();
     });
+
+    it.each([
+        { reduced: false, behavior: 'smooth' },
+        { reduced: true, behavior: 'auto' },
+    ])(
+        'scrolls to the event with behavior $behavior when reduced motion is $reduced',
+        ({ reduced, behavior }) => {
+            vi.stubGlobal('matchMedia', (query) => ({
+                matches: query === '(prefers-reduced-motion: reduce)' && reduced,
+            }));
+            vi.stubGlobal('requestAnimationFrame', (cb) => cb());
+            const rail = document.createElement('div');
+            const card = document.createElement('div');
+            card.dataset.eventKey = 'defend-1';
+            const scrolls = [];
+            card.scrollIntoView = (options) => scrolls.push(options);
+            rail.append(card);
+
+            const railRef = { current: rail };
+            const { result } = renderHook(() => useCascadeHighlight(cascades, railRef));
+            act(() => {
+                result.current.pinCascade(cascades[0]);
+            });
+
+            expect(scrolls).toEqual([{ block: 'start', behavior }]);
+        },
+    );
 });
