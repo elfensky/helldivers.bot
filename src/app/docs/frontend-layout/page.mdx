@@ -24,7 +24,8 @@ header coupling, and the tablet background-mirroring pipeline.
 On `/` the FAB defaults to **unpinned** — the user has to tap to pin.
 On `/archives` the FAB defaults to **pinned** (`useState(true)`) — the
 map lives in sticky mode from first paint so it's already at rest when
-the user scrolls through the event log.
+the user scrolls through the event log. A cascade link on `/archives`
+shows its own event until the user scrolls.
 
 ## Page margin
 

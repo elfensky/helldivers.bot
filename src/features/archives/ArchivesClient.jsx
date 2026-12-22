@@ -70,7 +70,8 @@ import { FACTION_KEY } from '@/shared/preferences/faction.mjs';
  * `railRef` the caller attaches to the log's container. The selected
  * event is passed into `ArchiveMap` which rebuilds the galaxy state
  * via `computeMapStateAtEvent` — clicking or scrolling to an event
- * rewinds the map to that historical moment.
+ * rewinds the map to that historical moment. A cascade link shows its
+ * own event until the user scrolls (`useCascadeHighlight`).
  */
 export default function ArchivesClient({
     data,
@@ -131,8 +132,12 @@ export default function ArchivesClient({
     // `useHeaderGlassFilter` hook for the reasoning (Lightning CSS
     // strips `backdrop-filter` from the built CSS).
     const glassFilter = useHeaderGlassFilter();
-    const { selectedEvent, railRef } = useScrollEvent(events);
-    const { highlightedKeys, pinCascade } = useCascadeHighlight(cascades, railRef);
+    const { selectedEvent, railRef, showEvent, release } = useScrollEvent(events);
+    const { highlightedKeys, pinCascade } = useCascadeHighlight(
+        cascades,
+        showEvent,
+        release,
+    );
 
     return (
         <>

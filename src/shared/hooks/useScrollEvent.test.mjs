@@ -357,3 +357,89 @@ describe('useScrollEvent — cleanup', () => {
         expect(lastRAF.cancelled).toBe(true);
     });
 });
+
+describe('useScrollEvent — linked event', () => {
+    const [first, second, third] = SAMPLE_EVENTS.map(fixtureKey);
+
+    // Cards 200px apart, mid-points at 150 / 350 / 550. The anchor is ~354.
+    function mountRail() {
+        const rail = buildRail(SAMPLE_EVENTS, {
+            [first]: { top: 100, bottom: 200, height: 100 },
+            [second]: { top: 300, bottom: 400, height: 100 },
+            [third]: { top: 500, bottom: 600, height: 100 },
+        });
+        const scrolls = [];
+        for (const card of rail.children) {
+            card.scrollIntoView = (options) =>
+                scrolls.push({ key: card.dataset.eventKey, ...options });
+        }
+        const { result, rerender } = renderHook(
+            ({ events }) => {
+                const r = useScrollEvent(events);
+                r.railRef.current = rail;
+                return r;
+            },
+            { initialProps: { events: [] } },
+        );
+        rerender({ events: SAMPLE_EVENTS });
+        return { rail, result, rerender, scrolls };
+    }
+    const scroll = () =>
+        act(() => {
+            window.dispatchEvent(new Event('scroll'));
+            flushRAFs();
+        });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    test('showEvent keeps its event while the page scrolls, until release', () => {
+        const { result } = mountRail();
+        expect(result.current.selectedEvent).toEqual(SAMPLE_EVENTS[1]);
+
+        act(() => result.current.showEvent(third));
+        expect(result.current.selectedEvent).toEqual(SAMPLE_EVENTS[2]);
+        scroll();
+        expect(result.current.selectedEvent).toEqual(SAMPLE_EVENTS[2]);
+
+        act(() => result.current.release());
+        scroll();
+        expect(result.current.selectedEvent).toEqual(SAMPLE_EVENTS[1]);
+    });
+
+    test.each([
+        { reduced: false, behavior: 'smooth' },
+        { reduced: true, behavior: 'auto' },
+    ])(
+        'moves the card to the anchor with behavior $behavior when reduced motion is $reduced',
+        ({ reduced, behavior }) => {
+            vi.stubGlobal('matchMedia', (query) => ({
+                matches: query === '(prefers-reduced-motion: reduce)' && reduced,
+            }));
+            const { rail, result, scrolls } = mountRail();
+            act(() => result.current.showEvent(third));
+            flushRAFs();
+            flushRAFs();
+            expect(scrolls).toEqual([{ key: third, block: 'start', behavior }]);
+            // 80 + 720 * 0.38 = 353.6 for the middle, minus half of the card.
+            expect(parseFloat(rail.children[2].style.scrollMarginTop)).toBeCloseTo(303.6);
+        },
+    );
+
+    test('ignores a key without a card', () => {
+        const { result, scrolls } = mountRail();
+        act(() => result.current.showEvent('evt-999'));
+        flushRAFs();
+        flushRAFs();
+        expect(scrolls).toEqual([]);
+        expect(result.current.selectedEvent).toEqual(SAMPLE_EVENTS[1]);
+    });
+
+    test('a held event of another season does not block the scroll selection', () => {
+        const { result, rerender } = mountRail();
+        act(() => result.current.showEvent(third));
+        rerender({ events: SAMPLE_EVENTS.slice(0, 2) });
+        expect(result.current.selectedEvent).toEqual(SAMPLE_EVENTS[1]);
+    });
+});

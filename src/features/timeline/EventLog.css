@@ -263,20 +263,7 @@
     margin: 0.25rem 0 0.75rem 0;
 }
 
-/* === Cascade deep-link highlight ===
- *
- * scroll-margin-top offsets the fixed site header (h-[50px] mobile /
- * h-[80px] at sm:) so a deep-linked cascade event isn't tucked under it
- * when scrollIntoView lands it at the top of the viewport. */
-.event-log-day-grid > div {
-    scroll-margin-top: 80px;
-}
-
-@media (max-width: 639px) {
-    .event-log-day-grid > div {
-        scroll-margin-top: 56px;
-    }
-}
+/* === Cascade deep-link highlight === */
 
 /* Faction-tinted underlay across every event in a clicked cascade. Keyed
  * off data-faction (same convention as .event-log-card-chain above). The
