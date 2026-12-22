@@ -176,7 +176,7 @@
     }
 }
 
-/* Floating action button: fixed bottom-right on mobile, hidden at lg: */
+/* Floating action button: fixed bottom-right on mobile, hidden in two columns */
 .archives-map-toggle {
     position: fixed;
     bottom: calc(var(--space-4, 1rem) + 56px); /* above BottomNav */
@@ -202,7 +202,8 @@
  * archives scrollytelling map column is identical in width/shape to the
  * homepage's hero+scrollytelling map. Both pages present the same
  * visual map anchor; only the data (live now vs. historical) differs. */
-@media (min-width: 1024px) {
+@media (min-width: 1024px),
+    (min-width: 640px) and (orientation: landscape) and (max-height: 500px) {
     .archives-scrollytelling {
         display: grid;
         grid-template-columns: minmax(24rem, 1fr) minmax(
@@ -281,3 +282,18 @@
  * That class is the source of truth for the stack layout; no archive-side
  * overrides needed.
  */
+
+/* Phone on its side: too low for a map above the log, so it gets the desktop
+ * columns. The map fits between the 80px header and the 48px bottom bar, and
+ * the log takes the rest. */
+@media (min-width: 640px) and (max-width: 1023px) and (orientation: landscape) and (max-height: 500px) {
+    .archives-scrollytelling {
+        grid-template-columns: minmax(0, 1fr) calc(
+                (100dvh - 80px - 48px - 1rem) * 806.93 / 868.81
+            );
+    }
+
+    .archives-map-col {
+        max-height: calc(100dvh - 80px - 48px - 1rem);
+    }
+}
