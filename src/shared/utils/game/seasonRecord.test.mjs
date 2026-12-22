@@ -35,8 +35,7 @@ const attack = (enemy, status, points, points_max, end_time) => ({
     end_time,
 });
 
-// Season 162 as production served it: the attacks, the last three snapshots, and the
-// player peak and last sample.
+// Season 162 as production served it: the attacks and the last three snapshots.
 const FULL_162 = [472420, 286600, 158490];
 const season162 = {
     season: 162,
@@ -53,10 +52,6 @@ const season162 = {
         attack(1, 'success', 51151, 51151, 1795458601),
         attack(0, 'success', 15403, 15403, 1797022921),
         attack(2, 'success', 17632, 17632, 1797254041),
-    ],
-    playerTimeseries: [
-        { time: 1795359592, total: 707, bugs: 324, cyborgs: 231, illuminate: 152 },
-        { time: 1797254131, total: 133, bugs: 0, cyborgs: 8, illuminate: 125 },
     ],
 };
 
@@ -80,10 +75,6 @@ const season163 = {
             status: 'success',
             end_time: 1797900000,
         },
-    ],
-    playerTimeseries: [
-        { time: 1797692386, total: 418, bugs: 175, cyborgs: 192, illuminate: 51 },
-        { time: 1797964655, total: 170, bugs: 87, cyborgs: 55, illuminate: 28 },
     ],
 };
 
@@ -129,15 +120,6 @@ describe('seasonRecord on finished wars', () => {
         expect(record.snapshots).toHaveLength(2);
         expect(record.conquest).toEqual([100, 100, 100]);
     });
-
-    test('season 162: peak players are the most online at once, not the last sample', () => {
-        expect(seasonRecord(season162).peakPlayers).toEqual({
-            global: 707,
-            bugs: 324,
-            cyborgs: 231,
-            illuminate: 152,
-        });
-    });
 });
 
 describe('seasonRecord on the current war', () => {
@@ -147,7 +129,6 @@ describe('seasonRecord on the current war', () => {
         expect(record.faction).toBeNull();
         expect(record.durationSec).toBe(710568);
         expect(record.conquest).toEqual([40.5, 38.1, 81.7]);
-        expect(record.peakPlayers?.global).toBe(418);
     });
 
     test('the same data reads as a defeat once a later season exists', () => {
@@ -163,7 +144,6 @@ describe('seasonRecord on missing data', () => {
             end: null,
             durationSec: 0,
             conquest: [null, null, null],
-            peakPlayers: null,
             events: [],
             snapshots: [],
         });

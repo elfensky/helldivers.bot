@@ -248,7 +248,7 @@ function coherenceGuard(beats) {
  * @param {object} data - getCampaign shape: events[], status[], snapshots[],
  *   introduction_order.order[], points_max.points[], playerTimeseries[], war_start.
  * @param {{ kills:number, missions:number, accidentals:number } | null} [telemetry]
- *   - season telemetry totals (getSeasonTelemetryTotals); null ⇒ no numbers beat.
+ *   - season telemetry totals (seasonTelemetry); null ⇒ no numbers beat.
  * @param {{ outcome: string|null, faction: number|null, end: number|null }} [record] - seasonRecord output.
  * @returns {Array<{ day:number, text:string }>}
  */

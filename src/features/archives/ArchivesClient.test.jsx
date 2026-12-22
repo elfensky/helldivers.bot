@@ -66,6 +66,8 @@ vi.mock('@/features/stats/StatGrid', () => ({
             data-testid="stat-grid-stub"
             data-faction={props.faction ?? ''}
             data-archived={String(!!props.archived)}
+            data-redacted={String(!!props.redacted)}
+            data-peak={props.peakPlayers ?? ''}
         />
     ),
 }));
@@ -241,8 +243,43 @@ describe('ArchivesClient — stats section (StatGrid + ArchiveStats)', () => {
 });
 
 describe('ArchivesClient — Players Over Time section (telemetry gate)', () => {
-    test('hides the section when playerTimeseries is empty/absent (historical season)', () => {
-        render(<ArchivesClient data={baseData} seasons={[]} currentSeason={157} />);
+    const telemetry = {
+        global: { peak_players: 600 },
+        factions: [{ peak_players: 200 }, { peak_players: 200 }, null],
+    };
+
+    test.each([
+        ['global', 'false', '600'],
+        ['bugs', 'false', '200'],
+        // Nobody fought this faction: its cards are redacted, not 0.
+        ['illuminate', 'true', ''],
+    ])('the %s tab passes its own statistics to StatGrid', (tab, redacted, peak) => {
+        useFactionPreferenceMock.mockReturnValue([tab, vi.fn()]);
+        render(
+            <ArchivesClient
+                data={baseData}
+                telemetry={telemetry}
+                seasons={[]}
+                currentSeason={157}
+            />,
+        );
+        const grid = screen.getByTestId('stat-grid-stub');
+        expect(grid.getAttribute('data-redacted')).toBe(redacted);
+        expect(grid.getAttribute('data-peak')).toBe(peak);
+    });
+
+    test('without statistics the section hides and the cards are redacted (historical season)', () => {
+        render(
+            <ArchivesClient
+                data={baseData}
+                telemetry={null}
+                seasons={[]}
+                currentSeason={157}
+            />,
+        );
+        expect(screen.getByTestId('stat-grid-stub').getAttribute('data-redacted')).toBe(
+            'true',
+        );
         expect(
             screen.queryByTestId('players-over-time-chart-stub'),
         ).not.toBeInTheDocument();
@@ -258,7 +295,14 @@ describe('ArchivesClient — Players Over Time section (telemetry gate)', () => 
                 { time: 86400, day: 2, total: 600, bugs: 200, cyborgs: 200, illuminate: 200 }, // prettier-ignore
             ],
         };
-        render(<ArchivesClient data={data} seasons={[]} currentSeason={157} />);
+        render(
+            <ArchivesClient
+                data={data}
+                telemetry={telemetry}
+                seasons={[]}
+                currentSeason={157}
+            />,
+        );
 
         const stub = screen.getByTestId('players-over-time-chart-stub');
         expect(stub).toBeInTheDocument();

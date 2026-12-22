@@ -181,18 +181,22 @@ describe('Archive Components Integration Tests', () => {
             expect(screen.getByTestId('archives-header-mock')).toBeInTheDocument();
         });
 
-        test('ArchiveStats and StatGrid take their numbers from the season record', () => {
+        test('ArchiveStats and StatGrid take their numbers from the record and the telemetry', () => {
             const record = {
                 outcome: 'victory',
                 faction: 2,
                 conquest: [100, 100, 100],
                 durationSec: 432000,
-                peakPlayers: { global: 707 },
+            };
+            const telemetry = {
+                global: { peak_players: 707 },
+                factions: [null, null, null],
             };
             render(
                 <ArchivesClient
                     data={data}
                     record={record}
+                    telemetry={telemetry}
                     seasons={[season]}
                     currentSeason={season}
                     initialFaction="global"
@@ -203,14 +207,15 @@ describe('Archive Components Integration Tests', () => {
             const props = JSON.parse(statsElement.getAttribute('data-props') || '{}');
 
             expect(props).toHaveProperty('events', data.events);
-            expect(props.live).toBe(data.status);
+            expect(props.telemetry).toEqual(telemetry.global);
             expect(props.record).toEqual(record);
 
             const grid = JSON.parse(
                 screen.getByTestId('stat-grid-mock').getAttribute('data-props') || '{}',
             );
             expect(grid.seasonDuration).toBe(432000);
-            expect(grid.peakPlayers).toEqual({ global: 707 });
+            expect(grid.peakPlayers).toBe(707);
+            expect(grid.redacted).toBe(false);
         });
 
         // `findBy`, not `getBy`: ArchivesClient reaches the chart through
