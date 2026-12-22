@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildWarNarrative } from '@/features/archives/buildWarNarrative.mjs';
 import { PHRASES, pickVariant } from '@/features/archives/narrativePhrasing.mjs';
+import { getEventRegionLabel } from '@/shared/utils/game/getEventRegionLabel.mjs';
 import { formatNumber } from '@/shared/utils/format/formatNumber.mjs';
 
 const DAY = 86400;
@@ -174,8 +175,14 @@ describe('buildWarNarrative', () => {
 
     it('writes no closing beat while the war is running', () => {
         const data = fixture();
+        // A running war has no lost battle for Super Earth.
+        data.events = data.events.filter((e) => e.region !== 0);
         const running = { outcome: 'running', faction: null, end: WAR_START + 20 * DAY };
-        const closed = buildWarNarrative(data);
+        const closed = buildWarNarrative(data, null, {
+            ...running,
+            outcome: 'defeat',
+            faction: 2,
+        });
         const open = buildWarNarrative(data, null, running);
         expect(open).toHaveLength(closed.length - 1);
         expect(open.map((b) => b.text)).not.toContain(closed[closed.length - 1].text);
@@ -300,8 +307,8 @@ describe('buildWarNarrative — highlight beats through the orchestrator', () =>
 
     /**
      * Fixture that drives every highlight-beat path through the public
-     * interface: a surge (day 4), a collapse (day 6), a conquest breakthrough
-     * (day 5), a homeworld fall (day 7), and a defeat outcome (day 8).
+     * interface: a surge (day 4), a collapse (day 6), a homeworld assault that
+     * begins on day 5 and is won on day 7, and a defeat outcome (day 8).
      * playerTimeseries totals: [100,100,100,200,40] → median 100;
      * 200 ≥ 1.4×100 → surge; 40 ≤ 0.6×100 → collapse (not index 0).
      */
@@ -312,37 +319,7 @@ describe('buildWarNarrative — highlight beats through the orchestrator', () =>
             introduction_order: { order: [0, 1, 2] },
             status: [{ enemy: 0, first_seen: WAR_START, status: 'active' }],
             points_max: { points: [1000, 0, 0] },
-            // Slots 1/2 use non-null "active, 0 points" placeholders rather than
-            // null: getWarOutcome's anySnapshotDefeated check does
-            // `factionData.every((f) => f.status === ...)` over every length-3
-            // snapshot with no null-guard, so a null slot throws. max=0 keeps
-            // these placeholders from ever crossing the breakthrough threshold.
-            snapshots: [
-                {
-                    time: WAR_START + 2 * DAY,
-                    data: [
-                        { points: 500, status: 'active' },
-                        { points: 0, status: 'active' },
-                        { points: 0, status: 'active' },
-                    ],
-                },
-                {
-                    time: WAR_START + 4 * DAY, // frac 0.95 ≥ 0.9 → breakthrough, day 5
-                    data: [
-                        { points: 950, status: 'active' },
-                        { points: 0, status: 'active' },
-                        { points: 0, status: 'active' },
-                    ],
-                },
-                {
-                    time: WAR_START + 6 * DAY, // defeated → homeworld falls, day 7
-                    data: [
-                        { points: 1000, status: 'defeated' },
-                        { points: 0, status: 'active' },
-                        { points: 0, status: 'active' },
-                    ],
-                },
-            ],
+            snapshots: [],
             playerTimeseries: [
                 { time: WAR_START, day: 1, total: 100 },
                 { time: WAR_START + 1 * DAY, day: 2, total: 100 },
@@ -359,6 +336,16 @@ describe('buildWarNarrative — highlight beats through the orchestrator', () =>
                     start_time: WAR_START,
                     end_time: WAR_START + HOUR,
                     event_id: 1,
+                    season: SEASON,
+                },
+                {
+                    type: 'attack',
+                    status: 'success',
+                    enemy: 0,
+                    region: 11,
+                    start_time: WAR_START + 4 * DAY,
+                    end_time: WAR_START + 6 * DAY,
+                    event_id: 3,
                     season: SEASON,
                 },
                 // Region-0 defend fails on day 8 → defeat outcome caps the log.
@@ -400,7 +387,7 @@ describe('buildWarNarrative — highlight beats through the orchestrator', () =>
         expect(collapse.day).toBe(6);
     });
 
-    it('emits conquest breakthrough and homeworld-fall beats on their crossing days', () => {
+    it('dates the assault on the day it begins and the fall on the day it is won', () => {
         const beats = buildWarNarrative(highlightFixture());
         const breakthrough = pickVariant(PHRASES.breakthrough, SEASON, 0)('Bugs');
         const falls = pickVariant(PHRASES.homeworldFalls, SEASON, 10)('Bugs');
@@ -428,33 +415,21 @@ describe('buildWarNarrative — highlight beats through the orchestrator', () =>
         expect(texts).not.toContain(surge);
     });
 
-    it('dedupes same-faction same-day breakthrough+fall into the fall beat only', () => {
+    it('tells the first homeworld fall once', () => {
         const data = highlightFixture();
-        // Slots 1/2 non-null (see highlightFixture comment) — avoids the
-        // getWarOutcome null-slot crash on length-3 snapshots.
+        // The snapshot that shows the same fall must not add a second line.
+        const active = { points: 0, status: 'active' };
         data.snapshots = [
             {
-                time: WAR_START + 4 * DAY,
-                data: [
-                    { points: 950, status: 'active' },
-                    { points: 0, status: 'active' },
-                    { points: 0, status: 'active' },
-                ],
-            },
-            {
-                time: WAR_START + 4 * DAY + HOUR, // same war day → dedupe
-                data: [
-                    { points: 1000, status: 'defeated' },
-                    { points: 0, status: 'active' },
-                    { points: 0, status: 'active' },
-                ],
+                time: WAR_START + 6 * DAY,
+                data: [{ points: 1000, status: 'defeated' }, active, active],
             },
         ];
         const texts = buildWarNarrative(data).map((b) => b.text);
-        const breakthrough = pickVariant(PHRASES.breakthrough, SEASON, 0)('Bugs');
-        const falls = pickVariant(PHRASES.homeworldFalls, SEASON, 10)('Bugs');
-        expect(texts).not.toContain(breakthrough);
-        expect(texts).toContain(falls);
+        const homeworld = getEventRegionLabel({ type: 'attack', enemy: 0, region: 11 });
+        const attackWon = PHRASES.attackWon.map((fn) => fn(homeworld, 'Bugs'));
+        const falls = PHRASES.homeworldFalls.map((fn) => fn('Bugs'));
+        expect(texts.filter((t) => [...attackWon, ...falls].includes(t))).toHaveLength(1);
     });
 
     it('clamps a late highlight beat so the outcome still caps the chronicle', () => {
@@ -467,7 +442,6 @@ describe('buildWarNarrative — highlight beats through the orchestrator', () =>
             { time: WAR_START + 2 * DAY, day: 3, total: 100 },
             { time: WAR_START + 20 * DAY, day: 21, total: 40 }, // late collapse
         ];
-        data.snapshots = [];
         const beats = buildWarNarrative(data);
         const collapse = pickVariant(
             PHRASES.collapse,
@@ -491,7 +465,6 @@ describe('buildWarNarrative — highlight beats through the orchestrator', () =>
             { time: WAR_START + 2 * DAY, day: 3, total: 100 },
             { time: WAR_START + 20 * DAY, day: 21, total: 40 },
         ];
-        data.snapshots = [];
         const beats = buildWarNarrative(data);
         const collapse = pickVariant(
             PHRASES.collapse,
@@ -519,26 +492,9 @@ describe('buildWarNarrative — highlight beats through the orchestrator', () =>
         expect(numbers.day).toBe(outcome.day);
     });
 
-    it('emits no breakthrough or homeworld-fall beats when no faction crosses the gates or falls', () => {
+    it('emits no assault or homeworld-fall beat when no homeworld was attacked', () => {
         const data = highlightFixture();
-        data.snapshots = [
-            {
-                time: WAR_START + 2 * DAY,
-                data: [
-                    { points: 500, status: 'active' }, // frac 0.5, well under 0.9
-                    { points: 0, status: 'active' },
-                    { points: 0, status: 'active' },
-                ],
-            },
-            {
-                time: WAR_START + 4 * DAY,
-                data: [
-                    { points: 500, status: 'active' },
-                    { points: 0, status: 'active' },
-                    { points: 0, status: 'active' },
-                ],
-            },
-        ];
+        data.events = data.events.filter((e) => e.type !== 'attack');
         const texts = buildWarNarrative(data).map((b) => b.text);
         const breakthrough = pickVariant(PHRASES.breakthrough, SEASON, 0)('Bugs');
         const falls = pickVariant(PHRASES.homeworldFalls, SEASON, 10)('Bugs');
@@ -552,6 +508,63 @@ describe('buildWarNarrative — highlight beats through the orchestrator', () =>
         const withNone = highlightFixture();
         withNone.playerTimeseries = [];
         expect(buildWarNarrative(withOneSample)).toEqual(buildWarNarrative(withNone));
+    });
+});
+
+describe('buildWarNarrative — a battle is dated on the day it was decided', () => {
+    /** One Bugs battle per entry, over a war of 20 days that still runs. */
+    function story(events, record = {}) {
+        const data = {
+            season: 230,
+            war_start: WAR_START,
+            introduction_order: { order: [0, 1, 2] },
+            status: [],
+            snapshots: [],
+            events: events.map((e, i) => ({ enemy: 0, event_id: i + 1, ...e })),
+        };
+        const end = WAR_START + 20 * DAY;
+        return buildWarNarrative(data, null, {
+            outcome: 'running',
+            faction: null,
+            end,
+            ...record,
+        });
+    }
+    const days = (hours, more) => ({
+        start_time: WAR_START + 2 * DAY + 20 * HOUR, // day 3, 20:00
+        end_time: WAR_START + 2 * DAY + (20 + hours) * HOUR,
+        ...more,
+    });
+
+    it.each(['success', 'fail'])('a defence that ends the next day (%s)', (status) => {
+        const beats = story([days(24, { type: 'defend', region: 5, status })]);
+        expect(beats.map((b) => b.day)).toEqual([1, 4]);
+    });
+
+    it('an attack: the assault on its first day, the result on its last', () => {
+        const beats = story([days(48, { type: 'attack', region: 11, status: 'fail' })]);
+        expect(beats.map((b) => b.day)).toEqual([1, 3, 5]);
+    });
+
+    it('a battle that still runs has no line', () => {
+        const beats = story([days(24, { type: 'defend', region: 5, status: 'active' })]);
+        expect(beats.map((b) => b.day)).toEqual([1]);
+    });
+
+    it('a battle scheduled past the end of the war gets the last day', () => {
+        const end = WAR_START + 3 * DAY; // day 4, 00:00
+        const beats = story([days(48, { type: 'defend', region: 5, status: 'fail' })], {
+            end,
+        });
+        expect(beats.map((b) => b.day)).toEqual([1, 4]);
+    });
+
+    it('tells the fall of Super Earth once', () => {
+        const beats = story([days(24, { type: 'defend', region: 0, status: 'fail' })], {
+            outcome: 'defeat',
+            faction: 0,
+        });
+        expect(beats).toHaveLength(2); // the opening and the closing line
     });
 });
 
