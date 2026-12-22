@@ -16,13 +16,13 @@ vi.mock('@/features/galaxy/Map.css', () => ({}));
 // Build a complete faction state matrix: factions [0,1,2,3] × sectors 0..11.
 // Each entry has { status, event } so the sector className is derivable.
 function buildMapState(overrides = {}) {
-    const empty = (_sector) => ({ status: 'captured', event: 'no-event' });
+    const empty = (_sector) => ({ status: 'captured', event: '' });
     const matrix = [0, 1, 2, 3].map(() => {
         const sectors = {};
         for (let i = 0; i <= 11; i += 1) sectors[i] = empty(i);
         return sectors;
     });
-    // Apply overrides like { '0:1': { status: 'in-progress', event: 'attack' } }
+    // Apply overrides like { '0:1': { status: 'in_progress', event: 'active' } }
     for (const [key, value] of Object.entries(overrides)) {
         const [factionIdx, sector] = key.split(':').map(Number);
         matrix[factionIdx][sector] = value;
@@ -102,36 +102,44 @@ describe('Map — faction groups', () => {
 });
 
 describe('Map — sector className wiring (state → CSS)', () => {
-    test('non-11 sectors get "sector <status> <event>" class composed from map state', () => {
+    test('a sector gets its look name as class, plus "active" while it has an event', () => {
         const map = buildMapState({
-            '0:1': { status: 'in-progress', event: 'attack' },
+            '0:1': { status: 'in_progress', event: 'active' },
+            '0:2': { status: 'in_progress', event: 'idle' },
         });
         const { container } = render(<GalaxyMap map={map} />);
         // Sector 1 path id is "0-1".
         const path = container.querySelector('path[id="0-1"]');
-        expect(path.getAttribute('class')).toBe('sector in-progress attack');
+        expect(path.getAttribute('class')).toBe('sector contested active');
+        const idle = container.querySelector('path[id="0-2"]');
+        expect(idle.getAttribute('class')).toBe('sector contested');
     });
 
-    test('sector 11 (homeworld) uses status ONLY — no event class', () => {
+    test('sector 11 (homeworld) pulses during an assault and not after it', () => {
         const map = buildMapState({
-            '0:11': { status: 'lost', event: 'this-should-not-appear' },
+            '0:11': { status: 'active', event: 'active' },
+            '1:11': { status: 'lost', event: 'idle' },
         });
         const { container } = render(<GalaxyMap map={map} />);
-        const path = container.querySelector('path[id="0-11"]');
-        expect(path.getAttribute('class')).toBe('sector lost');
-        expect(path.getAttribute('class')).not.toContain('this-should-not-appear');
+        const assaulted = container.querySelector('path[id="0-11"]');
+        expect(assaulted.getAttribute('class')).toBe('sector contested active');
+        const failed = container.querySelector('path[id="1-11"]');
+        expect(failed.getAttribute('class')).toBe('sector lost');
     });
 
-    test('Super Earth circle uses map[3][0] status + event', () => {
+    test('Super Earth keeps its captured colours and pulses while it is attacked', () => {
         const map = buildMapState({
-            '3:0': { status: 'in-progress', event: 'attack' },
+            '3:0': { status: 'active', event: 'active' },
         });
         const { container } = render(<GalaxyMap map={map} />);
         const circle = container.querySelector(
             `circle#${CSS.escape(superEarthCircle.id)}`,
         );
         expect(circle).toBeInTheDocument();
-        expect(circle.getAttribute('class')).toBe('sector in-progress attack');
+        expect(circle.getAttribute('class')).toBe('sector contested active');
+        // Without a fill an SVG shape is black.
+        expect(circle.getAttribute('fill')).toBe('rgba(255, 224, 0, 0.33)');
+        expect(circle.getAttribute('stroke')).toBe('var(--color-primary)');
         expect(circle.getAttribute('cx')).toBe(String(superEarthCircle.cx));
         expect(circle.getAttribute('cy')).toBe(String(superEarthCircle.cy));
         expect(circle.getAttribute('r')).toBe(String(superEarthCircle.r));

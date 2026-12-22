@@ -8,12 +8,7 @@ import { computeLiveMapState } from '@/shared/utils/game/computeMapState.mjs';
 import { reportError } from '@/shared/utils/observability.mjs';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 import { umamiTrackEvent } from '@/shared/utils/umami.mjs';
-import {
-    EVENT_STATUS,
-    EVENT_TYPE,
-    CAMPAIGN_STATUS,
-    MAP_STATUS,
-} from '@/shared/enums/events.mjs';
+import { EVENT_STATUS, EVENT_TYPE, CAMPAIGN_STATUS } from '@/shared/enums/events.mjs';
 import { evaluateProgress } from '@/features/stats/evaluateProgress.mjs';
 import {
     bugPaths,
@@ -22,6 +17,7 @@ import {
     superEarthCircle,
     viewBox,
 } from '@/features/galaxy/mapPaths.mjs';
+import { EVENT_PEAK, sectorLook } from '@/features/galaxy/sectorLook.mjs';
 
 // --- File convention exports ---
 // Segment-level `revalidate` cached whatever the route returned — including a
@@ -78,17 +74,10 @@ const TRANSPARENT_PIXEL_PNG = Buffer.from(
 // --- Constants ---
 const COLORS = {
     bg: 'rgb(0, 9, 19)',
-    border: 'rgba(255, 225, 0, 0.99)',
-    captured: 'rgba(255, 213, 0, 0.33)',
-    lost: 'rgba(255, 255, 255, 0.06)',
-    lostStroke: 'rgba(255, 255, 255, 0.15)',
-    bugs: 'rgba(232, 130, 42, 0.35)',
     bugsText: 'rgba(232, 130, 42, 0.9)',
     bugsBar: 'rgba(232, 130, 42, 0.7)',
-    cyborgs: 'rgba(139, 45, 45, 0.35)',
     cyborgsText: 'rgba(139, 45, 45, 0.9)',
     cyborgsBar: 'rgba(139, 45, 45, 0.7)',
-    illuminate: 'rgba(126, 200, 227, 0.35)',
     illuminateText: 'rgba(126, 200, 227, 0.9)',
     illuminateBar: 'rgba(126, 200, 227, 0.7)',
     yellow: 'rgba(255, 225, 0, 0.99)',
@@ -98,19 +87,33 @@ const COLORS = {
 };
 
 const FACTION_NAMES = ['BUGS', 'CYBORGS', 'ILLUMINATE'];
-const FACTION_FILL = [COLORS.bugs, COLORS.cyborgs, COLORS.illuminate];
 const FACTION_TEXT = [COLORS.bugsText, COLORS.cyborgsText, COLORS.illuminateText];
 const FACTION_BAR = [COLORS.bugsBar, COLORS.cyborgsBar, COLORS.illuminateBar];
 const FACTION_PATHS = [bugPaths, cyborgPaths, illuminatePaths];
 
-function getSectorFill(status, factionIndex) {
-    if (status === MAP_STATUS.CAPTURED) return COLORS.captured;
-    if (status === MAP_STATUS.LOST) return COLORS.lost;
-    return FACTION_FILL[factionIndex] || COLORS.lost;
-}
+// The design tokens that sectorLook uses. The rasteriser cannot read layout.css,
+// so this is a copy; opengraph-image.test.jsx fails when the two differ.
+const TOKENS = {
+    '--color-primary': '#ffe000',
+    '--color-danger': '#ff0000',
+    '--color-ghost': 'rgba(255, 255, 255, 0.15)',
+    '--color-faction-bugs-fill': 'rgba(232, 130, 42, 0.35)',
+    '--color-faction-cyborgs-fill': 'rgba(139, 45, 45, 0.35)',
+    '--color-faction-illuminate-fill': 'rgba(126, 200, 227, 0.35)',
+};
 
-function getSectorStroke(status) {
-    return status === MAP_STATUS.LOST ? COLORS.lostStroke : COLORS.border;
+const resolveToken = (color) =>
+    color.replace(/var\((.*?)\)/, (_, token) => TOKENS[token]);
+
+/**
+ * SVG attributes for one area. A still picture cannot pulse, so an area with an
+ * active event shows the red moment of the page's animation.
+ */
+function paint(mapState, faction, sector) {
+    const look = sectorLook(mapState, faction, sector);
+    const { fill, stroke, strokeWidth } =
+        look.hasEvent ? EVENT_PEAK : { ...look, strokeWidth: 2 };
+    return `fill="${resolveToken(fill)}" stroke="${resolveToken(stroke)}" stroke-width="${strokeWidth}"`;
 }
 
 /**
@@ -185,17 +188,12 @@ function buildMapSvg(mapState) {
 
     for (let fi = 0; fi < FACTION_PATHS.length; fi++) {
         for (const path of FACTION_PATHS[fi]) {
-            const status = mapState[fi]?.[path.sector]?.status || MAP_STATUS.LOST;
-            const fill = getSectorFill(status, fi);
-            const stroke = getSectorStroke(status);
-            paths.push(
-                `<path d="${path.d}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`,
-            );
+            paths.push(`<path d="${path.d}" ${paint(mapState, fi, path.sector)}/>`);
         }
     }
 
     paths.push(
-        `<circle cx="${superEarthCircle.cx}" cy="${superEarthCircle.cy}" r="${superEarthCircle.r}" fill="${COLORS.captured}" stroke="${COLORS.border}" stroke-width="2"/>`,
+        `<circle cx="${superEarthCircle.cx}" cy="${superEarthCircle.cy}" r="${superEarthCircle.r}" ${paint(mapState, 3, 0)}/>`,
     );
 
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${paths.join('')}</svg>`;
