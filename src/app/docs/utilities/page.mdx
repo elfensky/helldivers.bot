@@ -830,11 +830,13 @@ Computes the visual state of the galaxy map from faction campaign data and event
 
 ### Sector calculation (regions 1-10)
 
-Uses `campaign.points` (current influence score) divided by `campaign.points_max / 10` (per-sector threshold) to determine how many sectors are captured:
+`campaignFront(points, pointsMax, isAttacked?)` in `src/shared/utils/game/campaignFront.mjs` decides where the front is. The map, the cards (`computeFrontier`) and the forecasts all use it. It divides `campaign.points` (current influence score) by `campaign.points_max / 10` (points per sector):
 
-- `sectorsEarned = Math.trunc(points / pointsPerSector)` — fully captured sectors
-- `sectorsInProgress = sectorsEarned + 1` — the sector currently being contested
-- Remaining sectors default to `lost`
+- `held` — full sectors, drawn as `captured`
+- `sector` — the front, drawn as `in_progress` (the next sector after the full ones)
+- The other sectors are `lost`
+
+Exactly on a sector border, the attacker decides. Without an attack, the next sector is the front. While a defend event runs on the sector that is just full, that sector is the front.
 
 **Important:** `campaign.points` is the correct field, not `campaign.points_taken`. The `points` field reflects current influence (can decrease due to counter-attacks), while `points_taken` is cumulative. The game's sector display corresponds to `points`.
 

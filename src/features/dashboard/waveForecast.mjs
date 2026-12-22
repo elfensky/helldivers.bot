@@ -14,9 +14,9 @@
  */
 import defaultModel from '@/features/dashboard/waveModel.mjs';
 import { EVENT_TYPE, EVENT_STATUS } from '@/shared/enums/events.mjs';
+import { campaignFront } from '@/shared/utils/game/campaignFront.mjs';
 
 const CHAIN_SECONDS = 600;
-const SECTOR_COUNT = 10; // mirrors SECTOR_COUNT in scripts/analysis/lib/dataset.mjs (client code cannot import from scripts/)
 export const IMMINENT_THRESHOLD = 0.51;
 
 /**
@@ -102,7 +102,7 @@ export function waveForecast(data, nowSeconds, model = defaultModel) {
 
     const scs = data.status
         .filter((r) => r.points_max > 0)
-        .map((r) => Math.trunc(r.points / (r.points_max / SECTOR_COUNT)));
+        .map((r) => campaignFront(r.points, r.points_max).held);
     const maxSC = scs.length > 0 ? Math.max(...scs) : null;
     const state =
         maxSC === 9 ? 'SC9'

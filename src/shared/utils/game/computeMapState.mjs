@@ -5,7 +5,8 @@ import {
     CAMPAIGN_STATUS,
     MAP_STATUS,
 } from '@/shared/enums/events.mjs';
-import { SECTOR_COUNT, HOMEWORLD_REGION } from '@/shared/enums/worlds.mjs';
+import { HOMEWORLD_REGION } from '@/shared/enums/worlds.mjs';
+import { campaignFront } from '@/shared/utils/game/campaignFront.mjs';
 
 /**
  * Compute map state from faction data and events at a point in time.
@@ -28,11 +29,17 @@ export function computeMapState(factionStates, events = []) {
     // Process campaigns
     for (const campaign of factionStates) {
         const faction = campaign.enemy;
-        const pointsMax = campaign.points_max > 0 ? campaign.points_max : 1;
         const points = campaign.points;
-        const pointsPerSector = pointsMax / SECTOR_COUNT;
-        const sectorsEarned = Math.trunc(points / pointsPerSector);
-        const sectorsInProgress = sectorsEarned + 1;
+        const front = campaignFront(points, campaign.points_max, (sector) =>
+            events.some(
+                (e) =>
+                    e.type === EVENT_TYPE.DEFEND &&
+                    e.status === EVENT_STATUS.ACTIVE &&
+                    e.enemy === faction &&
+                    e.region === sector,
+            ),
+        );
+        const pointsPerSector = front.sectorSize;
 
         if (campaign.status === CAMPAIGN_STATUS.ACTIVE) {
             for (const regionKey of Object.keys(map[faction])) {
@@ -43,17 +50,14 @@ export function computeMapState(factionStates, events = []) {
                     // Homeworld — default to lost, overwritten by attack events below
                     map[faction][region].status = MAP_STATUS.LOST;
                     map[faction][region].percent = 0;
-                } else if (region === sectorsInProgress) {
-                    const remainingPoints =
-                        points - (totalPointsForSector - pointsPerSector);
+                } else if (region === front.sector) {
                     map[faction][region].status = MAP_STATUS.IN_PROGRESS;
                     map[faction][region].points = points;
                     map[faction][region].points_max = totalPointsForSector;
-                    map[faction][region].points_sector = remainingPoints;
+                    map[faction][region].points_sector = front.sectorPoints;
                     map[faction][region].points_sector_max = pointsPerSector;
-                    map[faction][region].percent =
-                        (remainingPoints / pointsPerSector) * 100;
-                } else if (region <= sectorsEarned) {
+                    map[faction][region].percent = front.percent;
+                } else if (region <= front.held) {
                     map[faction][region].status = MAP_STATUS.CAPTURED;
                     map[faction][region].points = totalPointsForSector;
                     map[faction][region].points_max = totalPointsForSector;
