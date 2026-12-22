@@ -18,6 +18,8 @@
  */
 
 .map-split {
+    /* Width / height of `viewBox` in mapPaths.mjs; mapPaths.test.mjs compares them. */
+    --map-ratio: 806.93 / 868.81;
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -33,14 +35,14 @@
  * like an iPad in portrait. Scoped to `.pinned-map--sticky` so the cap
  * only applies in the pinned state — when the map is in its natural
  * flow position (no `--sticky` modifier), it renders at its full
- * aspect-ratio size. The galaxy's natural aspect (806.93 / 868.81 ≈
+ * aspect-ratio size. The galaxy's natural aspect (`--map-ratio`, about
  * 0.928) would make a 768px-wide tablet render an ~827px tall galaxy,
  * filling >80% of a 1024px viewport when pinned. Cap at 55dvh so the
  * galaxy takes about half the visible height and the rest of the
  * dashboard is still in view.
  *
  * The SVG uses `preserveAspectRatio="xMaxYMid meet"` (`src/features/
- * galaxy/Map.jsx:32`), which right-aligns content inside any leftover
+ * galaxy/Map.jsx`), which right-aligns content inside any leftover
  * horizontal space. To get the requested horizontal centering, we
  * also cap `max-width` to the aspect-ratio intrinsic width at that
  * height — so the SVG box itself matches the content's aspect ratio
@@ -55,7 +57,7 @@
  */
 .pinned-map--sticky #map > svg {
     max-height: 55dvh;
-    max-width: calc(55dvh * 806.93 / 868.81);
+    max-width: calc(55dvh * var(--map-ratio));
     margin-inline: auto;
 }
 
@@ -212,14 +214,14 @@
         display: grid;
         grid-template-columns: minmax(24rem, 1fr) minmax(
                 0,
-                calc((100dvh - 80px - 2rem) * 806.93 / 868.81)
+                calc((100dvh - 80px - 2rem) * var(--map-ratio))
             );
         column-gap: clamp(1.5rem, 100% - 78rem, 6rem);
         row-gap: 0;
     }
 
     /*
-     * Flex column so the <Galaxy> child (which uses `h-full w-full`) has a
+     * Flex column so the `#map` child (which uses `h-full w-full`) has a
      * concrete parent sizing context. max-height alone isn't enough — the
      * child's `h-full` can't resolve against a parent with no explicit
      * height, so the SVG falls back to its intrinsic size and overflows
@@ -293,7 +295,7 @@
 @media (min-width: 640px) and (max-width: 1023px) and (orientation: landscape) and (max-height: 500px) {
     .map-split {
         grid-template-columns: minmax(0, 1fr) calc(
-                (100dvh - 80px - 48px - 1rem) * 806.93 / 868.81
+                (100dvh - 80px - 48px - 1rem) * var(--map-ratio)
             );
     }
 

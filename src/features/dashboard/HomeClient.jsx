@@ -4,7 +4,7 @@ import '@/features/galaxy/PinnedMap.css';
 import './HomeClient.css';
 import { useMapPin } from '@/shared/hooks/useMapPin.mjs';
 import ComponentErrorBoundary from '@/shared/components/ComponentErrorBoundary';
-import Galaxy from '@/features/galaxy/Galaxy';
+import GalaxyMap from '@/features/galaxy/Map';
 import DashboardClient from '@/features/dashboard/DashboardClient';
 import EventLog from '@/features/timeline/EventLog';
 import NextWaveCard from '@/features/dashboard/NextWaveCard';
@@ -194,7 +194,7 @@ export default function HomeClient({
                 }}
             >
                 <ComponentErrorBoundary name="Galaxy Map">
-                    {mapState && <Galaxy mapState={mapState} pulseDelays={pulseDelays} />}
+                    {mapState && <GalaxyMap map={mapState} pulseDelays={pulseDelays} />}
                 </ComponentErrorBoundary>
             </div>
 

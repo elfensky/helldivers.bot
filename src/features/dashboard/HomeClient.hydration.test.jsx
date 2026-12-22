@@ -13,7 +13,7 @@ import LiveDataProvider from '@/shared/providers/LiveDataProvider';
 import { computeLiveMapState } from '@/shared/utils/game/computeMapState.mjs';
 
 vi.unmock('@/shared/providers/LiveDataContext.mjs');
-vi.mock('@/features/galaxy/Galaxy', () => ({ default: () => null }));
+vi.mock('@/features/galaxy/Map', () => ({ default: () => null }));
 vi.mock('@/features/notifications/NotificationToggle', () => ({ default: () => null }));
 vi.mock('@/features/notifications/LiveToasts', () => ({ default: () => null }));
 

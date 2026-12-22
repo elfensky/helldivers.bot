@@ -44,10 +44,8 @@ describe('Map — root SVG geometry', () => {
         expect(svg.getAttribute('preserveAspectRatio')).toBe('xMaxYMid meet');
     });
 
-    test('defines the three filters (shadow, glow, glow-red) for sector styling', () => {
+    test('defines the glow-red filter that Map.css uses', () => {
         const { container } = render(<GalaxyMap map={buildMapState()} />);
-        expect(container.querySelector('filter#shadow')).toBeInTheDocument();
-        expect(container.querySelector('filter#glow')).toBeInTheDocument();
         expect(container.querySelector('filter#glow-red')).toBeInTheDocument();
     });
 });
