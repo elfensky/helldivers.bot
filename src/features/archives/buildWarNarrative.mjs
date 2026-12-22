@@ -1,6 +1,6 @@
 import { EVENT_TYPE, EVENT_STATUS } from '@/shared/enums/events.mjs';
 import factions from '@/shared/enums/factions.mjs';
-import { findAllCascades } from '@/shared/utils/game/seasonAnalytics.mjs';
+import { warMoments } from '@/shared/utils/game/warMoments.mjs';
 import { seasonRecord } from '@/shared/utils/game/seasonRecord.mjs';
 import { getEventRegionLabel } from '@/shared/utils/game/getEventRegionLabel.mjs';
 import {
@@ -15,7 +15,6 @@ function factionName(enemy) {
     return (factions[enemy]?.name ?? 'Unknown forces').replace(/^The\s+/i, '');
 }
 
-const GATES_THRESHOLD = 0.9; // "at the gates" — homeworld-assault range
 const SURGE_FACTOR = 1.4; // a peak ≥ 1.4× baseline is a "rally"
 const COLLAPSE_FACTOR = 0.6; // a trough ≤ 0.6× baseline is "the front grows quiet"
 
@@ -80,94 +79,12 @@ function buildPlayerBeats(playerTimeseries, season) {
 }
 
 /**
- * Offensive conquest milestones from the campaign snapshots. `points/points_max`
- * is Super Earth's conquest progress toward the enemy homeworld (high = SE
- * winning — verified vs computeMapState + the HD1 API). Emits at most two beats:
- *   - breakthrough: first time any faction's frac first crosses GATES_THRESHOLD
- *   - first homeworld falls: first time any faction first reads 'defeated'
- *
- * @param {Array<{ time:number, data:Array<{ points:number, status:string }|null> }>} snapshots - data[enemy] positional (index = faction id). Through getCampaign every entry is [f0,f1,f2] non-null (partial buckets are filtered); the null guard below is defensive only.
- * @param {{ points:number[] }} pointsMax - Maximum points array indexed by faction
- * @param {number} season - Season number for narrative phrase selection
- * @param {number} warStart - Unix-seconds anchor for day 1 (war start).
- * @returns {Array<{ time:number, day:number, kind:'conquest', text:string }>} Conquest milestone beats
- */
-function buildConquestBeats(snapshots, pointsMax, season, warStart) {
-    const snaps = snapshots ?? [];
-    const maxes = pointsMax?.points ?? [];
-    if (snaps.length === 0) return [];
-
-    let breakthrough = null; // first snapshot any faction crosses the gates
-    let firstFall = null; // first snapshot any faction is defeated
-
-    for (const snap of snaps) {
-        const data = snap.data ?? [];
-        for (let enemy = 0; enemy < data.length; enemy++) {
-            const s = data[enemy];
-            if (!s) continue; // factions[i] may be null pre-introduction
-            const max = maxes[enemy] || 0;
-            const frac =
-                s.status === 'defeated' ? 1
-                : max > 0 ? s.points / max
-                : 0;
-            if (!breakthrough && frac >= GATES_THRESHOLD) {
-                breakthrough = { time: snap.time, enemy };
-            }
-            if (!firstFall && s.status === 'defeated') {
-                firstFall = { time: snap.time, enemy };
-            }
-        }
-        if (breakthrough && firstFall) break;
-    }
-
-    /** @type {Array<{ time:number, day:number, kind:'conquest', text:string }>} */
-    const beats = [];
-    if (breakthrough) {
-        beats.push({
-            time: breakthrough.time,
-            day: dayOf(breakthrough.time, warStart),
-            kind: 'conquest',
-            text: pickVariant(
-                PHRASES.breakthrough,
-                season,
-                breakthrough.enemy,
-            )(factionName(breakthrough.enemy)),
-        });
-    }
-    if (firstFall) {
-        beats.push({
-            time: firstFall.time,
-            day: dayOf(firstFall.time, warStart),
-            kind: 'conquest',
-            text: pickVariant(
-                PHRASES.homeworldFalls,
-                season,
-                firstFall.enemy + 10,
-            )(factionName(firstFall.enemy)),
-        });
-    }
-
-    // Dedupe: same faction reaching the gates and falling on the same day reads
-    // as one moment — keep the "falls" beat.
-    if (
-        beats.length === 2 &&
-        breakthrough &&
-        firstFall &&
-        breakthrough.enemy === firstFall.enemy &&
-        beats[0].day === beats[1].day
-    ) {
-        return [beats[1]];
-    }
-    return beats;
-}
-
-/**
  * One "war by the numbers" beat from the season telemetry totals, anchored at
- * `lastTime` (the last event) so the orchestrator can order it just before the
+ * `lastTime` (the end of the war) so the orchestrator can order it just before the
  * closing outcome beat. Returns `null` for telemetry-less seasons.
  *
  * @param {{ kills:number, missions:number, accidentals:number } | null} telemetry season telemetry totals
- * @param {number} lastTime last event timestamp for anchoring
+ * @param {number} lastTime end of the war, for anchoring
  * @param {number} day season day number
  * @param {number} season season number for phrase variant selection
  * @returns {{ time:number, day:number, kind:'numbers', text:string } | null} beat object or null if no telemetry
@@ -203,6 +120,45 @@ function describeEvent(e, season) {
     return '';
 }
 
+/** One Ministry-voice line for a war moment; '' = not told. */
+function describeMoment(m, record, season) {
+    const enemy = factionName(m.enemy);
+    if (m.kind === 'arrival') {
+        // The opening beat covers the faction that started the war.
+        if (m.isWarStart) return '';
+        return pickVariant(PHRASES.arrival, season, m.enemy + 1)(enemy);
+    }
+    if (m.kind === 'assault')
+        return pickVariant(PHRASES.breakthrough, season, m.enemy)(enemy);
+    if (m.kind === 'cascade') {
+        const { regions, durationSec, length, startTime } = m.cascade;
+        const span = Math.max(1, Math.round(durationSec / SECONDS_PER_DAY));
+        const home =
+            regions[regions.length - 1] <= 0 ?
+                ' The breach reached the inner regions; the Ministry calls this a controlled withdrawal.'
+            :   '';
+        return pickVariant(PHRASES.cascade, season, startTime | 0)(
+            enemy,
+            length,
+            span === 1 ? 'in a single day' : `over ${span} days`,
+            home,
+        );
+    }
+    if (m.isFirstCapture)
+        return pickVariant(PHRASES.homeworldFalls, season, m.enemy + 10)(enemy);
+    // The closing beat tells the fall of Super Earth.
+    const { type, region, status } = m.event;
+    if (
+        type === EVENT_TYPE.DEFEND &&
+        region === 0 &&
+        status === EVENT_STATUS.FAIL &&
+        record.outcome === 'defeat' &&
+        record.faction === m.enemy
+    )
+        return '';
+    return describeEvent(m.event, season);
+}
+
 /** The closing victory/defeat beat, via seeded phrasing. */
 function describeOutcome(outcome, season) {
     if (outcome.outcome === 'victory') {
@@ -221,7 +177,7 @@ function describeOutcome(outcome, season) {
  * max/min of one series so same-day adjacency is near-impossible; this is a
  * cheap safety net. Per-event/opening/outcome beats (no `kind`) are never dropped.
  */
-// Only surge↔collapse are opposites; conquest/numbers beats are intentionally never suppressed.
+// Only surge↔collapse are opposites; numbers beats are intentionally never suppressed.
 const OPPOSITE = { surge: 'collapse', collapse: 'surge' };
 function coherenceGuard(beats) {
     const out = [];
@@ -274,99 +230,22 @@ export function buildWarNarrative(data, telemetry = null, record = seasonRecord(
         text: pickVariant(PHRASES.opening, season, PHRASE_KEY.opening)(),
     });
 
-    // lastTime caps the chronicle. Computed up front so every non-outcome beat can be
-    // clamped to it: arrivals and telemetry/snapshot buckets can both fall after the
-    // final event, and an unclamped beat sorts *after* the closing outcome beat.
-    // Hoisting only the computation — no beats.push moves, so every `order` value and
-    // therefore every tie-break is unchanged.
-    const sorted = [...events].sort((a, b) => (a.start_time ?? 0) - (b.start_time ?? 0));
+    // Nothing is told after the end of the war: the closing beat has the last word.
     const lastTime = Math.max(record.end ?? warStart, warStart);
     const lastDay = dayOf(lastTime, warStart);
 
-    // Faction arrivals. `introduction_order` is HD1's 0-based reveal slot: `0` is the
-    // faction the war started against (the opening beat covers it), `255` means never
-    // introduced. Mirrors buildIntroMarkers, fixed in 31ac255 — this reader was written
-    // under a 1-based assumption, so its two guards compounded and dropped the slot-1
-    // faction's arrival from every season's narrative.
-    const introOrder = data?.introduction_order?.order ?? [];
-    const firstSeenByEnemy = new Map(
-        (data?.status ?? [])
-            .filter((s) => s?.first_seen != null)
-            .map((s) => [s.enemy, s.first_seen]),
-    );
-    for (let enemy = 0; enemy < introOrder.length; enemy++) {
-        const slot = introOrder[enemy];
-        if (slot == null || slot === 0 || slot >= 255) continue;
-        const seen = firstSeenByEnemy.get(enemy);
-        if (seen == null) continue;
-        beats.push({
-            time: Math.min(seen, lastTime),
-            day: Math.min(dayOf(seen, warStart), lastDay),
-            order: seq++,
-            text: pickVariant(PHRASES.arrival, season, enemy + 1)(factionName(enemy)),
-        });
-    }
-
-    // Cascades (collapse a failed-defend run into one beat; suppress its events).
-    const cascades = findAllCascades(events);
-    /** @type {Set<object>} */
-    const cascadeEvents = new Set();
-    for (const cascade of cascades) {
-        for (const e of cascade.events) cascadeEvents.add(e);
-        const reachedHome = cascade.regions[cascade.regions.length - 1] <= 0;
-        const span = Math.max(1, Math.round(cascade.durationSec / SECONDS_PER_DAY));
-        const dayPhrase = span === 1 ? 'in a single day' : `over ${span} days`;
-        const home =
-            reachedHome ?
-                ' The breach reached the inner regions; the Ministry calls this a controlled withdrawal.'
-            :   '';
-        beats.push({
-            time: cascade.startTime,
-            day: dayOf(cascade.startTime, warStart),
-            order: seq++,
-            text: pickVariant(PHRASES.cascade, season, cascade.startTime | 0)(
-                factionName(cascade.factionIndex),
-                cascade.length,
-                dayPhrase,
-                home,
-            ),
-        });
-    }
-
-    // Per-event field reports (excluding cascade-folded events).
-    for (const e of sorted) {
-        if (cascadeEvents.has(e)) continue;
-        if (e.start_time == null) continue;
-        const text = describeEvent(e, season);
+    for (const m of warMoments(data, lastTime)) {
+        const text = describeMoment(m, record, season);
         if (!text) continue;
-        beats.push({
-            time: e.start_time,
-            day: dayOf(e.start_time, warStart),
-            order: seq++,
-            text,
-        });
+        beats.push({ time: m.time, day: dayOf(m.time, warStart), order: seq++, text });
     }
 
-    // NEW highlight beats (features 2-4) — each carries a `kind`; clamp time to
-    // lastTime so none sorts after the closing outcome beat.
+    // Player beats carry a `kind`; clamp their time so none sorts after the closing beat.
     for (const pb of buildPlayerBeats(data?.playerTimeseries ?? [], season)) {
         beats.push({
             ...pb,
             time: Math.min(pb.time, lastTime),
             day: Math.min(pb.day, lastDay),
-            order: seq++,
-        });
-    }
-    for (const cb of buildConquestBeats(
-        data?.snapshots ?? [],
-        data?.points_max ?? { points: [] },
-        season,
-        warStart,
-    )) {
-        beats.push({
-            ...cb,
-            time: Math.min(cb.time, lastTime),
-            day: Math.min(cb.day, lastDay),
             order: seq++,
         });
     }

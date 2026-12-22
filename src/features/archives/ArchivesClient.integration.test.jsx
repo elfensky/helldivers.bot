@@ -435,6 +435,8 @@ describe('Archive Components Integration Tests', () => {
             const warStart = 1700000000;
             const introData = {
                 ...allSeeds[0].data,
+                // Without the Cyborgs battle of day 1: nobody fights before they arrive.
+                events: allSeeds[0].data.events.filter((e) => e.enemy === 0),
                 war_start: warStart,
                 introduction_order: { order: [0, 1, 255] }, // illuminate not introduced
                 status: [

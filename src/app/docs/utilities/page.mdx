@@ -524,6 +524,26 @@ The one answer to "does this season have player statistics". `null` means that n
 
 **Tests:** `src/shared/utils/game/seasonTelemetry.test.mjs`
 
+### `warMoments`
+
+`src/shared/utils/game/warMoments.mjs`
+
+```ts
+warMoments(data, end: number): Array<{ kind: 'arrival' | 'assault' | 'cascade' | 'result', time, enemy, ... }>
+arrivals(data): Array<{ kind: 'arrival', time, enemy, isWarStart }>
+```
+
+Every moment of a war once, oldest first, at the time it became true. The War Narrative on `/archives` writes one line for each moment.
+
+- A battle has its result at `end_time`, the time it was decided. A battle that still runs has no result.
+- A cascade has the time its last region fell. Its battles are not listed again.
+- The first homeworld assault has the time it began.
+- A faction arrives at its first visible snapshot, or at its first battle when that came sooner. `buildIntroMarkers` uses `arrivals` for the rows in the Event Log.
+
+The day groups of the Event Log do not use this list. They stay on the day a battle started, because the map beside the log shows the state at that start.
+
+**Tests:** `src/shared/utils/game/warMoments.test.mjs`
+
 ---
 
 ## 8. Shared Map Data — `mapPaths`

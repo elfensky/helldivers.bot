@@ -97,6 +97,20 @@ test('sorts markers ascending by time even when reveal order differs', () => {
     expect(markers.find((m) => m.enemy === 1).isWarStart).toBe(true);
 });
 
+test('a battle before first_seen moves the marker to the start of that battle', () => {
+    const data = makeData({
+        order: [0, 1, NOT_INTRODUCED],
+        firstSeen: [WAR_START, WAR_START + 4 * DAY, null],
+    });
+    data.events = [
+        { enemy: 1, start_time: WAR_START + 3 * DAY },
+        { enemy: 1, start_time: WAR_START + 6 * DAY },
+    ];
+    const cyborgs = buildIntroMarkers(data).find((m) => m.enemy === 1);
+    expect(cyborgs.time).toBe(WAR_START + 3 * DAY);
+    expect(cyborgs.day).toBe(4);
+});
+
 test('falls back to the earliest first_seen when war_start is absent', () => {
     const data = makeData({
         order: [1, 2, 0],
