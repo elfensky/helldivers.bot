@@ -1,6 +1,7 @@
 'use client';
 import { LiveDataContext } from './LiveDataContext.mjs';
 import { useLiveData } from '@/shared/hooks/useLiveData.mjs';
+import { usePulseSync } from '@/shared/hooks/usePulseSync.mjs';
 import LiveToasts from '@/features/notifications/LiveToasts';
 
 /**
@@ -25,6 +26,7 @@ export default function LiveDataProvider({
         initialMapState,
         initialNow,
     );
+    usePulseSync();
 
     return (
         <LiveDataContext.Provider

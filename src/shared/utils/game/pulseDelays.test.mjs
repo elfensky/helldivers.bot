@@ -1,53 +1,35 @@
+import { readFileSync } from 'node:fs';
 import { describe, test, expect } from 'vitest';
-import { computePulseDelays } from '@/shared/utils/game/pulseDelays.mjs';
+import {
+    eventPulseDelay,
+    PULSE_CYCLE_S,
+    pulseDelay,
+    SUPER_EARTH_SLOT,
+} from '@/shared/utils/game/pulseDelays.mjs';
 
-describe('computePulseDelays', () => {
-    test('returns an empty Map for empty / nullish input', () => {
-        expect(computePulseDelays([]).size).toBe(0);
-        expect(computePulseDelays(undefined).size).toBe(0);
-        expect(computePulseDelays(null).size).toBe(0);
+const slots = [0, 1, 2, SUPER_EARTH_SLOT];
+
+describe('pulseDelay', () => {
+    test('spaces the four slots evenly across the cycle, negative offsets', () => {
+        // Negative: a pulse starts part-way through its cycle, not after a wait.
+        expect(slots.map(pulseDelay)).toEqual([-0, -0.375, -0.75, -1.125]);
     });
 
-    test('only counts ACTIVE events; ignores success/fail', () => {
-        const delays = computePulseDelays([
-            { enemy: 0, region: 1, status: 'active' },
-            { enemy: 1, region: 2, status: 'success' },
-            { enemy: 2, region: 3, status: 'fail' },
-        ]);
-        expect(delays.size).toBe(1);
-        expect(delays.has('0-1')).toBe(true);
+    test('the cycle has the length of the CSS animation', () => {
+        const css = readFileSync('src/app/layout.css', 'utf8');
+        const durations = [...css.matchAll(/--duration-pulse-fast:\s*([\d.]+)s;/g)];
+        expect(durations.length).toBeGreaterThan(0);
+        for (const [, seconds] of durations) expect(Number(seconds)).toBe(PULSE_CYCLE_S);
+    });
+});
+
+describe('eventPulseDelay', () => {
+    test.each([0, 1, 2])('enemy %i: its own slot, on the front and at home', (enemy) => {
+        expect(eventPulseDelay({ enemy, region: 1 })).toBe(pulseDelay(enemy));
+        expect(eventPulseDelay({ enemy, region: 11 })).toBe(pulseDelay(enemy));
     });
 
-    test('keys are "enemy-region" and the first active event has zero offset', () => {
-        const delays = computePulseDelays([{ enemy: 4, region: 7, status: 'active' }]);
-        expect([...delays.keys()]).toEqual(['4-7']);
-        expect(delays.get('4-7')).toBeCloseTo(0);
-    });
-
-    test('spaces simultaneous events evenly across the cycle, negative offsets', () => {
-        const delays = computePulseDelays(
-            [
-                { enemy: 0, region: 1, status: 'active' },
-                { enemy: 1, region: 1, status: 'active' },
-                { enemy: 2, region: 1, status: 'active' },
-            ],
-            1.5,
-        );
-        // i * cycleDuration / count → 0, -0.5, -1.0
-        expect(delays.get('0-1')).toBeCloseTo(0);
-        expect(delays.get('1-1')).toBeCloseTo(-0.5);
-        expect(delays.get('2-1')).toBeCloseTo(-1.0);
-    });
-
-    test('cycleDuration scales the offsets', () => {
-        const delays = computePulseDelays(
-            [
-                { enemy: 0, region: 1, status: 'active' },
-                { enemy: 1, region: 1, status: 'active' },
-            ],
-            4,
-        );
-        // second of two → -(1 * 4 / 2) = -2
-        expect(delays.get('1-1')).toBeCloseTo(-2);
+    test.each([0, 1, 2])('enemy %i at Super Earth: the Super Earth slot', (enemy) => {
+        expect(eventPulseDelay({ enemy, region: 0 })).toBe(pulseDelay(SUPER_EARTH_SLOT));
     });
 });

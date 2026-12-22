@@ -13,7 +13,6 @@ import LiveDataProvider from '@/shared/providers/LiveDataProvider';
 import { computeLiveMapState } from '@/shared/utils/game/computeMapState.mjs';
 
 vi.unmock('@/shared/providers/LiveDataContext.mjs');
-vi.mock('@/features/galaxy/Map', () => ({ default: () => null }));
 vi.mock('@/features/notifications/NotificationToggle', () => ({ default: () => null }));
 vi.mock('@/features/notifications/LiveToasts', () => ({ default: () => null }));
 
@@ -106,6 +105,7 @@ beforeEach(() => {
 afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
+    delete document.getAnimations;
 });
 
 test.each([
@@ -122,4 +122,11 @@ test('day labels: hydrates after midnight a page rendered before it', async () =
     const { html, errors } = await hydrateLater(data, BEFORE_MIDNIGHT, 20);
     expect(html).toContain('TODAY');
     expect(errors).toEqual([]);
+});
+
+test('pulses of the server HTML join one cycle after hydration', async () => {
+    const pulse = { animationName: 'map-pulse-red', startTime: 840 };
+    document.getAnimations = () => [pulse]; // jsdom has none
+    await hydrateLater(campaign(NOON, DEFENSE), NOON, 20);
+    expect(pulse.startTime).toBe(0);
 });

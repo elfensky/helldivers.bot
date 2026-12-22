@@ -17,7 +17,7 @@ import { evaluateProgress } from '@/features/stats/evaluateProgress.mjs';
 import { sortEventsByRecent } from '@/shared/utils/game/eventFilters.mjs';
 import { HOMEWORLD_REGION } from '@/shared/enums/worlds.mjs';
 import { CAMPAIGN_STATUS, EVENT_TYPE, EVENT_STATUS } from '@/shared/enums/events.mjs';
-import { computePulseDelays } from '@/shared/utils/game/pulseDelays.mjs';
+import { eventPulseDelay } from '@/shared/utils/game/pulseDelays.mjs';
 import ComponentErrorBoundary from '@/shared/components/ComponentErrorBoundary';
 import { usePersistedState } from '@/shared/hooks/usePersistedState.mjs';
 import { FACTION_KEY } from '@/shared/preferences/faction.mjs';
@@ -94,7 +94,6 @@ export default function DashboardClient({
     }
 
     const events = /** @type {LiveEvent[]} */ (sortEventsByRecent(data?.events));
-    const pulseDelays = computePulseDelays(data?.events);
     const isCampaignView = regionsView === 'campaign';
 
     const superEarthDefendEvent = events?.find(
@@ -137,7 +136,7 @@ export default function DashboardClient({
                         endTime={superEarthDefendEvent.end_time}
                         now={now}
                         eventEta={eventForecast(superEarthDefendEvent, now)}
-                        pulseDelay={pulseDelays.get(`${index}-0`)}
+                        pulseDelay={eventPulseDelay(superEarthDefendEvent)}
                         // Sector-view (default) card — factionMap is only read
                         // in campaign view, so undefined is intentional here.
                         factionMap={undefined}
@@ -228,11 +227,7 @@ export default function DashboardClient({
                         :   sectorForecast(data, index, now)
                     }
                     eventEta={showEvent ? eventForecast(activeEvent, now) : null}
-                    pulseDelay={
-                        activeEvent ?
-                            pulseDelays.get(`${activeEvent.enemy}-${activeEvent.region}`)
-                        :   undefined
-                    }
+                    pulseDelay={activeEvent ? eventPulseDelay(activeEvent) : undefined}
                     view={regionsView}
                     factionMap={mapState[index]}
                 />
@@ -279,11 +274,7 @@ export default function DashboardClient({
                     endTime={attackEvent?.end_time}
                     now={now}
                     eventEta={attackEvent ? eventForecast(attackEvent, now) : null}
-                    pulseDelay={
-                        attackEvent ?
-                            pulseDelays.get(`${attackEvent.enemy}-${attackEvent.region}`)
-                        :   undefined
-                    }
+                    pulseDelay={attackEvent ? eventPulseDelay(attackEvent) : undefined}
                     view={attackEvent ? 'sector' : regionsView}
                     factionMap={
                         !attackEvent && isCampaignView ? mapState[index] : undefined

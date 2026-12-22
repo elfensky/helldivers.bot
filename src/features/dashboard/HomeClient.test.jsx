@@ -13,7 +13,6 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 
 const mocks = vi.hoisted(() => ({
     computeMapStateAtEventMock: vi.fn(() => ({ fromCompute: true })),
-    computePulseDelaysMock: vi.fn(() => new Map([['0-1', 0.5]])),
     useScrollEventMock: vi.fn(() => ({
         selectedEvent: null,
         railRef: { current: null },
@@ -54,20 +53,13 @@ vi.mock('@/features/timeline/EventLog', () => ({
     ),
 }));
 vi.mock('@/features/galaxy/Map', () => ({
-    default: ({ map: mapState, pulseDelays }) => (
-        <div
-            data-testid="galaxy-stub"
-            data-map-state={JSON.stringify(mapState)}
-            data-has-pulse-delays={pulseDelays ? 'true' : 'false'}
-        />
+    default: ({ map: mapState }) => (
+        <div data-testid="galaxy-stub" data-map-state={JSON.stringify(mapState)} />
     ),
 }));
 
 vi.mock('@/shared/utils/game/computeMapStateAtEvent.mjs', () => ({
     computeMapStateAtEvent: mocks.computeMapStateAtEventMock,
-}));
-vi.mock('@/shared/utils/game/pulseDelays.mjs', () => ({
-    computePulseDelays: mocks.computePulseDelaysMock,
 }));
 vi.mock('@/shared/hooks/useScrollEvent.mjs', () => ({
     useScrollEvent: mocks.useScrollEventMock,
@@ -79,12 +71,8 @@ vi.mock('@/shared/utils/game/eventKey.mjs', () => ({
     eventKey: (e) => `evt-${e.event_id}`,
 }));
 
-const {
-    computeMapStateAtEventMock,
-    computePulseDelaysMock,
-    useScrollEventMock,
-    useHeaderGlassFilterMock,
-} = mocks;
+const { computeMapStateAtEventMock, useScrollEventMock, useHeaderGlassFilterMock } =
+    mocks;
 
 // useLiveDataContext is mocked globally in vitest.setup.mjs; override
 // per-test to drive the data + mapState the orchestrator sees.
@@ -105,7 +93,6 @@ beforeEach(() => {
         isLeader: false,
     });
     computeMapStateAtEventMock.mockClear().mockReturnValue({ fromCompute: true });
-    computePulseDelaysMock.mockClear().mockReturnValue(new Map([['0-1', 0.5]]));
     useScrollEventMock
         .mockClear()
         .mockReturnValue({ selectedEvent: null, railRef: { current: null } });
@@ -206,13 +193,6 @@ describe('HomeClient — mapState source selection', () => {
 
         render(<HomeClient />);
         expect(screen.queryByTestId('galaxy-stub')).not.toBeInTheDocument();
-    });
-
-    test('pulseDelays from computePulseDelays(events) is passed to Galaxy', () => {
-        render(<HomeClient />);
-        expect(computePulseDelaysMock).toHaveBeenCalledWith(defaultEvents);
-        const galaxy = screen.getByTestId('galaxy-stub');
-        expect(galaxy.getAttribute('data-has-pulse-delays')).toBe('true');
     });
 });
 
