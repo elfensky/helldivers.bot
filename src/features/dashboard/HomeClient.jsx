@@ -15,7 +15,6 @@ import { useLiveDataContext } from '@/shared/providers/LiveDataContext.mjs';
 import { useScrollEvent } from '@/shared/hooks/useScrollEvent.mjs';
 import { eventKey } from '@/shared/utils/game/eventKey.mjs';
 import { computeMapStateAtEvent } from '@/shared/utils/game/computeMapStateAtEvent.mjs';
-import { computePulseDelays } from '@/shared/utils/game/pulseDelays.mjs';
 import { useHeaderGlassFilter } from '@/shared/hooks/useHeaderGlassFilter.mjs';
 
 /**
@@ -109,7 +108,6 @@ export default function HomeClient({
 }) {
     const { data, mapState: liveMapState, now } = useLiveDataContext();
     const events = data?.events ?? [];
-    const pulseDelays = computePulseDelays(events);
     const { selectedEvent, railRef } = useScrollEvent(events);
     // Two STANDALONE forecasts, recomputed every poll-driven render, each
     // owning its regime (see NextWaveCard): the free-wave band while the
@@ -194,7 +192,7 @@ export default function HomeClient({
                 }}
             >
                 <ComponentErrorBoundary name="Galaxy Map">
-                    {mapState && <GalaxyMap map={mapState} pulseDelays={pulseDelays} />}
+                    {mapState && <GalaxyMap map={mapState} />}
                 </ComponentErrorBoundary>
             </div>
 

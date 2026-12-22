@@ -10,6 +10,7 @@ import {
     superEarthCircle,
     viewBox,
 } from '@/features/galaxy/mapPaths.mjs';
+import { pulseDelay, SUPER_EARTH_SLOT } from '@/shared/utils/game/pulseDelays.mjs';
 
 vi.mock('@/features/galaxy/Map.css', () => ({}));
 
@@ -151,50 +152,40 @@ describe('Map — sector className wiring (state → CSS)', () => {
     });
 });
 
-describe('Map — pulseDelays wiring', () => {
-    test('applies --pulse-delay CSS var on paths whose key has a delay', () => {
-        // Key format: `${factionIndex}-${sector}`.
-        const pulseDelays = new Map([
-            ['0-1', 0.5],
-            ['1-3', 2.25],
-        ]);
-        const { container } = render(
-            <GalaxyMap map={buildMapState()} pulseDelays={pulseDelays} />,
+describe('Map — pulse offsets', () => {
+    const offsetOf = (container, id) =>
+        container.querySelector(`g#${id}`).style.getPropertyValue('--pulse-delay');
+
+    test('each territory has the offset of its own slot, Super Earth included', () => {
+        const { container } = render(<GalaxyMap map={buildMapState()} />);
+        expect(offsetOf(container, 'bugs')).toBe(`${pulseDelay(0)}s`);
+        expect(offsetOf(container, 'cyborgs')).toBe(`${pulseDelay(1)}s`);
+        expect(offsetOf(container, 'illuminate')).toBe(`${pulseDelay(2)}s`);
+        expect(offsetOf(container, 'superearth')).toBe(
+            `${pulseDelay(SUPER_EARTH_SLOT)}s`,
         );
-
-        const bug1 = container.querySelector('path[id="0-1"]');
-        expect(bug1.style.getPropertyValue('--pulse-delay')).toBe('0.5s');
-
-        const cyborg3 = container.querySelector('path[id="1-3"]');
-        expect(cyborg3.style.getPropertyValue('--pulse-delay')).toBe('2.25s');
     });
 
-    test('no --pulse-delay applied when pulseDelays is undefined', () => {
+    test('no sector overrides the offset of its territory', () => {
         const { container } = render(<GalaxyMap map={buildMapState()} />);
-        const allPaths = container.querySelectorAll('path');
-        for (const p of allPaths) {
-            expect(p.style.getPropertyValue('--pulse-delay')).toBe('');
+        const sectors = container.querySelectorAll('.sector');
+        expect(sectors).toHaveLength(34);
+        for (const sector of sectors) {
+            expect(sector.style.getPropertyValue('--pulse-delay')).toBe('');
         }
     });
 
-    test('no --pulse-delay applied to paths whose key is not in the delays map', () => {
-        const pulseDelays = new Map([['0-1', 1.0]]);
-        const { container } = render(
-            <GalaxyMap map={buildMapState()} pulseDelays={pulseDelays} />,
-        );
-        // Pick a different path that isn't in the delays.
-        const bug2 = container.querySelector('path[id="0-2"]');
-        expect(bug2.style.getPropertyValue('--pulse-delay')).toBe('');
-    });
-
-    test('Super Earth circle picks up pulseDelays from key "3-0"', () => {
-        const pulseDelays = new Map([['3-0', 1.5]]);
-        const { container } = render(
-            <GalaxyMap map={buildMapState()} pulseDelays={pulseDelays} />,
-        );
-        const circle = container.querySelector(
-            `circle#${CSS.escape(superEarthCircle.id)}`,
-        );
-        expect(circle.style.getPropertyValue('--pulse-delay')).toBe('1.5s');
+    test('an event changes no offset', () => {
+        const ids = ['bugs', 'cyborgs', 'illuminate', 'superearth'];
+        const read = (overrides) => {
+            const { container, unmount } = render(
+                <GalaxyMap map={buildMapState(overrides)} />,
+            );
+            const offsets = ids.map((id) => offsetOf(container, id));
+            unmount();
+            return offsets;
+        };
+        const active = { status: 'captured', event: 'active' };
+        expect(read({ '1:3': active, '3:0': active })).toEqual(read());
     });
 });

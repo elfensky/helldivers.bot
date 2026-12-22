@@ -10,7 +10,7 @@ import { render, act } from '@testing-library/react';
 //      side effect for the leader tab.
 //
 // Mocks: sonner Toaster + the helper modules (showEventToast, detectChanges,
-// dismissedEvents, computePulseDelays). Tests inspect what was called and with
+// dismissedEvents). Tests inspect what was called and with
 // which payloads — no need to render real Sonner.
 
 // vi.mock is hoisted; we need vi.hoisted() to share mock fns between the
@@ -20,7 +20,6 @@ const mocks = vi.hoisted(() => ({
     showEventToastMock: vi.fn(),
     toastLabelMock: vi.fn((kind) => ({ title: `Title-${kind}`, subtitle: '' })),
     detectChangesMock: vi.fn(() => []),
-    computePulseDelaysMock: vi.fn(() => new Map()),
     getDismissedEventsMock: vi.fn(() => ({})),
     addDismissedEventMock: vi.fn(),
 }));
@@ -44,9 +43,6 @@ vi.mock('@/features/notifications/EventToast', () => ({
 vi.mock('@/shared/utils/game/detectChanges.mjs', () => ({
     detectChanges: mocks.detectChangesMock,
 }));
-vi.mock('@/shared/utils/game/pulseDelays.mjs', () => ({
-    computePulseDelays: mocks.computePulseDelaysMock,
-}));
 vi.mock('@/features/notifications/dismissedEvents.mjs', () => ({
     getDismissedEvents: mocks.getDismissedEventsMock,
     addDismissedEvent: mocks.addDismissedEventMock,
@@ -57,7 +53,6 @@ const {
     showEventToastMock,
     toastLabelMock,
     detectChangesMock,
-    computePulseDelaysMock,
     getDismissedEventsMock,
     addDismissedEventMock,
 } = mocks;
@@ -71,6 +66,7 @@ vi.mock('@/shared/enums/factions.mjs', () => ({
 }));
 
 import LiveToasts from '@/features/notifications/LiveToasts';
+import { pulseDelay, SUPER_EARTH_SLOT } from '@/shared/utils/game/pulseDelays.mjs';
 
 const activeEvent = (id, overrides = {}) => ({
     event_id: id,
@@ -86,7 +82,6 @@ beforeEach(() => {
     toasterMock.mockClear();
     showEventToastMock.mockClear();
     detectChangesMock.mockClear().mockReturnValue([]);
-    computePulseDelaysMock.mockClear().mockReturnValue(new Map());
     getDismissedEventsMock.mockClear().mockReturnValue({});
     addDismissedEventMock.mockClear();
     toastLabelMock.mockClear();
@@ -325,6 +320,43 @@ describe('LiveToasts — transition toasts (detectChanges)', () => {
         const [, kind, opts] = showEventToastMock.mock.calls.at(-1);
         expect(kind).toBe('event_lost');
         expect(opts.alertColor).toBe('var(--color-danger)');
+    });
+});
+
+describe('LiveToasts — pulse offset', () => {
+    const AT_SUPER_EARTH = { enemy: 1, region: 0 };
+    const offsets = () => showEventToastMock.mock.calls.map(([, , o]) => o.pulseDelay);
+
+    test('catch-up toasts pulse with their area on the map', async () => {
+        getDismissedEventsMock.mockReturnValue({ 3: { status: 'active', ts: 0 } });
+        const events = [
+            activeEvent(1, { enemy: 2 }),
+            activeEvent(2, AT_SUPER_EARTH),
+            activeEvent(3, { enemy: 1, status: 'success' }),
+        ];
+        render(<LiveToasts data={{ events }} prevData={null} isLeader={false} />);
+        await act(async () => await flush());
+
+        expect(offsets()).toEqual([2, SUPER_EARTH_SLOT, 1].map(pulseDelay));
+    });
+
+    test('a transition toast keeps the offset when its event ends', async () => {
+        const { rerender } = render(
+            <LiveToasts data={{ events: [] }} prevData={null} isLeader={false} />,
+        );
+        await act(async () => await flush());
+
+        const lost = activeEvent(1, { ...AT_SUPER_EARTH, status: 'fail' });
+        detectChangesMock.mockReturnValue([{ event: lost, kind: 'event_lost' }]);
+        rerender(
+            <LiveToasts
+                data={{ events: [lost] }}
+                prevData={{ events: [] }}
+                isLeader={false}
+            />,
+        );
+
+        expect(offsets()).toEqual([pulseDelay(SUPER_EARTH_SLOT)]);
     });
 });
 

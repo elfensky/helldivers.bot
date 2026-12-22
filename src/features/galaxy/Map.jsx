@@ -9,6 +9,7 @@ import {
 } from '@/features/galaxy/mapPaths.mjs';
 import { sectorLook } from '@/features/galaxy/sectorLook.mjs';
 import { highlightCard, clearCardHighlight } from '@/features/galaxy/sectorLink.mjs';
+import { pulseDelay, SUPER_EARTH_SLOT } from '@/shared/utils/game/pulseDelays.mjs';
 
 /**
  * Renders the galaxy map SVG. The root `<svg>` uses
@@ -44,15 +45,15 @@ const factions = [
 ];
 
 /**
- * @param {Map<string, number> | undefined} delays - Per-key pulse delays in seconds, keyed by region.
- * @param {string} key - The region key to look up a pulse delay for.
- * @returns {React.CSSProperties | undefined}
+ * Set on the group: the animated sector inherits it.
+ *
+ * @param {number} slot - Faction index, or `SUPER_EARTH_SLOT`.
+ * @returns {React.CSSProperties}
  */
-function pulseStyle(delays, key) {
-    const delay = delays?.get(key);
-    return delay != null ?
-            /** @type {React.CSSProperties} */ ({ '--pulse-delay': `${delay}s` })
-        :   undefined;
+function pulseStyle(slot) {
+    return /** @type {React.CSSProperties} */ ({
+        '--pulse-delay': `${pulseDelay(slot)}s`,
+    });
 }
 
 /**
@@ -68,7 +69,7 @@ function lookProps(map, faction, sector) {
     };
 }
 
-export default function Map({ map, pulseDelays }) {
+export default function Map({ map }) {
     const superearth = 3;
 
     return (
@@ -107,6 +108,7 @@ export default function Map({ map, pulseDelays }) {
                     <g
                         key={id}
                         id={id}
+                        style={pulseStyle(index)}
                         onMouseEnter={() => highlightCard(index)}
                         onMouseLeave={clearCardHighlight}
                     >
@@ -117,7 +119,6 @@ export default function Map({ map, pulseDelays }) {
                                 data-name={String(path.sector)}
                                 data-faction={id}
                                 {...lookProps(map, index, path.sector)}
-                                style={pulseStyle(pulseDelays, `${index}-${path.sector}`)}
                                 d={path.d}
                             />
                         ))}
@@ -133,6 +134,7 @@ export default function Map({ map, pulseDelays }) {
                 ))}
                 <g
                     id="superearth"
+                    style={pulseStyle(SUPER_EARTH_SLOT)}
                     onMouseEnter={() => highlightCard(superearth)}
                     onMouseLeave={clearCardHighlight}
                 >
@@ -140,7 +142,6 @@ export default function Map({ map, pulseDelays }) {
                         id={superEarthCircle.id}
                         data-name="0"
                         {...lookProps(map, superearth, 0)}
-                        style={pulseStyle(pulseDelays, `${superearth}-0`)}
                         cx={superEarthCircle.cx}
                         cy={superEarthCircle.cy}
                         r={superEarthCircle.r}

@@ -8,6 +8,5 @@ export default function ArchiveMap({ data, selectedEvent }) {
         [selectedEvent, data],
     );
 
-    // Archives have no live pulse animation, so no per-sector delays.
-    return <GalaxyMap map={mapState} pulseDelays={undefined} />;
+    return <GalaxyMap map={mapState} />;
 }
