@@ -10,8 +10,8 @@ import { getWarOutcome } from '@/shared/utils/game/getWarOutcome.mjs';
  *
  * - `perSeason` — one row per season in `h1_season` (sorted ascending) with
  *   event-derived aggregates (counts, win counts, average event duration),
- *   the season duration from `h1_season`, a derived war outcome
- *   (victory/defeat/unknown) plus attribution faction, and per-season
+ *   the measured war length, a derived war outcome
+ *   (victory/defeat/running/unknown) plus attribution faction, and per-season
  *   telemetry sums (latest-bucket-per-enemy summed). Telemetry fields are
  *   zero for seasons that predate `h1_statistic` collection — callers should
  *   treat them as future-proof, not as meaningful zero values.
@@ -36,7 +36,7 @@ export const getCrossSeasonStats = cache(async function getCrossSeasonStats() {
           count(*) FILTER (WHERE type = 'defend')::int                       AS defends,
           count(*) FILTER (WHERE type = 'defend' AND status = 'success')::int AS defend_wins,
           count(*) FILTER (WHERE type = 'attack')::int                       AS attacks,
-          count(*) FILTER (WHERE type = 'attack' AND status = 'success')::int AS attack_wins,
+          count(*) FILTER (WHERE type = 'attack' AND status = 'success' AND points >= points_max)::int AS attack_wins,
           avg(end_time - start_time) FILTER (WHERE end_time > start_time)::float
                                                                             AS avg_event_duration
         FROM h1_event
@@ -50,7 +50,7 @@ export const getCrossSeasonStats = cache(async function getCrossSeasonStats() {
           count(*) FILTER (WHERE type = 'defend')::int                       AS defends,
           count(*) FILTER (WHERE type = 'defend' AND status = 'success')::int AS defend_wins,
           count(*) FILTER (WHERE type = 'attack')::int                       AS attacks,
-          count(*) FILTER (WHERE type = 'attack' AND status = 'success')::int AS attack_wins
+          count(*) FILTER (WHERE type = 'attack' AND status = 'success' AND points >= points_max)::int AS attack_wins
         FROM h1_event
         GROUP BY enemy
         ORDER BY enemy ASC
@@ -96,6 +96,8 @@ export const getCrossSeasonStats = cache(async function getCrossSeasonStats() {
             status: true,
             region: true,
             enemy: true,
+            points: true,
+            points_max: true,
             end_time: true,
             start_time: true,
         },
@@ -116,6 +118,18 @@ export const getCrossSeasonStats = cache(async function getCrossSeasonStats() {
         WHERE defeated_count = 3
         GROUP BY season
     `;
+
+    // 6. War length: h1_season has no duration for wars before the bot polled (S1-S156).
+    //    A new war starts the moment the old one ends, so first to last snapshot is the war.
+    const spans = await db.$queryRaw`
+        SELECT season, (max(time) - min(time))::int AS seconds
+        FROM h1_status
+        GROUP BY season
+        ORDER BY season ASC
+    `;
+    const spanBySeason = new Map(spans.map((r) => [r.season, r.seconds]));
+    // Only the newest season with data can still run.
+    const currentSeason = spans[spans.length - 1]?.season;
 
     // ── Group inputs by season for the per-season build. ────────────────
     const eventAggBySeason = new Map(eventAggs.map((r) => [r.season, r]));
@@ -151,15 +165,18 @@ export const getCrossSeasonStats = cache(async function getCrossSeasonStats() {
         const agg = eventAggBySeason.get(season);
         const tele = telemetryBySeason.get(season);
 
-        const outcomeResult = getWarOutcome({
-            status: statesBySeason.get(season) ?? [],
-            events: eventsBySeason.get(season) ?? [],
-            snapshots: allDefeatedSet.has(season) ? ALL_DEFEATED_SNAPSHOT : [],
-        });
+        const outcomeResult = getWarOutcome(
+            {
+                status: statesBySeason.get(season) ?? [],
+                events: eventsBySeason.get(season) ?? [],
+                snapshots: allDefeatedSet.has(season) ? ALL_DEFEATED_SNAPSHOT : [],
+            },
+            { isCurrent: season === currentSeason },
+        );
 
         return {
             season,
-            season_duration: Number(season_duration) || 0,
+            season_duration: spanBySeason.get(season) ?? (Number(season_duration) || 0),
             events: agg?.events ?? 0,
             defends: agg?.defends ?? 0,
             defend_wins: agg?.defend_wins ?? 0,

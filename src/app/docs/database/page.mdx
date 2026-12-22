@@ -275,7 +275,7 @@ The root anchor for all game data. `h1_status`, `h1_statistic` and `h1_event` po
 | `season`             | `Int`       | `INTEGER`       | `@unique` — the game season number. Used as the FK target by `h1_status`, `h1_statistic` and `h1_event`.                                                                                                |
 | `introduction_order` | `Int[]`     | `INTEGER[]`     | `@default([])` — faction reveal order, indexed by faction (enemy 0, 1, 2). The **value** is a 0-based rank: `0` = the faction the war started against, `1`/`2` = mid-war arrivals, `255` = never introduced. |
 | `points_max`         | `Int[]`     | `INTEGER[]`     | `@default([])` — maximum liberation points per faction. Indexed by faction (enemy 0, 1, 2).                                                                                   |
-| `season_duration`    | `Int`       | `INTEGER`       | `@default(0)` — total duration of the season in seconds.                                                                                                                      |
+| `season_duration`    | `Int`       | `INTEGER`       | `@default(0)` — total duration of the season in seconds. 0 for wars that ended before the bot polled: `/archives` and `/stats` measure the length from `h1_status` instead.                                                                                                                      |
 
 **Indexes:**
 

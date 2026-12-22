@@ -235,6 +235,7 @@ function telemetryCard(redacted, label, cardProps) {
  * @param {KillsTrend | null} [props.killsTrend] - 24h/48h kill baselines, or null.
  * @param {number} [props.seasonDuration] - Total war duration in seconds.
  * @param {number | null} [props.warStart] - Unix-seconds war start, or null.
+ * @param {{[key: string]: number} | null} [props.peakPlayers] - Archive only: most players online at once.
  * @param {boolean} [props.archived] - Whether this is an archived (historic) season.
  */
 export default function StatGrid({
@@ -245,6 +246,7 @@ export default function StatGrid({
     killsTrend = null,
     seasonDuration = 0,
     warStart = null,
+    peakPlayers = null,
     archived = false,
 }) {
     if (!live?.length) return null;
@@ -287,8 +289,8 @@ export default function StatGrid({
         const redacted = archived && totals.allMissions <= 0;
         return (
             <div className="stat-grid">
-                {telemetryCard(redacted, 'HELLDIVERS_ONLINE', {
-                    value: <AnimatedStat value={totals.players} />,
+                {telemetryCard(redacted, archived ? 'PEAK_ONLINE' : 'HELLDIVERS_ONLINE', {
+                    value: <AnimatedStat value={peakPlayers?.global ?? totals.players} />,
                     subtitle: onlineSubtitle,
                 })}
                 {telemetryCard(redacted, 'ENEMIES_KILLED', {
@@ -332,8 +334,8 @@ export default function StatGrid({
 
     return (
         <div className="stat-grid">
-            {telemetryCard(redacted, 'HELLDIVERS_ONLINE', {
-                value: <AnimatedStat value={stats.players} />,
+            {telemetryCard(redacted, archived ? 'PEAK_ONLINE' : 'HELLDIVERS_ONLINE', {
+                value: <AnimatedStat value={peakPlayers?.[faction] ?? stats.players} />,
                 subtitle: onlineSubtitle,
             })}
             {telemetryCard(redacted, 'ENEMIES_KILLED', {

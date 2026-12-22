@@ -1,4 +1,27 @@
-import { sortEventsByRecent, countOutcomes } from '@/shared/utils/game/eventFilters.mjs';
+import {
+    countOutcomes,
+    isCapture,
+    sortEventsByRecent,
+} from '@/shared/utils/game/eventFilters.mjs';
+
+describe('isCapture', () => {
+    const won = { type: 'attack', status: 'success', points: 100, points_max: 100 };
+
+    test('is true for a won attack with a full bar, or without bar values', () => {
+        expect(isCapture(won)).toBe(true);
+        expect(isCapture({ type: 'attack', status: 'success' })).toBe(true);
+    });
+
+    test('is false for an attack that HD1 closed as success before its bar was full', () => {
+        // Season 159, the attack that ran when Super Earth fell.
+        expect(isCapture({ ...won, points: 3949, points_max: 34691 })).toBe(false);
+    });
+
+    test('is false for a lost attack and for a defend', () => {
+        expect(isCapture({ ...won, status: 'fail' })).toBe(false);
+        expect(isCapture({ ...won, type: 'defend' })).toBe(false);
+    });
+});
 
 describe('sortEventsByRecent', () => {
     test('sorts by start_time descending', () => {

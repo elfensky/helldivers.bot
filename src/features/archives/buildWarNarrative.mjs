@@ -1,7 +1,7 @@
 import { EVENT_TYPE, EVENT_STATUS } from '@/shared/enums/events.mjs';
 import factions from '@/shared/enums/factions.mjs';
 import { findAllCascades } from '@/shared/utils/game/seasonAnalytics.mjs';
-import { getWarOutcome } from '@/shared/utils/game/getWarOutcome.mjs';
+import { seasonRecord } from '@/shared/utils/game/seasonRecord.mjs';
 import { getEventRegionLabel } from '@/shared/utils/game/getEventRegionLabel.mjs';
 import {
     PHRASES,
@@ -249,9 +249,10 @@ function coherenceGuard(beats) {
  *   introduction_order.order[], points_max.points[], playerTimeseries[], war_start.
  * @param {{ kills:number, missions:number, accidentals:number } | null} [telemetry]
  *   - season telemetry totals (getSeasonTelemetryTotals); null ⇒ no numbers beat.
+ * @param {{ outcome: string|null, faction: number|null, end: number|null }} [record] - seasonRecord output.
  * @returns {Array<{ day:number, text:string }>}
  */
-export function buildWarNarrative(data, telemetry = null) {
+export function buildWarNarrative(data, telemetry = null, record = seasonRecord(data)) {
     const events = data?.events ?? [];
     if (events.length === 0) return [];
 
@@ -279,10 +280,7 @@ export function buildWarNarrative(data, telemetry = null) {
     // Hoisting only the computation — no beats.push moves, so every `order` value and
     // therefore every tie-break is unchanged.
     const sorted = [...events].sort((a, b) => (a.start_time ?? 0) - (b.start_time ?? 0));
-    const lastTime = sorted.reduce(
-        (m, e) => Math.max(m, e.end_time ?? e.start_time ?? warStart),
-        warStart,
-    );
+    const lastTime = Math.max(record.end ?? warStart, warStart);
     const lastDay = dayOf(lastTime, warStart);
 
     // Faction arrivals. `introduction_order` is HD1's 0-based reveal slot: `0` is the
@@ -374,15 +372,14 @@ export function buildWarNarrative(data, telemetry = null) {
     }
 
     // Outcome (caps the chronicle) + the numbers beat just before it.
-    const outcome = getWarOutcome(data);
     const numbers = buildNumbersBeat(telemetry, lastTime, lastDay, season);
     if (numbers) beats.push({ ...numbers, order: seq++ });
-    if (outcome) {
+    if (record.outcome && record.outcome !== 'running') {
         beats.push({
             time: lastTime,
             day: lastDay,
             order: seq,
-            text: describeOutcome(outcome, season),
+            text: describeOutcome(record, season),
         });
     }
 

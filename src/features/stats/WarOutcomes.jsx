@@ -59,7 +59,7 @@ function streakSubtitle(streak) {
 export default function WarOutcomes({ perSeason }) {
     if (!perSeason?.length) return null;
 
-    const total = perSeason.length;
+    const total = perSeason.filter((r) => r.outcome !== 'running').length;
     const victories = perSeason.filter((r) => r.outcome === 'victory').length;
     const defeats = perSeason.filter((r) => r.outcome === 'defeat').length;
     const winRate = total > 0 ? Math.round((victories / total) * 100) : 0;

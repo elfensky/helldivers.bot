@@ -4,12 +4,13 @@ import { getCrossSeasonStats } from '@/db/queries/getCrossSeasonStats.mjs';
 
 // getCrossSeasonStats is wrapped in React's cache(); the global db mock from
 // vitest.setup.mjs handles the underlying queries transparently. We feed
-// each of the 5 $queryRaw calls with `mockResolvedValueOnce` in source-order:
+// each of the 6 $queryRaw calls with `mockResolvedValueOnce` in source-order:
 //   1) per-season event aggregates
 //   2) per-faction event totals (Threat Ranking)
 //   3) per-season telemetry sums (latest-bucket-per-enemy summed)
 //   4) per-season final faction states (DISTINCT ON season,enemy)
 //   5) seasons where any bucket showed all-3-defeated
+//   6) seconds between the first and last h1_status row per season
 
 beforeEach(() => {
     vi.mocked(db.$queryRaw).mockReset();
@@ -25,13 +26,15 @@ function seed({
     allEvents = [],
     finalStates = [],
     defeatedSeasonRows = [],
+    spans = [],
 } = {}) {
     vi.mocked(db.$queryRaw)
         .mockResolvedValueOnce(eventAggs)
         .mockResolvedValueOnce(factionTotals)
         .mockResolvedValueOnce(telemetry)
         .mockResolvedValueOnce(finalStates)
-        .mockResolvedValueOnce(defeatedSeasonRows);
+        .mockResolvedValueOnce(defeatedSeasonRows)
+        .mockResolvedValueOnce(spans);
     vi.mocked(db.h1_season.findMany).mockResolvedValue(seasons);
     vi.mocked(db.h1_event.findMany).mockResolvedValue(allEvents);
 }
@@ -175,6 +178,53 @@ describe('getCrossSeasonStats', () => {
         const r = await getCrossSeasonStats();
         expect(r.perSeason[0].outcome).toBe('defeat');
         expect(r.perSeason[0].outcome_faction).toBe(1);
+    });
+
+    test('takes the war length from h1_status where h1_season has none', async () => {
+        seed({
+            seasons: [
+                { season: 1, season_duration: 0 },
+                { season: 2, season_duration: 777 },
+            ],
+            spans: [{ season: 1, seconds: 452819 }],
+        });
+        const r = await getCrossSeasonStats();
+        expect(r.perSeason.map((s) => s.season_duration)).toEqual([452819, 777]);
+    });
+
+    test('only the newest season with data is running, an older one without a signal is lost', async () => {
+        const active = (season) =>
+            [0, 1, 2].map((enemy) => ({
+                season,
+                enemy,
+                status: 'active',
+                points: 50,
+                points_taken: 20,
+            }));
+        seed({
+            // Season 164 has a row but no status yet: 163 is still the current war.
+            seasons: [162, 163, 164].map((season) => ({ season, season_duration: 0 })),
+            finalStates: [...active(162), ...active(163)],
+            spans: [
+                { season: 162, seconds: 100 },
+                { season: 163, seconds: 50 },
+            ],
+        });
+        const r = await getCrossSeasonStats();
+        expect(r.perSeason.map((s) => s.outcome)).toEqual([
+            'defeat',
+            'running',
+            'unknown',
+        ]);
+    });
+
+    test('reads the bar of every event, so an unfinished attack is no capture', async () => {
+        seed({ seasons: [{ season: 1, season_duration: 0 }] });
+        await getCrossSeasonStats();
+        expect(vi.mocked(db.h1_event.findMany).mock.calls[0][0].select).toMatchObject({
+            points: true,
+            points_max: true,
+        });
     });
 
     test('telemetry fields are zero when the season has no h1_statistic row', async () => {

@@ -65,7 +65,6 @@ vi.mock('@/features/archives/RefreshSeasonButton', () => ({
 const mockUsePersistedState = vi.hoisted(() => vi.fn());
 const mockUseScrollEvent = vi.hoisted(() => vi.fn());
 const mockUseHeaderGlassFilter = vi.hoisted(() => vi.fn());
-const mockGetWarOutcome = vi.hoisted(() => vi.fn());
 
 vi.mock('@/shared/hooks/usePersistedState.mjs', () => ({
     usePersistedState: mockUsePersistedState,
@@ -77,10 +76,6 @@ vi.mock('@/shared/hooks/useScrollEvent.mjs', () => ({
 
 vi.mock('@/shared/hooks/useHeaderGlassFilter.mjs', () => ({
     useHeaderGlassFilter: mockUseHeaderGlassFilter,
-}));
-
-vi.mock('@/shared/utils/game/getWarOutcome.mjs', () => ({
-    getWarOutcome: mockGetWarOutcome,
 }));
 
 vi.mock('@/shared/utils/game/eventKey.mjs', () => ({
@@ -156,19 +151,6 @@ beforeEach(() => {
         railRef: { current: null },
     });
     mockUseHeaderGlassFilter.mockReturnValue('');
-    mockGetWarOutcome.mockImplementation((data) => {
-        if (!data || !data.events || data.events.length === 0) {
-            return { outcome: 'unknown' };
-        }
-
-        const successCount = data.events.filter((e) => e.status === 'success').length;
-        const failCount = data.events.filter(
-            (e) => e.status === 'fail' || e.status === 'failed',
-        ).length;
-
-        return successCount > failCount ? { outcome: 'victory' } : { outcome: 'defeat' };
-    });
-
     // Mock navigation
     vi.mocked(useRouter).mockReturnValue({
         push: vi.fn(),
@@ -199,10 +181,18 @@ describe('Archive Components Integration Tests', () => {
             expect(screen.getByTestId('archives-header-mock')).toBeInTheDocument();
         });
 
-        test('ArchiveStats receives correct props', () => {
+        test('ArchiveStats and StatGrid take their numbers from the season record', () => {
+            const record = {
+                outcome: 'victory',
+                faction: 2,
+                conquest: [100, 100, 100],
+                durationSec: 432000,
+                peakPlayers: { global: 707 },
+            };
             render(
                 <ArchivesClient
                     data={data}
+                    record={record}
                     seasons={[season]}
                     currentSeason={season}
                     initialFaction="global"
@@ -214,7 +204,13 @@ describe('Archive Components Integration Tests', () => {
 
             expect(props).toHaveProperty('events', data.events);
             expect(props.live).toBe(data.status);
-            expect(props).toHaveProperty('data', data);
+            expect(props.record).toEqual(record);
+
+            const grid = JSON.parse(
+                screen.getByTestId('stat-grid-mock').getAttribute('data-props') || '{}',
+            );
+            expect(grid.seasonDuration).toBe(432000);
+            expect(grid.peakPlayers).toEqual({ global: 707 });
         });
 
         // `findBy`, not `getBy`: ArchivesClient reaches the chart through

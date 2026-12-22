@@ -375,6 +375,21 @@ describe('StatGrid', () => {
             expect(screen.getByText('450')).toBeInTheDocument();
         });
 
+        test('archived season shows the player peak, not the last sample', () => {
+            const props = {
+                live: mockLive,
+                events: mockEvents,
+                peakPlayers: { global: 707, bugs: 324, cyborgs: 231, illuminate: 152 },
+                archived: true,
+            };
+            const { rerender } = render(<StatGrid {...props} faction="global" />);
+            expect(screen.getByText('PEAK_ONLINE')).toBeInTheDocument();
+            expect(screen.queryByText('HELLDIVERS_ONLINE')).toBeNull();
+            expect(screen.getByText('707')).toBeInTheDocument();
+            rerender(<StatGrid {...props} faction="bugs" />);
+            expect(screen.getByText('324')).toBeInTheDocument();
+        });
+
         test('without the archived prop a zero-telemetry season is never redacted', () => {
             render(
                 <StatGrid live={noTelemetryLive} faction="global" events={mockEvents} />,
