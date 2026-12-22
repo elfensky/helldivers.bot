@@ -14,7 +14,7 @@ function SectionDivider() {
 
 export default function LegalPage() {
     return (
-        <div className="gutters mx-auto max-w-3xl py-8 sm:py-12">
+        <div className="gutters py-8 *:mx-auto *:max-w-3xl sm:py-12">
             <header className="mb-8 sm:mb-12">
                 <Hijackable
                     as="h1"

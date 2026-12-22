@@ -48,7 +48,7 @@ export default async function StatsPage() {
     );
 
     return (
-        <main className="gutters flex w-full flex-col gap-6 py-6">
+        <main className="flex gutters w-full flex-col gap-6 py-6">
             <header className="flex flex-col gap-2">
                 <Hijackable as="h1" category="heading" text="Across the Wars" />
                 <p className="text-text-muted">

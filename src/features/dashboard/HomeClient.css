@@ -127,7 +127,7 @@
     /* Breathing room: symmetric 1rem top/bottom padding so the galaxy
        SVG doesn't touch the ghost-colored bottom border or sit flush
        against the header's bottom edge. 1rem matches the mobile gutter
-       (`.gutters` uses `px-4` at the base tier). Both reset at lg+. */
+       (`gutters` is 1rem on a phone). Both reset at lg+. */
     padding-top: 1rem;
     padding-bottom: 1rem;
     /* Follow the md+ header as it scroll-hides/reveals. headerGPU.js
@@ -260,11 +260,11 @@
 @media (min-width: 1024px) {
     .home-grid {
         display: grid;
-        grid-template-columns: minmax(260px, 1fr) minmax(
+        grid-template-columns: minmax(24rem, 1fr) minmax(
                 0,
-                calc((100dvh - 80px) * 806.93 / 868.81)
+                calc((100dvh - 80px - 2rem) * 806.93 / 868.81)
             );
-        column-gap: 6rem;
+        column-gap: clamp(1.5rem, 100% - 78rem, 6rem);
         row-gap: 0;
     }
 

@@ -35,7 +35,7 @@ export default async function Header() {
             id="header"
             className="fixed top-0 z-40 flex h-[50px] w-full text-white sm:h-[80px]"
         >
-            <div className="p-gutters mx-auto flex w-full max-w-[1536px] items-center justify-between">
+            <div className="flex gutters items-center justify-between">
                 <Logo />
                 <Navigation />
             </div>

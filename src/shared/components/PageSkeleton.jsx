@@ -7,7 +7,7 @@
  */
 export default function PageSkeleton() {
     return (
-        <div className="gutters flex w-full flex-col gap-4 py-8" aria-hidden="true">
+        <div className="flex gutters w-full flex-col gap-4 py-8" aria-hidden="true">
             <div className="h-9 w-2/3 max-w-md animate-pulse bg-surface-2 motion-reduce:animate-none" />
             <div className="flex flex-col gap-2">
                 <div className="h-4 w-full animate-pulse bg-surface-1 motion-reduce:animate-none" />
