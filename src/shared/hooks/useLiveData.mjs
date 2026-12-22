@@ -22,6 +22,7 @@ import { guardedReload, clearReloadGuard } from '@/shared/utils/reloadGuard.mjs'
  * @property {LiveStatus} status - Tri-state connection status (`polling`/`live`/`offline`).
  * @property {object | null} prevData - Previous poll payload, used for change detection.
  * @property {boolean} isLeader - Whether this tab is the BroadcastChannel leader.
+ * @property {number | null} now - Unix seconds at which this snapshot was taken. The one clock for render code.
  */
 
 // Version-suffixed: bump the `-vN` suffix whenever the cached payload shape
@@ -72,6 +73,7 @@ const INITIAL_STORE = Object.freeze({
     status: 'polling', // safe default for SSR — connect() checks navigator.onLine
     prevData: null,
     isLeader: false,
+    now: null,
 });
 
 /** @type {LiveStore} */
@@ -101,6 +103,7 @@ function emit() {
         typeof requestIdleCallback === 'function' ? requestIdleCallback : setTimeout;
     schedule(() => {
         emitScheduled = false;
+        store = { ...store, now: Math.floor(Date.now() / 1000) };
         for (const listener of listeners) {
             listener(store);
         }
@@ -287,9 +290,10 @@ function teardownLeader() {
  *
  * @param {object | null} initialData - Server-rendered campaign data (null if offline).
  * @param {object | null} initialMapState - Server-rendered map state (null if offline).
- * @returns {{data: object | null, mapState: object | null, status: LiveStatus, prevData: object | null, isLeader: boolean}}
+ * @param {number} initialNow - Unix seconds of the server render, so the first client render shows the same text.
+ * @returns {{data: object | null, mapState: object | null, status: LiveStatus, prevData: object | null, isLeader: boolean, now: number}}
  */
-export function useLiveData(initialData, initialMapState) {
+export function useLiveData(initialData, initialMapState, initialNow) {
     const [snapshot, setSnapshot] = useState(INITIAL_STORE);
 
     useEffect(() => {
@@ -328,5 +332,6 @@ export function useLiveData(initialData, initialMapState) {
         status: snapshot.status,
         prevData: snapshot.prevData,
         isLeader: snapshot.isLeader,
+        now: snapshot.now ?? initialNow,
     };
 }

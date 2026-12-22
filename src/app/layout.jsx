@@ -232,6 +232,7 @@ export default async function RootLayout({ children }) {
                 <LiveDataProvider
                     initialData={data ?? null}
                     initialMapState={initialMapState}
+                    initialNow={Math.floor(Date.now() / 1000)}
                 >
                     <MinistryProvider warTone={warTone}>
                         <PreferenceTracker />

@@ -538,10 +538,10 @@ The `sector` field is a number to avoid string parsing from `id`.
 
 `src/features/stats/evaluateProgress.mjs`
 
-Evaluates how a live event is performing relative to the expected linear progress rate. Returns a pace object for active events, or `null` for completed/inactive events.
+Evaluates how a live event is performing relative to the expected linear progress rate. Returns a pace object for active events, or `null` for completed/inactive events. `now` is in Unix seconds; the dashboard passes the shared `now` of `useLiveDataContext()`.
 
 ```ts
-evaluateProgress(event: { start_time, end_time, points, points_max, status })
+evaluateProgress(event: { start_time, end_time, points, points_max, status }, now: number)
     → { status: 'ahead' | 'behind' | 'on_track', delta, deltaPercent, currentRate, requiredRate } | null
 ```
 

@@ -5,6 +5,7 @@ import './EventLog.css';
 import EventLogCard from '@/features/timeline/EventLogCard';
 import SortToggle from '@/features/timeline/SortToggle';
 import { useEventLogSort } from '@/features/timeline/useEventLogSort.mjs';
+import { useLiveDataContext } from '@/shared/providers/LiveDataContext.mjs';
 import { groupEventsByDay } from '@/features/timeline/groupEventsByDay.mjs';
 import { countOutcomes } from '@/shared/utils/game/eventFilters.mjs';
 import { eventKey } from '@/shared/utils/game/eventKey.mjs';
@@ -74,6 +75,7 @@ export default function EventLog({
     futureSlot = null,
 }) {
     const [sortOrder, toggleSortOrder] = useEventLogSort(initialSortOrder);
+    const { now } = useLiveDataContext();
     // Tag intro markers with `start_time` (their `time`) so they flow through
     // the same day-grouping/sort path as events; `__intro` distinguishes them
     // at render time. Empty `introMarkers` → the rows array is just `events`,
@@ -85,7 +87,7 @@ export default function EventLog({
                 ...(events ?? []),
                 ...introMarkers.map((m) => ({ ...m, __intro: true, start_time: m.time })),
             ];
-    const groups = groupEventsByDay(rows, {
+    const groups = groupEventsByDay(rows, now, {
         // useEventLogSort constrains sortOrder to 'desc' | 'asc'
         sortOrder: /** @type {'desc' | 'asc'} */ (sortOrder),
     });

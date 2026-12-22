@@ -87,6 +87,10 @@ Poll data lives outside React in a module-level store object. React subscribes v
 
 `Object.freeze(INITIAL_STORE)` guarantees the initial state is a stable reference for hydration. The `isFirstMessage` flag tracks whether the first successful poll has occurred, preventing false change detection on initial page load.
 
+### One clock for the first render
+
+The server renders the page on its own clock, and the browser hydrates it later on another one. The browser can also show a saved copy of the page. If both read `Date.now()`, a text such as the points behind the expected pace differs, and React reports hydration error #418. The root layout therefore sends its time as `initialNow`, and `useLiveDataContext()` returns it as `now` (Unix seconds) for the first render. Each store emission then sets `now` to the browser clock. The dashboard cards, the next-wave forecast and the TODAY / YESTERDAY labels of the event log read this value. Components that tick every second keep their own timer.
+
 ### Data Fallback Chain
 
 ```

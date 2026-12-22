@@ -14,7 +14,7 @@
  * half. This sweep pins the equivalence; if either module's predicate moves,
  * this file is the tripwire.
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { eventForecast, VERDICT_MARGIN } from '@/features/dashboard/eventForecast.mjs';
 import { evaluateProgress } from '@/features/stats/evaluateProgress.mjs';
 import { EVENT_STATUS } from '@/shared/enums/events.mjs';
@@ -36,9 +36,6 @@ function eventAt(duration, elapsed, points) {
 }
 
 describe('pace/verdict contract', () => {
-    beforeEach(() => vi.useFakeTimers());
-    afterEach(() => vi.useRealTimers());
-
     it('assumes margin 0 (the equivalence only holds there)', () => {
         expect(VERDICT_MARGIN).toBe(0);
     });
@@ -53,10 +50,9 @@ describe('pace/verdict contract', () => {
                 for (let pPct = 0; pPct <= 99; pPct += 3) {
                     const points = Math.round(1_000_000 * (pPct / 100));
                     const { event, now } = eventAt(duration, elapsed, points);
-                    vi.setSystemTime(now * 1000);
 
                     const forecast = eventForecast(event, now);
-                    const pace = evaluateProgress(event);
+                    const pace = evaluateProgress(event, now);
                     if (forecast.mode !== 'verdict' || pace === null) continue;
 
                     expect(pace.status === 'behind').toBe(!forecast.onTrack);
@@ -69,23 +65,21 @@ describe('pace/verdict contract', () => {
 
     it('stalled events (0 points) read behind on both', () => {
         const { event, now } = eventAt(48 * 3600, 24 * 3600, 0);
-        vi.setSystemTime(now * 1000);
         const forecast = eventForecast(event, now);
         expect(forecast).toMatchObject({
             mode: 'verdict',
             stalled: true,
             onTrack: false,
         });
-        expect(evaluateProgress(event)?.status).toBe('behind');
+        expect(evaluateProgress(event, now)?.status).toBe('behind');
     });
 
     it('below the 25% gate the verdict hides but pace still renders (designed fallback)', () => {
         const { event, now } = eventAt(48 * 3600, 3600, 10_000); // ~2% elapsed
-        vi.setSystemTime(now * 1000);
         expect(eventForecast(event, now)).toEqual({
             mode: 'hidden',
             reason: 'too-early',
         });
-        expect(evaluateProgress(event)).not.toBeNull();
+        expect(evaluateProgress(event, now)).not.toBeNull();
     });
 });

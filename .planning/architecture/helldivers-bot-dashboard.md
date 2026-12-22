@@ -40,6 +40,8 @@ The live home page: galaxy map, stat grid, event cards, event log, connection st
 - All dates render with `timeZone: 'UTC'` (the #418/#496 hydration class came from locale
   divergence); server components stay free of render-time locale reads. One exception:
   `NextWaveCard` shows forecast times in the visitor's local time, under `suppressHydrationWarning`.
+- Render code reads the time from `now` of `useLiveDataContext()`, never from `Date.now()`: the server
+  sends its render time (`initialNow` in `layout.jsx`), so the first client render gives the same text.
 - Every interactive element carries a `data-umami-event` (or `useTrack()` for dynamic events).
 - Tailwind-first styling; tokens in `src/app/layout.css` `@theme`; border radius 0 everywhere,
   except round status dots and avatars; right-side accent line on cards via CSS Grid.
