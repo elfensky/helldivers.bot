@@ -9,8 +9,8 @@ import { computeMapStateAtEvent } from '@/shared/utils/game/computeMapStateAtEve
 // without re-rendering the whole SVG. computeMapStateAtEvent is NOT mocked —
 // the value of ArchiveMap tests is verifying real wiring, not re-asserting
 // the math that computeMapStateAtEvent.test.mjs already covers.
-vi.mock('@/features/galaxy/Galaxy', () => ({
-    default: ({ mapState }) => (
+vi.mock('@/features/galaxy/Map', () => ({
+    default: ({ map: mapState }) => (
         <div data-testid="galaxy" data-map-state={JSON.stringify(mapState)} />
     ),
 }));

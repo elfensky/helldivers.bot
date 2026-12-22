@@ -339,10 +339,11 @@ same grid, with only the event log on the left. Defined in
 
 ```css
 .map-split {
+    --map-ratio: 806.93 / 868.81; /* declared once, for every width */
     display: grid;
     grid-template-columns: minmax(24rem, 1fr) minmax(
             0,
-            calc((100dvh - 80px - 2rem) * 806.93 / 868.81)
+            calc((100dvh - 80px - 2rem) * var(--map-ratio))
         );
     column-gap: clamp(1.5rem, 100% - 78rem, 6rem);
     row-gap: 0;
@@ -352,7 +353,7 @@ same grid, with only the event log on the left. Defined in
     order: 0; /* reset mobile order so grid auto-places in DOM order */
     position: sticky;
     top: 80px;
-    /* flex chain so the inner Galaxy SVG has a concrete sizing context */
+    /* flex chain so the inner map SVG has a concrete sizing context */
     display: flex;
     flex-direction: column;
     max-height: calc(100dvh - 80px - 2rem);
@@ -362,7 +363,7 @@ same grid, with only the event log on the left. Defined in
 ```
 
 The right column's width is computed from the map's `max-height` and the
-galaxy's intrinsic aspect ratio (`806.93 / 868.81 ≈ 0.928`), so the
+galaxy's intrinsic aspect ratio (`--map-ratio`, about `0.928`), so the
 SVG fills the cell exactly without any overflow. A `minmax(0, …)`
 wrapper prevents grid blowout. The sidebar gets at least `24rem`, because
 the longest card title needs 382px. The column gap follows the page margin
@@ -416,7 +417,7 @@ A second block, for the low window only, sizes the map to fit between the
 ```css
 .map-split {
     grid-template-columns: minmax(0, 1fr) calc(
-            (100dvh - 80px - 48px - 1rem) * 806.93 / 868.81
+            (100dvh - 80px - 48px - 1rem) * var(--map-ratio)
         );
 }
 .pinned-map {

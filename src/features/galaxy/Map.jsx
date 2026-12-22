@@ -17,13 +17,13 @@ import { highlightCard, clearCardHighlight } from '@/features/galaxy/sectorLink.
  * This choice matters in two places:
  *
  *   - **Desktop (lg+)**: the grid column's width is sized from
- *     viewport height via `minmax(0, calc((100dvh - 80px) * 806.93 /
- *     868.81))`, so the SVG box matches the content's aspect ratio
- *     exactly and `xMax` is a no-op — content fills the cell.
+ *     viewport height and `--map-ratio` (PinnedMap.css), so the SVG
+ *     box matches the content's aspect ratio exactly and `xMax` is a
+ *     no-op — content fills the cell.
  *
  *   - **Mobile/tablet when pinned**: `.pinned-map--sticky` in
  *     PinnedMap.css caps the SVG's `max-height: 55dvh`
- *     and `max-width: calc(55dvh * 806.93 / 868.81)` so the box
+ *     and `max-width: calc(55dvh * var(--map-ratio))` so the box
  *     matches the intrinsic aspect ratio. Again `xMax` alignment is
  *     a no-op because there's no leftover horizontal space inside
  *     the SVG. `margin-inline: auto` on the SVG then centers the
@@ -72,37 +72,14 @@ export default function Map({ map, pulseDelays }) {
     const superearth = 3;
 
     return (
-        <div id="map" className="flex min-h-0 w-full flex-1 flex-col">
+        <div id="map" className="flex h-full min-h-0 w-full flex-col">
             <svg
-                id="Layer_2"
-                data-name="Layer 2"
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox={viewBox}
                 preserveAspectRatio="xMaxYMid meet"
                 className="min-h-0 w-full min-w-0 flex-1"
             >
                 <defs>
-                    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
-                        <feDropShadow
-                            dx="5"
-                            dy="5"
-                            stdDeviation="2"
-                            floodColor="rgba(255,255,0, 1.0)"
-                        />
-                    </filter>
-                    <filter id="glow">
-                        <feGaussianBlur
-                            className="blur"
-                            result="coloredBlur"
-                            stdDeviation="4"
-                        ></feGaussianBlur>
-                        <feMerge>
-                            <feMergeNode in="coloredBlur"></feMergeNode>
-                            <feMergeNode in="coloredBlur"></feMergeNode>
-                            <feMergeNode in="coloredBlur"></feMergeNode>
-                            <feMergeNode in="SourceGraphic"></feMergeNode>
-                        </feMerge>
-                    </filter>
                     <filter id="glow-red" x="-50%" y="-50%" width="200%" height="200%">
                         <feGaussianBlur
                             in="SourceGraphic"

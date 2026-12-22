@@ -53,8 +53,8 @@ vi.mock('@/features/timeline/EventLog', () => ({
         </div>
     ),
 }));
-vi.mock('@/features/galaxy/Galaxy', () => ({
-    default: ({ mapState, pulseDelays }) => (
+vi.mock('@/features/galaxy/Map', () => ({
+    default: ({ map: mapState, pulseDelays }) => (
         <div
             data-testid="galaxy-stub"
             data-map-state={JSON.stringify(mapState)}

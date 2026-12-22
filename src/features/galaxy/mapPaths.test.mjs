@@ -1,10 +1,10 @@
+import { readFileSync } from 'node:fs';
 import {
     viewBox,
     bugPaths,
     cyborgPaths,
     illuminatePaths,
     superEarthCircle,
-    sectorCentroids,
     factionIcons,
 } from '@/features/galaxy/mapPaths.mjs';
 
@@ -15,6 +15,12 @@ describe('mapPaths enum', () => {
             expect(viewBox).toMatch(
                 /^\d+(\.\d+)?\s+\d+(\.\d+)?\s+\d+(\.\d+)?\s+\d+(\.\d+)?$/,
             );
+        });
+
+        test('--map-ratio in PinnedMap.css is its width / height', () => {
+            const css = readFileSync('src/features/galaxy/PinnedMap.css', 'utf8');
+            const [, , width, height] = viewBox.split(' ');
+            expect(css.match(/--map-ratio: (.*);/)[1]).toBe(`${width} / ${height}`);
         });
     });
 
@@ -87,33 +93,6 @@ describe('mapPaths enum', () => {
             expect(typeof superEarthCircle.cx).toBe('number');
             expect(typeof superEarthCircle.cy).toBe('number');
             expect(typeof superEarthCircle.r).toBe('number');
-        });
-    });
-
-    describe('sectorCentroids', () => {
-        test('has entries for all 4 factions', () => {
-            expect(Object.keys(sectorCentroids)).toEqual(['0', '1', '2', '3']);
-        });
-
-        test('factions 0-2 have centroids for sectors 1-11', () => {
-            for (const factionId of [0, 1, 2]) {
-                const sectors = Object.keys(sectorCentroids[factionId]);
-                expect(sectors).toHaveLength(11);
-            }
-        });
-
-        test('faction 3 has only sector 0', () => {
-            expect(Object.keys(sectorCentroids[3])).toEqual(['0']);
-        });
-
-        test('each centroid has numeric x and y', () => {
-            for (const factionId of Object.keys(sectorCentroids)) {
-                for (const sectorId of Object.keys(sectorCentroids[factionId])) {
-                    const centroid = sectorCentroids[factionId][sectorId];
-                    expect(typeof centroid.x).toBe('number');
-                    expect(typeof centroid.y).toBe('number');
-                }
-            }
         });
     });
 

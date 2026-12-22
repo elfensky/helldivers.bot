@@ -28,7 +28,7 @@ The live home page: galaxy map, stat grid, event cards, event log, connection st
   filter shared by `/api/h1/live` and `/api/v1/h1/map`; `computeLiveMapState(data)` is the
   map-only wrapper, used by `/api/h1/live`, `layout.jsx` and `opengraph-image.jsx`. Sectors 1–10
   derive from campaign `points`/`points_max`; region 11 (homeworld) from attack events only.
-- Key components: `HomeClient` (page shell), `DashboardClient`, `Galaxy`/`Map`, `StatGrid`,
+- Key components: `HomeClient` (page shell), `DashboardClient`, `Map`, `StatGrid`,
   `EventCard`, `EventLog`, `NextWaveCard`, `StatusDot`, `LiveToasts`, `FactionTabs`,
   `HeaderNav`/`BottomNav`.
 - Layout: mobile-first single column, map above the sidebar. At `lg:` a two-column grid, sidebar
@@ -53,7 +53,7 @@ The live home page: galaxy map, stat grid, event cards, event log, connection st
 - `src/shared/hooks/useLiveData.mjs`: `useLiveData`.
 - `src/shared/providers/LiveDataProvider.jsx`, `src/shared/providers/LiveDataContext.mjs`: the live data for the whole tree.
 - `src/shared/utils/game/computeMapState.mjs`: `computeLiveMap` and `computeLiveMapState`.
-- `src/features/galaxy/`: `Galaxy`, `Map`, `EventCard`, `DefeatedCard`.
+- `src/features/galaxy/`: `Map`, `EventCard`, `DefeatedCard`.
 - `src/features/timeline/`: `EventLog`.
 - `src/features/stats/StatGrid.jsx`: the stat grid.
 

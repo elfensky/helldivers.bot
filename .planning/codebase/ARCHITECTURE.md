@@ -113,7 +113,7 @@
 **Presentation layer:**
 - Purpose: server + client React components rendering the dashboard, archives, docs, admin, and account UI
 - Location: `src/app/**/page.jsx` (routes), `src/features/**` (feature components), `src/shared/components/**` (shared UI primitives)
-- Contains: `DashboardClient`, `Galaxy`/`Map`, `EventCard`, `TimelineSection`/`EventLog`, `StatGrid`, `ArchivesClient`, `AdminSection`, `NotificationToggle`
+- Contains: `DashboardClient`, `Map`, `EventCard`, `TimelineSection`/`EventLog`, `StatGrid`, `ArchivesClient`, `AdminSection`, `NotificationToggle`
 - Depends on: `src/shared/hooks/*`, `src/shared/utils/game/*` (map/event derivations), API routes (client fetches)
 - Used by: end users via browser
 
