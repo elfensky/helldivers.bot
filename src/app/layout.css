@@ -126,6 +126,20 @@
     --duration-pulse-slow: 3s;
 }
 
+/* Visitors who asked for less motion: every CSS animation and transition jumps
+ * to its end state. An animation that carries meaning defines a static look
+ * beside its own keyframes (Map.css). */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
 /* Shared pulse animation — used by EventCard and toast accent borders */
 @keyframes action-flash {
     0%,

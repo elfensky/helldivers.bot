@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { eventKey } from '@/shared/utils/game/eventKey.mjs';
 import { findCascadeByEventKey } from '@/shared/utils/game/findCascadeByEventKey.mjs';
+import { prefersReducedMotion } from '@/shared/utils/prefersReducedMotion.mjs';
 
 // Scroll events within this window (ms) after a pin are ignored, so the
 // programmatic smooth-scroll and macOS inertial fling don't dismiss the
@@ -60,7 +61,10 @@ export function useCascadeHighlight(cascades, railRef) {
                             topEl = el;
                         }
                     }
-                    topEl?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                    topEl?.scrollIntoView({
+                        block: 'start',
+                        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+                    });
                 });
             });
 

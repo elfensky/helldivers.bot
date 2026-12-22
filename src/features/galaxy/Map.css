@@ -31,6 +31,21 @@
     }
 }
 
+/* Without the pulse, an active sector would look like a contested one. */
+@media (prefers-reduced-motion: reduce) {
+    .sector.active {
+        animation: none;
+        stroke: var(--color-danger);
+        stroke-width: 4px;
+        filter: url(#glow-red);
+    }
+
+    /* The hover link below sets 3px, which is thinner than this outline. */
+    #map.is-sector-linking .sector-linked-strong.active {
+        stroke-width: 6px;
+    }
+}
+
 /* === Card → map hover link (#185) ===
  *
  * Hovering a dashboard region card adds `.is-sector-linking` to `#map` and
