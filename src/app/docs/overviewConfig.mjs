@@ -67,7 +67,7 @@ export const overviewConfig = createFlowConfig({
                 {
                     type: 'text',
                     content:
-                        'Lightweight GET endpoint returning current campaign data and computed map state. No authentication required. Called by the useLiveData hook every 10 seconds.',
+                        'Lightweight GET endpoint returning current campaign data, its 24h baselines and computed map state. No authentication required. Called by the useLiveData hook every 10 seconds.',
                 },
             ],
         },

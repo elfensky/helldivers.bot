@@ -100,15 +100,11 @@ import { useHeaderGlassFilter } from '@/shared/hooks/useHeaderGlassFilter.mjs';
  * @param {string} [props.initialFaction] - Server-read active faction tab.
  * @param {string} [props.initialRegionsView] - Server-read regions view mode.
  * @param {string} [props.initialSortOrder] - Server-read event-log sort order.
- * @param {import('@/features/stats/StatGrid').PlayersAvg24h | null} [props.playersAvg24h] - 24h player baselines.
- * @param {import('@/features/stats/StatGrid').KillsTrend | null} [props.killsTrend] - 24h/48h kill baselines.
  */
 export default function HomeClient({
     initialFaction = 'global',
     initialRegionsView = 'sector',
     initialSortOrder = 'desc',
-    playersAvg24h = null,
-    killsTrend = null,
 }) {
     const { data, mapState: liveMapState, now } = useLiveDataContext();
     const events = data?.events ?? [];
@@ -144,8 +140,6 @@ export default function HomeClient({
                     <DashboardClient
                         initialFaction={initialFaction}
                         initialRegionsView={initialRegionsView}
-                        playersAvg24h={playersAvg24h}
-                        killsTrend={killsTrend}
                     />
                 </ComponentErrorBoundary>
                 <ComponentErrorBoundary name="Event Log">

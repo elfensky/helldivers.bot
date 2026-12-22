@@ -74,7 +74,7 @@ export const notificationFlowConfig = createFlowConfig({
                 {
                     type: 'text',
                     content:
-                        'Lightweight GET endpoint that returns current campaign data and computed map state. Called by the useLiveData hook every 10 seconds. No authentication required.',
+                        'Lightweight GET endpoint that returns current campaign data, its 24h baselines and computed map state. Called by the useLiveData hook every 10 seconds. No authentication required.',
                 },
                 {
                     type: 'table',
@@ -111,7 +111,7 @@ export const notificationFlowConfig = createFlowConfig({
                         ['Tab focus', 'visibilitychange fires immediate poll'],
                         ['Status', 'polling / live / offline (tri-state)'],
                         ['Leader election', 'BroadcastChannel for Web Notifications'],
-                        ['Offline fallback', 'localStorage cache (hd1-live-cache-v1)'],
+                        ['Offline fallback', 'localStorage cache (hd1-live-cache-v2)'],
                     ],
                 },
             ],

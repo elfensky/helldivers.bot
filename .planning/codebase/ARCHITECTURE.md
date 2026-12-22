@@ -135,7 +135,7 @@
 ### Live read path (dashboard)
 
 1. `useLiveData` hook (`src/shared/hooks/useLiveData.mjs`) polls `GET /api/h1/live` every 10s via `setInterval`, plus an immediate poll on `visibilitychange` tab focus.
-2. `/api/h1/live` route reads the latest `h1_status`/`h1_event`/`h1_statistic` rows and calls `computeLiveMap(data)` (`src/shared/utils/game/computeMapState.mjs`) — the single source of the "only active events count" filter, returning `{ activeEvents, mapState }`.
+2. `/api/h1/live` route calls `getLiveCampaign()` (`src/db/queries/getLiveCampaign.mjs`: the campaign plus its 24h baselines, the latter kept for at most one minute per replica) and then `computeLiveMap(data)` (`src/shared/utils/game/computeMapState.mjs`) — the single source of the "only active events count" filter, returning `{ activeEvents, mapState }`.
 3. `/api/v1/h1/map` (public v1 API) calls the same `computeLiveMap()` so the internal and public live-map views cannot drift.
 4. SSR callers (`src/app/layout.jsx`, `src/app/opengraph-image.jsx`) use `computeLiveMapState(data)`, a thin wrapper returning just the map (no client-only `activeEvents` payload).
 5. Client renders tri-state connection status (`'polling'` / `'live'` / `'offline'`) plus a module-level singleton connection so only one poll loop runs per tab; BroadcastChannel handles leader election for Web Notifications across tabs.

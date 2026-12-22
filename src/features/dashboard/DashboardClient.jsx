@@ -69,14 +69,10 @@ function sectorHoverProps(factionIndex, sector = null) {
  * @param {object} props - Component props.
  * @param {string} [props.initialFaction] - Server-read active faction tab.
  * @param {string} [props.initialRegionsView] - Server-read regions view mode.
- * @param {import('@/features/stats/StatGrid').PlayersAvg24h | null} [props.playersAvg24h] - 24h player baselines.
- * @param {import('@/features/stats/StatGrid').KillsTrend | null} [props.killsTrend] - 24h/48h kill baselines.
  */
 export default function DashboardClient({
     initialFaction = 'global',
     initialRegionsView = 'sector',
-    playersAvg24h = null,
-    killsTrend = null,
 }) {
     const { data, mapState, now } = useLiveDataContext();
     const [faction, setFaction] = usePersistedState(FACTION_KEY, initialFaction);
@@ -358,8 +354,8 @@ export default function DashboardClient({
                         live={data.status}
                         faction={faction}
                         events={events}
-                        playersAvg24h={playersAvg24h}
-                        killsTrend={killsTrend}
+                        playersAvg24h={data.playersAvg24h}
+                        killsTrend={data.killsTrend}
                         seasonDuration={data.season_duration}
                         warStart={data.war_start}
                     />
