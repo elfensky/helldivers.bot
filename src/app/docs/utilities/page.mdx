@@ -498,7 +498,7 @@ An attack counts as a capture only when its bar is full (`isCapture` in `eventFi
 
 ```ts
 seasonRecord(data, opts?: { isCurrent?: boolean }): {
-    outcome, faction, end, durationSec, conquest, peakPlayers, events, snapshots
+    outcome, faction, end, durationSec, conquest, events, snapshots
 }
 ```
 
@@ -506,10 +506,23 @@ The one source for the numbers of a war on `/archives`: the cards, the chart, th
 
 - `durationSec` is measured from the first to the last snapshot. `h1_season.season_duration` is 0 for wars that ended before the bot polled.
 - `conquest` is a share from 0 to 100 for each faction. Ten full sectors are 90.9, a fallen homeworld is 100, a hidden faction is `null`.
-- `peakPlayers` is the most players online at once, or `null` for a season without telemetry.
 - `events` and `snapshots` are the input with two source errors removed: an unfinished attack reads as failed, and no snapshot follows the one that closed a won war.
 
 **Tests:** `src/shared/utils/game/seasonRecord.test.mjs`
+
+### `seasonTelemetry`
+
+`src/shared/utils/game/seasonTelemetry.mjs`
+
+```ts
+seasonTelemetry(data): { global: TelemetryRow, factions: Array<TelemetryRow | null> } | null
+```
+
+The one answer to "does this season have player statistics". `null` means that none were recorded, which is so for the seasons before 157. A faction that nobody fought is `null` too. `/archives` then hides or redacts the cards, the player chart and the numbers in the War Narrative.
+
+`GET /api/h1/campaign` answers 0 for a missing statistic. That stays so for the programs that read it. Use `seasonTelemetry`, not those zeros, to know whether a number is real.
+
+**Tests:** `src/shared/utils/game/seasonTelemetry.test.mjs`
 
 ---
 

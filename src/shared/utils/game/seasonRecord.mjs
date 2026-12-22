@@ -29,7 +29,6 @@ export function conquestShare(row, max) {
  *   end: number|null,
  *   durationSec: number,
  *   conquest: Array<number|null>,
- *   peakPlayers: {[key: string]: number}|null,
  *   events: object[],
  *   snapshots: object[],
  * }} `end` is the last known time while the war runs. `events` and `snapshots` are the input
@@ -59,8 +58,6 @@ export function seasonRecord(data, { isCurrent = false } = {}) {
     const lastBattle = events.reduce((m, e) => Math.max(m, e.end_time ?? 0), 0);
     const end = last?.time ?? (lastBattle || null);
     const start = data?.war_start ?? null;
-    const series = data?.playerTimeseries ?? [];
-    const peak = (key) => series.reduce((m, p) => Math.max(m, p[key]), 0);
 
     return {
         outcome: result?.outcome ?? null,
@@ -70,15 +67,6 @@ export function seasonRecord(data, { isCurrent = false } = {}) {
         conquest: [0, 1, 2].map((i) =>
             conquestShare(last?.data?.[i], data?.points_max?.points?.[i] ?? 0),
         ),
-        peakPlayers:
-            series.length ?
-                {
-                    global: peak('total'),
-                    bugs: peak('bugs'),
-                    cyborgs: peak('cyborgs'),
-                    illuminate: peak('illuminate'),
-                }
-            :   null,
         events,
         snapshots,
     };

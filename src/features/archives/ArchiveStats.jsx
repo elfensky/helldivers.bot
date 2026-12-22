@@ -48,17 +48,16 @@ function rateCards(events) {
     );
 }
 
-/**
- * AVG_DIFFICULTY card — mean difficulty of successful missions on a 1-15
- * scale. Telemetry-derived, so it renders nothing for seasons that predate
- * stat collection (no successful missions on record).
- */
-function difficultyCard(totalDifficulty, successfulMissions) {
-    if (!(Number(successfulMissions) > 0)) return null;
+/** AVG_DIFFICULTY card, 1-15. Hidden without statistics or without a won mission. */
+function difficultyCard(telemetry) {
+    if (!telemetry?.successful_missions) return null;
     return (
         <StatCard
             label="AVG_DIFFICULTY"
-            value={formatRatio(totalDifficulty, successfulMissions)}
+            value={formatRatio(
+                telemetry.total_mission_difficulty,
+                telemetry.successful_missions,
+            )}
             subtitle="of 15"
         />
     );
@@ -69,9 +68,9 @@ function difficultyCard(totalDifficulty, successfulMissions) {
  * outcome, defend/attack rates and mission difficulty on the global tab, plus
  * a faction's hotspot, conquest and average battle length on a faction tab.
  * Handles both views in one component, mirroring how `StatGrid` branches on
- * `faction`.
+ * `faction`. `telemetry` holds the statistics of the open tab, or nothing.
  */
-export default function ArchiveStats({ faction, events, record, live }) {
+export default function ArchiveStats({ faction, events, record, telemetry }) {
     if (!events?.length) return null;
 
     if (faction === 'global') {
@@ -82,15 +81,6 @@ export default function ArchiveStats({ faction, events, record, live }) {
             : undefined;
         const outcomeFaction =
             record?.faction != null ? factions[record.faction]?.name : null;
-        // Per-faction stats are disjoint, so summing the three rows gives the
-        // war-wide totals for the average-difficulty ratio.
-        const diff = (live ?? []).reduce(
-            (acc, s) => ({
-                difficulty: acc.difficulty + Number(s.total_mission_difficulty || 0),
-                successful: acc.successful + Number(s.successful_missions || 0),
-            }),
-            { difficulty: 0, successful: 0 },
-        );
 
         // The defends that came within a hair of holding — narrowest losses
         // first. Hidden entirely when the war had no genuine nail-biters.
@@ -130,7 +120,7 @@ export default function ArchiveStats({ faction, events, record, live }) {
                         }
                     />
                     {rateCards(events)}
-                    {difficultyCard(diff.difficulty, diff.successful)}
+                    {difficultyCard(telemetry)}
                 </div>
                 {closestCalls.length > 0 && (
                     <div className="flex flex-col gap-2">
@@ -184,8 +174,6 @@ export default function ArchiveStats({ faction, events, record, live }) {
     const share = record?.conquest?.[factionIndex];
     const conquest = share != null ? `${share.toFixed(1)}%` : '—';
 
-    const factionLive = live?.find((r) => r.enemy === factionIndex);
-
     return (
         <div className="stat-grid">
             {rateCards(factionEvents)}
@@ -195,10 +183,7 @@ export default function ArchiveStats({ faction, events, record, live }) {
             />
             <StatCard label="HOTSPOT" value={hotspotName} />
             <StatCard label="CONQUEST" value={conquest} />
-            {difficultyCard(
-                factionLive?.total_mission_difficulty,
-                factionLive?.successful_missions,
-            )}
+            {difficultyCard(telemetry)}
         </div>
     );
 }

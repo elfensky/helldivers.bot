@@ -341,10 +341,12 @@ describe('StatGrid', () => {
                     faction="global"
                     events={mockEvents}
                     archived
+                    redacted
                 />,
             );
             expect(screen.getAllByText('████████')).toHaveLength(4);
             expect(screen.getAllByText(/Data redacted/i)).toHaveLength(4);
+            expect(screen.getByText('PEAK_ONLINE')).toBeInTheDocument();
             // EVENTS and WAR_DURATION are not telemetry-derived — still render.
             expect(screen.getByText('EVENTS')).toBeInTheDocument();
             expect(screen.getByText('WAR_DURATION')).toBeInTheDocument();
@@ -357,6 +359,7 @@ describe('StatGrid', () => {
                     faction="bugs"
                     events={mockEvents}
                     archived
+                    redacted
                 />,
             );
             expect(screen.getAllByText('████████')).toHaveLength(4);
@@ -379,14 +382,15 @@ describe('StatGrid', () => {
             const props = {
                 live: mockLive,
                 events: mockEvents,
-                peakPlayers: { global: 707, bugs: 324, cyborgs: 231, illuminate: 152 },
                 archived: true,
             };
-            const { rerender } = render(<StatGrid {...props} faction="global" />);
+            const { rerender } = render(
+                <StatGrid {...props} faction="global" peakPlayers={707} />,
+            );
             expect(screen.getByText('PEAK_ONLINE')).toBeInTheDocument();
             expect(screen.queryByText('HELLDIVERS_ONLINE')).toBeNull();
             expect(screen.getByText('707')).toBeInTheDocument();
-            rerender(<StatGrid {...props} faction="bugs" />);
+            rerender(<StatGrid {...props} faction="bugs" peakPlayers={324} />);
             expect(screen.getByText('324')).toBeInTheDocument();
         });
 

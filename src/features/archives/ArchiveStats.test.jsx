@@ -45,19 +45,8 @@ const mockEvents = [
 // The parts of a seasonRecord that these cards read.
 const mockRecord = { outcome: 'victory', faction: 2, conquest: [27.3, 18.2, null] };
 
-// Per-faction h1_statistic rows merged into data.status by getCampaign.
-const mockLive = [
-    { enemy: 0, total_mission_difficulty: 6000, successful_missions: 800 },
-    { enemy: 1, total_mission_difficulty: 2800, successful_missions: 400 },
-    { enemy: 2, total_mission_difficulty: 900, successful_missions: 150 },
-];
-
-// A season predating stat collection — getCampaign zero-fills the stats.
-const noTelemetryLive = [0, 1, 2].map((enemy) => ({
-    enemy,
-    total_mission_difficulty: 0,
-    successful_missions: 0,
-}));
+// The statistics of the open tab: a seasonTelemetry row.
+const mockTelemetry = { total_mission_difficulty: 6000, successful_missions: 800 };
 
 describe('ArchiveStats', () => {
     it('returns null when there are no events', () => {
@@ -66,7 +55,7 @@ describe('ArchiveStats', () => {
                 faction="global"
                 events={[]}
                 record={mockRecord}
-                live={mockLive}
+                telemetry={mockTelemetry}
             />,
         );
         expect(container.innerHTML).toBe('');
@@ -79,7 +68,7 @@ describe('ArchiveStats', () => {
                     faction="global"
                     events={mockEvents}
                     record={mockRecord}
-                    live={mockLive}
+                    telemetry={mockTelemetry}
                 />,
             );
             expect(screen.getByText('OUTCOME')).toBeDefined();
@@ -95,7 +84,7 @@ describe('ArchiveStats', () => {
                     faction="global"
                     events={mockEvents}
                     record={{ ...mockRecord, outcome: 'running', faction: null }}
-                    live={mockLive}
+                    telemetry={mockTelemetry}
                 />,
             );
             expect(screen.getByText('RUNNING')).toBeDefined();
@@ -108,7 +97,7 @@ describe('ArchiveStats', () => {
                     faction="global"
                     events={mockEvents}
                     record={mockRecord}
-                    live={mockLive}
+                    telemetry={mockTelemetry}
                 />,
             );
             for (const dropped of [
@@ -129,7 +118,7 @@ describe('ArchiveStats', () => {
                     faction="global"
                     events={mockEvents}
                     record={mockRecord}
-                    live={noTelemetryLive}
+                    telemetry={undefined}
                 />,
             );
             expect(screen.queryByText('AVG_DIFFICULTY')).toBeNull();
@@ -143,7 +132,7 @@ describe('ArchiveStats', () => {
                     faction="bugs"
                     events={mockEvents}
                     record={mockRecord}
-                    live={mockLive}
+                    telemetry={mockTelemetry}
                 />,
             );
             expect(screen.getByText('DEFENSE_RATE')).toBeDefined();
@@ -160,7 +149,7 @@ describe('ArchiveStats', () => {
                     faction="bugs"
                     events={mockEvents}
                     record={mockRecord}
-                    live={mockLive}
+                    telemetry={mockTelemetry}
                 />,
             );
             expect(screen.getByText('50%')).toBeDefined(); // 1 of 2 defends won
@@ -174,7 +163,7 @@ describe('ArchiveStats', () => {
                     faction="bugs"
                     events={mockEvents}
                     record={mockRecord}
-                    live={mockLive}
+                    telemetry={mockTelemetry}
                 />,
             );
             expect(screen.queryByText('OUTCOME')).toBeNull();
@@ -186,7 +175,7 @@ describe('ArchiveStats', () => {
                     faction="illuminate"
                     events={mockEvents}
                     record={mockRecord}
-                    live={mockLive}
+                    telemetry={mockTelemetry}
                 />,
             );
             expect(container.innerHTML).toBe('');
