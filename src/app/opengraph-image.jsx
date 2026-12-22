@@ -113,7 +113,8 @@ function paint(mapState, faction, sector) {
     const look = sectorLook(mapState, faction, sector);
     const { fill, stroke, strokeWidth } =
         look.hasEvent ? EVENT_PEAK : { ...look, strokeWidth: 2 };
-    return `fill="${resolveToken(fill)}" stroke="${resolveToken(stroke)}" stroke-width="${strokeWidth}"`;
+    const dash = look.dash ? ` stroke-dasharray="${look.dash}"` : '';
+    return `fill="${resolveToken(fill)}" stroke="${resolveToken(stroke)}" stroke-width="${strokeWidth}"${dash}`;
 }
 
 /**

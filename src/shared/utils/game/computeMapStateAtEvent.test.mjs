@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
+import { computeMapState } from '@/shared/utils/game/computeMapState.mjs';
 import { computeMapStateAtEvent } from '@/shared/utils/game/computeMapStateAtEvent.mjs';
 import { CAMPAIGN_STATUS, EVENT_STATUS, EVENT_TYPE } from '@/shared/enums/events.mjs';
 
 /**
  * One faction as text, sector 1 to 10 and then the homeworld:
- * C held, P in progress, L lost, * under attack.
+ * C held, P in progress, L lost, X not in the war yet, * under attack.
  *
  * @param {Record<string, {status: string, event: string}>} regions - One faction of the map.
  * @returns {string} for example `CCC*LLLLLLL`
@@ -15,7 +16,7 @@ const draw = (regions) =>
         .map((r) =>
             r.event === EVENT_STATUS.ACTIVE ?
                 '*'
-            :   { captured: 'C', in_progress: 'P', lost: 'L' }[r.status],
+            :   { captured: 'C', in_progress: 'P', lost: 'L', absent: 'X' }[r.status],
         )
         .join('');
 
@@ -74,9 +75,10 @@ describe('computeMapStateAtEvent on stored wars', () => {
         // The Cyborgs lost sectors 7 to 4 since the last snapshot and won sector 3 back.
         [157, 4938, 'CCCCPLLLLLL', 'CCC*LLLLLLL', 'CCCCPLLLLLL'],
         // The Cyborgs joined after the last snapshot. The Illuminate have not joined.
-        [157, 4924, 'CCC*LLLLLLL', 'CCCCCPLLLLL', 'LLLLLLLLLLL'],
+        [157, 4924, 'CCC*LLLLLLL', 'CCCCCPLLLLL', 'XXXXXXXXXXX'],
         // Second attack in a row, on a faction that joined after the last snapshot.
-        [158, 5001, 'LLLLLLLLLLL', 'CCC*LLLLLLL', 'CCCCCCCPLLL'],
+        // The Bugs have not joined.
+        [158, 5001, 'XXXXXXXXXXX', 'CCC*LLLLLLL', 'CCCCCCCPLLL'],
         // A homeworld assault needs all ten sectors.
         [158, 922, 'CCCCCCCCCCC', 'CCCCCCCCCCC', 'CCCCCCCCCC*'],
         // All three factions moved since the last snapshot.
@@ -301,10 +303,38 @@ describe('computeMapStateAtEvent', () => {
         });
         const cyborgsAt = (h) =>
             draw(computeMapStateAtEvent({ start_time: h * hour }, data)[1]);
-        expect(cyborgsAt(23)).toBe('LLLLLLLLLLL');
+        expect(cyborgsAt(23)).toBe('XXXXXXXXXXX');
         expect(cyborgsAt(24)).toBe('CCCCCPLLLLL');
         // 15 points in the 6 hours after the join: one sector and a half.
         expect(cyborgsAt(29)).toBe('CCCCCCPLLLL');
+    });
+
+    it('keeps a faction that has not joined apart from one that lost everything (#469)', () => {
+        const states = [faction(50), faction(50, 0, CAMPAIGN_STATUS.HIDDEN), faction(50)];
+        const data = war({
+            snapshots: [{ time: 50, data: states }],
+            events: [
+                {
+                    type: EVENT_TYPE.DEFEND,
+                    event_id: 1,
+                    start_time: 90,
+                    end_time: 200,
+                    region: 0,
+                    enemy: 0,
+                    points: 5,
+                    points_max: 100,
+                    status: EVENT_STATUS.FAIL,
+                },
+            ],
+        });
+        expect(drawFactions(computeMapStateAtEvent({ start_time: 100 }, data))).toEqual([
+            'LLLLLLLLLLL', // its Super Earth attack freezes the campaign
+            'XXXXXXXXXXX',
+            'CCCCCPLLLLL',
+        ]);
+        // The live map keeps "lost" for a hidden faction.
+        const live = computeMapState(states.map((s, enemy) => ({ ...s, enemy })));
+        expect(draw(live[1])).toBe('LLLLLLLLLLL');
     });
 
     it('stays at ten sectors when a faction gains points during a failed assault', () => {

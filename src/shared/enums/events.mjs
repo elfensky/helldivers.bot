@@ -25,6 +25,9 @@ export const MAP_STATUS = {
     IN_PROGRESS: 'in_progress',
     LOST: 'lost',
     IDLE: 'idle',
+    // The faction is not in the war yet. Never print 'hidden' as a class: Tailwind's
+    // `.hidden` is display:none.
+    ABSENT: 'absent',
 };
 
 /**
@@ -36,7 +39,7 @@ export const MAP_STATUS = {
  * @typedef {'defend'|'attack'} EventType
  * @typedef {'active'|'success'|'fail'} EventStatus
  * @typedef {'active'|'defeated'|'hidden'} CampaignStatus
- * @typedef {'captured'|'in_progress'|'lost'|'idle'} MapStatus
+ * @typedef {'captured'|'in_progress'|'lost'|'idle'|'absent'} MapStatus
  */
 
 /**

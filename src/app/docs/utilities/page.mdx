@@ -532,7 +532,7 @@ The one answer to "does this season have player statistics". `null` means that n
 
 Shared SVG path geometry for the Galaxy map. Single source of truth consumed by both `Map.jsx` and the OG image route.
 
-The colours of a sector come from `sectorLook(mapState, faction, sector)` in `src/features/galaxy/sectorLook.mjs`, also for both drawings. While a sector has an active event, the page map pulses red and the OG image shows the red moment of that pulse.
+The colours of a sector come from `sectorLook(mapState, faction, sector)` in `src/features/galaxy/sectorLook.mjs`, also for both drawings. While a sector has an active event, the page map pulses red and the OG image shows the red moment of that pulse. A faction that has not joined the war (`absent`) is a dashed outline.
 
 **Exports:**
 
@@ -866,7 +866,9 @@ Only events with `status === 'active'` are drawn. A finished event changes nothi
 - a failed defend or a failed homeworld assault costs one sector
 - an assault starts at ten sectors, and a won assault defeats the faction
 - the sector under attack is the front
-- a faction joins 24 or 48 hours after the war start
+- a faction joins 24 or 48 hours after the war start; before that, all its regions are `absent`
+
+The live map has no `absent` status: it draws a faction that has not joined as `lost`.
 
 Between two snapshots the score is an estimate (a straight line). A faction that is almost exactly on a sector border can be drawn one sector too low or too high.
 
@@ -874,6 +876,10 @@ Between two snapshots the score is an estimate (a straight line). A faction that
 
 - Region 1-10: sets `event: 'active'` on the region (visual overlay). The status still comes from the score.
 - Region 0: sets Super Earth (`map[3][0]`) to `active` and every sector of the attacker to `lost`, because its campaign is frozen while the defense runs.
+
+### Super Earth after a lost war
+
+`/api/v1/h1/map` sets Super Earth (`map[3][0]`) to `lost` when `getWarOutcome` says that it fell. No event is active after the war, so `computeMapState` alone leaves it `captured`.
 
 ### Used by
 
