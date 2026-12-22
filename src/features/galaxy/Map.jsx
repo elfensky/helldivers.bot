@@ -21,8 +21,8 @@ import { highlightCard, clearCardHighlight } from '@/features/galaxy/sectorLink.
  *     868.81))`, so the SVG box matches the content's aspect ratio
  *     exactly and `xMax` is a no-op — content fills the cell.
  *
- *   - **Mobile/tablet when pinned**: `.home-map--sticky` /
- *     `.archives-map-col--sticky` caps the SVG's `max-height: 55dvh`
+ *   - **Mobile/tablet when pinned**: `.pinned-map--sticky` in
+ *     PinnedMap.css caps the SVG's `max-height: 55dvh`
  *     and `max-width: calc(55dvh * 806.93 / 868.81)` so the box
  *     matches the intrinsic aspect ratio. Again `xMax` alignment is
  *     a no-op because there's no leftover horizontal space inside

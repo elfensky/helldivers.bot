@@ -1,5 +1,6 @@
 'use client';
 
+import '@/features/galaxy/PinnedMap.css';
 import './HomeClient.css';
 import { useMapPin } from '@/shared/hooks/useMapPin.mjs';
 import ComponentErrorBoundary from '@/shared/components/ComponentErrorBoundary';
@@ -38,7 +39,7 @@ import { useHeaderGlassFilter } from '@/shared/hooks/useHeaderGlassFilter.mjs';
  *
  *   Mobile/Tablet (<lg, pinned via FAB):
  *   ┌──────────────────┐
- *   │  map (sticky,    │  ← `.home-map--sticky`, full-bleed bg,
+ *   │  map (sticky,    │  ← `.pinned-map--sticky`, full-bleed bg,
  *   │  at top:49/79px) │    1px overlap with header bottom border,
  *   ├──────────────────┤    z-index:50 above header
  *   │   hero sidebar   │
@@ -58,19 +59,19 @@ import { useHeaderGlassFilter } from '@/shared/hooks/useHeaderGlassFilter.mjs';
  * Two pieces of React state drive three CSS modifier classes:
  *
  *   `isMapSticky` (boolean, default false on /):
- *     - Controls the persistent `.home-map--sticky` class
+ *     - Controls the persistent `.pinned-map--sticky` class
  *     - When true: `position: sticky; top: 49/79px`, background,
  *       border, full-bleed margins, `--header-offset` transform
  *       tracking, and descendant `#map > svg` max-height cap
  *     - Flipped by the FAB click (`togglePin`)
  *
  *   `isAnimating` (boolean, default false, timer-gated):
- *     - Controls the transient `.home-map--pinning` class for
+ *     - Controls the transient `.pinned-map--pinning` class for
  *       exactly 400ms after `togglePin` flips `isMapSticky` from
  *       `false` → `true` (not on unpin, not on first mount)
  *     - When true: drops `z-index` to 10 so the header's `z-40`
  *       occludes the map during the slide animation, and applies
- *       the `home-map-pin-in` keyframe
+ *       the `pinned-map-in` keyframe
  *
  * The split keeps the slide animation from re-triggering on mount
  * (important for /archives where `isMapSticky` defaults to true) —
@@ -92,7 +93,7 @@ import { useHeaderGlassFilter } from '@/shared/hooks/useHeaderGlassFilter.mjs';
  *
  * At lg+ the FAB is hidden via CSS and `isMapSticky` becomes
  * irrelevant — the map lives in a real grid cell with its own
- * `position: sticky; top: 80px` rule defined in `HomeClient.css`.
+ * `position: sticky; top: 80px` rule defined in `PinnedMap.css`.
  * Stale mobile state classes (from a viewport resize) are explicitly
  * reset in the lg+ media block to avoid cross-breakpoint leakage.
  *
@@ -134,7 +135,7 @@ export default function HomeClient({
         selectedEvent ? computeMapStateAtEvent(selectedEvent, data) : liveMapState;
 
     return (
-        <div className="home-grid gutters">
+        <div className="home-grid map-split gutters">
             <div className="home-sidebar gap-8">
                 <ComponentErrorBoundary name="Dashboard">
                     <DashboardClient
@@ -181,9 +182,9 @@ export default function HomeClient({
 
             <div
                 className={[
-                    'home-map',
-                    isMapSticky && 'home-map--sticky',
-                    isAnimating && 'home-map--pinning',
+                    'pinned-map',
+                    isMapSticky && 'pinned-map--sticky',
+                    isAnimating && 'pinned-map--pinning',
                 ]
                     .filter(Boolean)
                     .join(' ')}
@@ -199,7 +200,7 @@ export default function HomeClient({
 
             {/* Mobile FAB to toggle sticky pinning — hidden at lg: */}
             <button
-                className="home-map-toggle"
+                className="pinned-map-toggle"
                 onClick={togglePin}
                 aria-label={isMapSticky ? 'Unpin map' : 'Pin map to top'}
                 title={isMapSticky ? 'Unpin map' : 'Pin map to top'}

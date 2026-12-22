@@ -1,5 +1,5 @@
 'use client';
-import './ArchivesLayout.css';
+import '@/features/galaxy/PinnedMap.css';
 import { useMapPin } from '@/shared/hooks/useMapPin.mjs';
 import { warDaySpan } from '@/shared/utils/game/warClock.mjs';
 import ArchiveStats from '@/features/archives/ArchiveStats';
@@ -50,11 +50,11 @@ import { FACTION_KEY } from '@/shared/preferences/faction.mjs';
  *
  * Mirrors `HomeClient`'s two-state pattern with the same semantics:
  *
- *   `isMapSticky` default **true** → the `.archives-map-col--sticky`
+ *   `isMapSticky` default **true** → the `.pinned-map--sticky`
  *     class is applied from first paint, but the slide animation
  *     is NOT triggered on mount because...
  *
- *   `isAnimating` default **false** → the `.archives-map-col--pinning`
+ *   `isAnimating` default **false** → the `.pinned-map--pinning`
  *     class is only added inside `togglePin`'s `false → true` branch,
  *     so a user-initiated re-pin plays the animation, but the initial
  *     render does not.
@@ -142,7 +142,7 @@ export default function ArchivesClient({
     return (
         <>
             {/* Full-width stats section */}
-            <div className="archives-stats-section">
+            <div className="flex flex-col">
                 <ArchivesHeader />
 
                 <section className="mt-4 flex flex-col gap-2">
@@ -220,7 +220,7 @@ export default function ArchivesClient({
             )}
 
             {/* Two-column scrollytelling: event log + sticky map */}
-            <div className="archives-scrollytelling">
+            <div className="map-split">
                 <div className="archives-event-col">
                     <EventLog
                         events={events}
@@ -239,9 +239,9 @@ export default function ArchivesClient({
 
                 <div
                     className={[
-                        'archives-map-col',
-                        isMapSticky && 'archives-map-col--sticky',
-                        isAnimating && 'archives-map-col--pinning',
+                        'pinned-map',
+                        isMapSticky && 'pinned-map--sticky',
+                        isAnimating && 'pinned-map--pinning',
                     ]
                         .filter(Boolean)
                         .join(' ')}
@@ -256,7 +256,7 @@ export default function ArchivesClient({
 
             {/* Mobile FAB to toggle sticky pinning — hidden at lg: */}
             <button
-                className="archives-map-toggle"
+                className="pinned-map-toggle"
                 onClick={togglePin}
                 aria-label={isMapSticky ? 'Unpin map' : 'Pin map to top'}
                 title={isMapSticky ? 'Unpin map' : 'Pin map to top'}

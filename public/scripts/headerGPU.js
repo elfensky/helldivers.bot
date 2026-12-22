@@ -39,8 +39,8 @@
 //
 //   `--header-offset`: current vertical offset (`0px` → `-80px`).
 //     Zero when the header is fully visible, `-80px` when fully
-//     scroll-hidden. Consumed by `.home-map--sticky` /
-//     `.archives-map-col--sticky` as `transform: translateY(var(...))`
+//     scroll-hidden. Consumed by `.pinned-map--sticky`
+//     as `transform: translateY(var(...))`
 //     so pinned-map elements track the header pixel-for-pixel.
 //     Direction-aware (matches the header element).
 //
@@ -49,7 +49,7 @@
 //     0 alpha in the top zone (≤80px), linearly interpolated from
 //     0→0.85 through the fade zone (80–240px), full `0.85` past 240px.
 //     Consumed by the pinned map at md+
-//     (`@media (min-width: 768px) { .home-map--sticky }`) as
+//     (`@media (min-width: 768px) { .pinned-map--sticky }`) as
 //     `background: var(--header-bg, transparent)`. Persists whether
 //     the user is scrolling up or down, and whether the header element
 //     is visible or hidden — so the map never flickers transparent
@@ -132,7 +132,7 @@
         // Expose to CSS so sticky-positioned elements (pinned map on tablet,
         // desktop grid map) can translate in sync with the header. Read via
         // `transform: translateY(var(--header-offset, 0px))` in the map's
-        // sticky rules — see HomeClient.css / ArchivesLayout.css.
+        // sticky rules — see features/galaxy/PinnedMap.css.
         document.documentElement.style.setProperty('--header-offset', offset + 'px');
 
         // --- Header element: direction-aware background + glass class ---
