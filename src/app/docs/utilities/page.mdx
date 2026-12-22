@@ -814,17 +814,11 @@ Uses `campaign.points` (current influence score) divided by `campaign.points_max
 
 ### Homeworld (region 11)
 
-Region 11 is **only** affected by attack events. Campaign score has no effect. Attack events set region 11 to `active` (in progress), `captured` (success), or `lost` (fail).
+Region 11 is `active` while an attack event runs, `captured` when the faction is defeated, and `lost` in all other cases. Campaign score has no effect.
 
-### Event filtering — critical for callers
+### Events
 
-**For live views** (homepage, OG image): only pass events with `status === 'active'`. Completed events are already reflected in the campaign score. Passing completed defend events will incorrectly overwrite score-based sector ownership.
-
-```js
-// Correct (live view)
-const activeEvents = (data.events ?? []).filter((e) => e.status === 'active');
-const mapState = computeMapState(data.status, activeEvents);
-```
+Only events with `status === 'active'` are drawn. A finished event changes nothing, because the campaign score already contains its result.
 
 **For a past event** (war archive, event log): call `computeMapStateAtEvent(event, data)` from `src/shared/utils/game/computeMapStateAtEvent.mjs`. It moves the campaign score of each faction from the last snapshot to the start of the event, then calls `computeMapState` with that score and the events that ran at that moment. The replay follows the rules of the game:
 
@@ -835,14 +829,10 @@ const mapState = computeMapState(data.status, activeEvents);
 
 Between two snapshots the score is an estimate (a straight line). A faction that is almost exactly on a sector border can be drawn one sector too low or too high.
 
-### Defend event behavior
+### Active defend events
 
-Defend events are sorted by `end_time` (most recent wins per region):
-
-- `status === 'active'` — sets `event: 'active'` on the region (visual overlay)
-- `status === 'fail'` — reverts the region **and all regions beyond it** (to region 10) to `lost`
-- `status === 'success'` — sets `event: 'idle'` (preserves score-based status)
-- Region 0 defend events affect Super Earth (`map[3][0]`)
+- Region 1-10: sets `event: 'active'` on the region (visual overlay). The status still comes from the score.
+- Region 0: sets Super Earth (`map[3][0]`) to `active` and every sector of the attacker to `lost`, because its campaign is frozen while the defense runs.
 
 ### Used by
 
