@@ -410,6 +410,7 @@ describe('opengraph-image', () => {
                 pulses: / active"/.test(tag),
                 fill: attribute(tag, 'fill'),
                 stroke: attribute(tag, 'stroke'),
+                dash: attribute(tag, 'stroke-dasharray'),
             }));
 
         const findImg = (node) => {
@@ -439,9 +440,14 @@ describe('opengraph-image', () => {
         }
 
         // Every status with every event, so also each pair computeMapState returns.
-        const STATES = ['captured', 'in_progress', 'lost', 'active', ''].flatMap(
-            (status) => ['', 'active', 'idle'].map((event) => [status, event]),
-        );
+        const STATES = [
+            'captured',
+            'in_progress',
+            'lost',
+            'absent',
+            'active',
+            '',
+        ].flatMap((status) => ['', 'active', 'idle'].map((event) => [status, event]));
 
         test.each(STATES)('status "%s" with event "%s"', async (status, event) => {
             const { page, image } = await drawBoth(uniformMap(status, event));
@@ -452,12 +458,22 @@ describe('opengraph-image', () => {
                 stroke: resolve(EVENT_PEAK.stroke),
             };
             expect(image).toEqual(
-                page.map(({ shape, pulses, fill, stroke }) => ({
+                page.map(({ shape, pulses, fill, stroke, dash }) => ({
                     shape,
                     pulses: false,
+                    dash,
                     ...(pulses ? red : { fill: resolve(fill), stroke: resolve(stroke) }),
                 })),
             );
+        });
+
+        test('a faction that has not joined has a dashed outline in both', async () => {
+            const map = uniformMap('lost', '');
+            for (const sector of Object.values(map[1])) sector.status = 'absent';
+            const { page, image } = await drawBoth(map);
+
+            expect(page.filter((s) => s.dash === '3 9')).toHaveLength(11);
+            expect(image.filter((s) => s.dash === '3 9')).toHaveLength(11);
         });
 
         test('a defended sector is red in the social image, its neighbours are not', async () => {

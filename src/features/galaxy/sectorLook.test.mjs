@@ -35,6 +35,16 @@ describe('sectorLook', () => {
         });
     });
 
+    test('a faction that has not joined: only a dashed outline', () => {
+        expect(look(0, 'absent', 'idle')).toEqual({
+            name: 'absent',
+            hasEvent: false,
+            fill: 'rgba(255, 255, 255, 0)',
+            stroke: 'var(--color-ghost)',
+            dash: '3 9',
+        });
+    });
+
     test('an area that is not in the map state looks lost', () => {
         expect(sectorLook([], 0, 4).name).toBe('lost');
     });

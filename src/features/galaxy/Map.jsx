@@ -59,8 +59,13 @@ function pulseStyle(delays, key) {
  * Colours are SVG attributes, so the hover and pulse rules in Map.css win over them.
  */
 function lookProps(map, faction, sector) {
-    const { name, hasEvent, fill, stroke } = sectorLook(map, faction, sector);
-    return { className: `sector ${name}${hasEvent ? ' active' : ''}`, fill, stroke };
+    const { name, hasEvent, fill, stroke, dash } = sectorLook(map, faction, sector);
+    return {
+        className: `sector ${name}${hasEvent ? ' active' : ''}`,
+        fill,
+        stroke,
+        strokeDasharray: dash,
+    };
 }
 
 export default function Map({ map, pulseDelays }) {

@@ -64,6 +64,11 @@
     fill: rgba(255, 255, 255, 0.12);
 }
 
+/* A faction that has not joined stays an outline. */
+#map.is-sector-linking .sector-linked-faint.absent {
+    stroke: rgba(255, 255, 255, 0.55);
+}
+
 #map.is-sector-linking .sector-linked-strong {
     stroke-width: 3px;
 }

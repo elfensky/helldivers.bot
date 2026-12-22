@@ -1,6 +1,11 @@
 import { computeMapState } from '@/shared/utils/game/computeMapState.mjs';
 import { SECONDS_PER_DAY } from '@/shared/utils/game/warClock.mjs';
-import { CAMPAIGN_STATUS, EVENT_STATUS, EVENT_TYPE } from '@/shared/enums/events.mjs';
+import {
+    CAMPAIGN_STATUS,
+    EVENT_STATUS,
+    EVENT_TYPE,
+    MAP_STATUS,
+} from '@/shared/enums/events.mjs';
 import { SECTOR_COUNT } from '@/shared/enums/worlds.mjs';
 
 const HIDDEN_STATES = [
@@ -121,6 +126,9 @@ function replayFaction(enemy, time, base, next, data) {
  * events that run at that moment. The map shows the start of the event, so it can differ
  * from the first snapshot after it.
  *
+ * A faction that has not joined at that moment is `absent`. Only this map says so: the live
+ * map draws such a faction as `lost` (#469).
+ *
  * Used by `ArchiveMap` (war archive) and `HomeClient` (event log on the homepage).
  *
  * @param {{ start_time: number } | null} selectedEvent - Event to show.
@@ -139,10 +147,18 @@ export function computeMapStateAtEvent(selectedEvent, data) {
     const base = past.at(-1);
     const next = snapshots[past.length];
 
-    return computeMapState(
-        [0, 1, 2].map((enemy) => replayFaction(enemy, time, base, next, data)),
+    const factions = [0, 1, 2].map((enemy) =>
+        replayFaction(enemy, time, base, next, data),
+    );
+    const map = computeMapState(
+        factions,
         events
             .filter((e) => e.start_time <= time && e.end_time > time)
             .map((e) => ({ ...e, status: EVENT_STATUS.ACTIVE })),
     );
+    for (const { enemy, status } of factions) {
+        if (status !== CAMPAIGN_STATUS.HIDDEN) continue;
+        for (const region of Object.values(map[enemy])) region.status = MAP_STATUS.ABSENT;
+    }
+    return map;
 }
