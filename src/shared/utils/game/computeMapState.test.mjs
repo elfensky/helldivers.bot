@@ -37,8 +37,30 @@ describe('computeMapState', () => {
         const map = computeMapState(baseFactions, events);
 
         expect(map[1][3].event).toBe('active');
-        // Status should remain what the points calculation set it to
+        // The points are exactly on the border of sector 3 and 4. The enemy attacks
+        // sector 3, so that is the front, and sector 4 is not reached yet.
+        expect(map[1][3]).toMatchObject({ status: 'in_progress', percent: 100 });
+        expect(map[1][4]).toMatchObject({ status: 'lost', percent: 0 });
+        expect(map[1][2].status).toBe('captured');
+    });
+
+    test('exactly on a sector border without an attack, the next sector is the front', () => {
+        const map = computeMapState(baseFactions);
         expect(map[1][3].status).toBe('captured');
+        expect(map[1][4]).toMatchObject({ status: 'in_progress', percent: 0 });
+    });
+
+    test('an attack does not move the front of a faction when it is not on that border', () => {
+        const attack = (enemy, region) => ({
+            type: 'defend',
+            status: 'active',
+            enemy,
+            region,
+        });
+        // An attack on another sector, and an attack on sector 3 by another faction.
+        const map = computeMapState(baseFactions, [attack(1, 2), attack(0, 3)]);
+        expect(map[1][3].status).toBe('captured');
+        expect(map[1][4].status).toBe('in_progress');
     });
 
     test('attack event active sets homeworld to active', () => {

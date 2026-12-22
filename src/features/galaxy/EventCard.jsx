@@ -4,6 +4,7 @@ import './EventCard.css';
 import { formatNumber } from '@/shared/utils/format/formatNumber.mjs';
 import { PACE_COLORS, FACTION_COLORS } from '@/shared/enums/colors.mjs';
 import { SECTOR_COUNT } from '@/shared/enums/worlds.mjs';
+import { campaignFront } from '@/shared/utils/game/campaignFront.mjs';
 import { countCapturedRegions } from '@/shared/utils/game/countCapturedRegions.mjs';
 import AnimatedStat from '@/shared/components/AnimatedStat/AnimatedStat';
 import { CAMPAIGN_STATUS, EVENT_STATUS, MAP_STATUS } from '@/shared/enums/events.mjs';
@@ -26,24 +27,21 @@ export function computeFrontier(campaignData, factionMap) {
     if (!campaignData || !factionMap || campaignData.status !== CAMPAIGN_STATUS.ACTIVE)
         return null;
 
-    const pointsMax = campaignData.points_max > 0 ? campaignData.points_max : 1;
-    const points = campaignData.points;
-    const pointsPerSector = pointsMax / SECTOR_COUNT;
-    const sectorsEarned = Math.trunc(points / pointsPerSector);
-    const frontier = sectorsEarned + 1;
+    const front = campaignFront(
+        campaignData.points,
+        campaignData.points_max,
+        (sector) => factionMap[sector]?.event === EVENT_STATUS.ACTIVE,
+    );
+    if (front.sector > SECTOR_COUNT) return null; // all sectors captured
 
-    if (frontier > SECTOR_COUNT) return null; // all sectors captured
-
-    const pointsIntoFrontier = points - sectorsEarned * pointsPerSector;
-    const percent = (pointsIntoFrontier / pointsPerSector) * 100;
-    const sectorData = factionMap[frontier];
+    const sectorData = factionMap[front.sector];
 
     return {
-        sector: frontier,
-        region: sectorData?.region || `Sector ${frontier}`,
-        percent,
-        points: Math.round(pointsIntoFrontier),
-        pointsMax: Math.round(pointsPerSector),
+        sector: front.sector,
+        region: sectorData?.region || `Sector ${front.sector}`,
+        percent: front.percent,
+        points: Math.round(front.sectorPoints),
+        pointsMax: Math.round(front.sectorSize),
         event: sectorData?.event || '',
     };
 }

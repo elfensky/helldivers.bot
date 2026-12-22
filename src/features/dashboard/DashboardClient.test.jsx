@@ -98,6 +98,7 @@ vi.mock('@/features/stats/evaluateProgress.mjs', () => ({
 }));
 
 import DashboardClient from '@/features/dashboard/DashboardClient';
+import { computeLiveMapState } from '@/shared/utils/game/computeMapState.mjs';
 
 function makeDashboardMap(overrides = {}) {
     const map = {};
@@ -232,6 +233,50 @@ describe('DashboardClient — regions view toggle persistence', () => {
         const toggle = screen.getByRole('button', { name: /switch to faction/i });
         fireEvent.click(toggle);
         expect(document.cookie).toContain('hd1-regions-view=campaign');
+    });
+});
+
+describe('DashboardClient — defend event exactly on a sector border', () => {
+    afterEach(() => cleanup());
+
+    test('the card shows the running defend (war 160, event 5148)', () => {
+        localStorage.clear();
+        // The Illuminate have 9.0 sectors and attack sector 9.
+        const data = {
+            status: [
+                { enemy: 0, points: 51712, points_max: 387510, status: 'active' },
+                { enemy: 1, points: 196835, points_max: 289050, status: 'active' },
+                { enemy: 2, points: 163098, points_max: 181220, status: 'active' },
+            ],
+            events: [
+                {
+                    type: 'defend',
+                    event_id: 5148,
+                    start_time: 1788736982,
+                    end_time: 1788745982,
+                    region: 9,
+                    enemy: 2,
+                    points: 380,
+                    points_max: 786,
+                    status: 'active',
+                },
+            ],
+        };
+        vi.mocked(useLiveDataContext).mockReturnValue({
+            data,
+            mapState: computeLiveMapState(data),
+            now: 1788737395,
+        });
+        render(<DashboardClient />);
+
+        expect(getCardProps('event-card-2-SECTOR_PROGRESS')).toBeNull();
+        expect(getCardProps('event-card-2-CAPITAL_DEFENSE')).toMatchObject({
+            action: 'defending',
+            region: 'Canes Region',
+            points: 380,
+            pointsMax: 786,
+            endTime: 1788745982,
+        });
     });
 });
 

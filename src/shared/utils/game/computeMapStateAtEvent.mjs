@@ -95,8 +95,7 @@ function replayFaction(enemy, time, base, next, data) {
         if (event.type === EVENT_TYPE.ATTACK) {
             points = pointsMax;
         } else if (event.region > 0) {
-            // One point inside the sector: exactly on its border, computeMapState draws
-            // the next sector as the front.
+            // One point inside the sector, so that rounding cannot move it across a border.
             const border = event.region * sector;
             points = Math.min(border - 1, Math.max(border - sector + 1, points));
         }
