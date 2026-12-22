@@ -29,6 +29,7 @@ graph TD
         DC["detectChanges()"]
         EP["evaluateProgress()"]
         GWO["getWarOutcome()"]
+        SR2["seasonRecord()"]
     end
 
     subgraph Validation["VALIDATION"]
@@ -468,22 +469,47 @@ Same-origin proxy for the Umami tracker script. Receives POST from the client-si
 `src/shared/utils/game/getWarOutcome.mjs`
 
 ```ts
-getWarOutcome(data: { snapshots?, events?, live? }): { outcome: 'victory'|'defeat', reason: string } | null
+getWarOutcome(
+    data: { snapshots?, events?, status? },
+    opts?: { isCurrent?: boolean },
+): { outcome: 'victory'|'defeat'|'running', reason: string, faction: number|null } | null
 ```
 
-Determines whether a war ended in victory or defeat. Extracted from `War.jsx` for reuse.
+Determines how a war ended, or that it still runs. `isCurrent` means that no later season exists yet.
 
 **Decision tree:**
 
 1. No data (all arrays empty) → `null`
-2. All 3 live factions `status === 'defeated'` → `{ outcome: 'victory' }` (early return)
+2. All 3 live factions `status === 'defeated'` → victory (early return)
 3. Victory signal: any snapshot shows all 3 defeated, OR all 3 homeworlds captured via attack events
 4. Defeat signal: last region-0 defend event has `status === 'fail'`
-5. Victory AND no defeat → victory. Defeat signal → defeat. No victory signal → defeat.
+5. Victory AND no defeat → victory. Defeat signal → defeat.
+6. No signal → running when `isCurrent`, else defeat.
 
-**Consumers:** `War.jsx` (UI banner), potentially future features. Note: the OG image route does NOT use this — it derives status directly from events.
+An attack counts as a capture only when its bar is full (`isCapture` in `eventFilters.mjs`). HD1 also closes an attack that still runs when the war ends as `'success'`.
+
+**Consumers:** `seasonRecord` (`/archives`) and `getCrossSeasonStats` (`/stats`). Note: the OG image route does NOT use this. It derives status directly from events.
 
 **Tests:** `src/shared/utils/game/getWarOutcome.test.mjs`
+
+### `seasonRecord`
+
+`src/shared/utils/game/seasonRecord.mjs`
+
+```ts
+seasonRecord(data, opts?: { isCurrent?: boolean }): {
+    outcome, faction, end, durationSec, conquest, peakPlayers, events, snapshots
+}
+```
+
+The one source for the numbers of a war on `/archives`: the cards, the chart, the map and the War Narrative all read it.
+
+- `durationSec` is measured from the first to the last snapshot. `h1_season.season_duration` is 0 for wars that ended before the bot polled.
+- `conquest` is a share from 0 to 100 for each faction. Ten full sectors are 90.9, a fallen homeworld is 100, a hidden faction is `null`.
+- `peakPlayers` is the most players online at once, or `null` for a season without telemetry.
+- `events` and `snapshots` are the input with two source errors removed: an unfinished attack reads as failed, and no snapshot follows the one that closed a won war.
+
+**Tests:** `src/shared/utils/game/seasonRecord.test.mjs`
 
 ---
 

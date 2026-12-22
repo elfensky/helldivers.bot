@@ -1,3 +1,6 @@
+import { EVENT_TYPE, EVENT_STATUS, CAMPAIGN_STATUS } from '@/shared/enums/events.mjs';
+import { isCapture } from '@/shared/utils/game/eventFilters.mjs';
+
 /**
  * Determine war outcome from campaign data.
  *
@@ -6,7 +9,7 @@
  * Victory signals:
  *   1. Live data: all 3 factions have status 'defeated' (current season)
  *   2. ANY snapshot contains all 3 factions with status 'defeated'
- *   3. All 3 enemy homeworlds captured (successful attack events on enemies 0, 1, 2)
+ *   3. All 3 enemy homeworlds captured (`isCapture` attack events on enemies 0, 1, 2)
  *
  * A null or missing faction slot in either `data.status` or a snapshot's
  * `data` array fails the all-defeated check rather than throwing — it is
@@ -18,7 +21,8 @@
  * Decision:
  *   - Victory signal AND no defeat signal → Victory
  *   - Defeat signal → Defeat
- *   - No victory signal → Defeat (war ended without winning)
+ *   - No signal and `isCurrent` → Running
+ *   - No signal, later season exists → Defeat (war ended without winning)
  *   - No data → null (no banner)
  *
  * Faction attribution:
@@ -35,11 +39,10 @@
  * may miss the final moment, but earlier snapshots can capture the all-defeated state.
  *
  * @param {object} data - Campaign data with snapshots[], events[], status[]
- * @returns {{ outcome: 'victory'|'defeat', reason: string, faction: number|null } | null}
+ * @param {{ isCurrent?: boolean }} [opts] - isCurrent: no later season exists yet
+ * @returns {{ outcome: 'victory'|'defeat'|'running', reason: string, faction: number|null } | null}
  */
-import { EVENT_TYPE, EVENT_STATUS, CAMPAIGN_STATUS } from '@/shared/enums/events.mjs';
-
-export function getWarOutcome(data) {
+export function getWarOutcome(data, { isCurrent = false } = {}) {
     const snapshots = data?.snapshots || [];
     const events = data?.events || [];
     const live = data?.status || [];
@@ -51,7 +54,7 @@ export function getWarOutcome(data) {
 
     // Last conquered homeworld (by end_time desc) — used for victory attribution
     const successfulAttacks = events
-        .filter((e) => e.type === EVENT_TYPE.ATTACK && e.status === EVENT_STATUS.SUCCESS)
+        .filter(isCapture)
         .sort((a, b) => (b.end_time ?? 0) - (a.end_time ?? 0));
     const lastConqueredFaction = successfulAttacks[0]?.enemy ?? null;
 
@@ -95,6 +98,9 @@ export function getWarOutcome(data) {
             reason: 'All enemy factions have been defeated.',
             faction: lastConqueredFaction,
         };
+    }
+    if (isCurrent && !victorySignal && !defeatSignal) {
+        return { outcome: 'running', reason: 'The war is still running.', faction: null };
     }
     // defeatSignal OR no victorySignal → defeat
     return {

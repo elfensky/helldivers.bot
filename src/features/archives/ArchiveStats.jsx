@@ -2,7 +2,6 @@ import { StatCard } from '@/features/stats/StatGrid';
 import '@/features/stats/StatGrid.css';
 import { formatCompactDuration } from '@/shared/utils/format/formatCompactDuration.mjs';
 import { formatRatio } from '@/shared/utils/format/formatRatio.mjs';
-import { getWarOutcome } from '@/shared/utils/game/getWarOutcome.mjs';
 import Hijackable from '@/features/ministry/Hijackable';
 import factions, { FACTION_INDEX } from '@/shared/enums/factions.mjs';
 import { EVENT_TYPE, EVENT_STATUS } from '@/shared/enums/events.mjs';
@@ -72,18 +71,17 @@ function difficultyCard(totalDifficulty, successfulMissions) {
  * Handles both views in one component, mirroring how `StatGrid` branches on
  * `faction`.
  */
-export default function ArchiveStats({ faction, events, data, live }) {
+export default function ArchiveStats({ faction, events, record, live }) {
     if (!events?.length) return null;
 
     if (faction === 'global') {
-        const result = getWarOutcome(data);
-        const outcome = result?.outcome ?? 'unknown';
+        const outcome = record?.outcome ?? 'unknown';
         const outcomeColor =
             outcome === 'victory' ? 'success'
             : outcome === 'defeat' ? 'danger'
             : undefined;
         const outcomeFaction =
-            result?.faction != null ? factions[result.faction]?.name : null;
+            record?.faction != null ? factions[record.faction]?.name : null;
         // Per-faction stats are disjoint, so summing the three rows gives the
         // war-wide totals for the average-difficulty ratio.
         const diff = (live ?? []).reduce(
@@ -183,16 +181,8 @@ export default function ArchiveStats({ faction, events, data, live }) {
         topRegion ? (map[factionIndex]?.[Number(topRegion[0])]?.region ?? '—') : '—';
 
     // Final conquest share from the last snapshot.
-    let conquest = '—';
-    const snapshots = data?.snapshots;
-    const pointsMax = data?.points_max;
-    if (snapshots?.length && pointsMax?.points) {
-        const factionData = snapshots[snapshots.length - 1].data?.[factionIndex];
-        const maxPoints = pointsMax.points[factionIndex];
-        if (maxPoints > 0 && factionData?.points != null) {
-            conquest = ((Number(factionData.points) / maxPoints) * 100).toFixed(1) + '%';
-        }
-    }
+    const share = record?.conquest?.[factionIndex];
+    const conquest = share != null ? `${share.toFixed(1)}%` : '—';
 
     const factionLive = live?.find((r) => r.enemy === factionIndex);
 

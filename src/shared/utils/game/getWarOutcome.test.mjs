@@ -176,4 +176,39 @@ describe('getWarOutcome', () => {
         const result = getWarOutcome(data);
         expect(result.outcome).toBe('defeat');
     });
+
+    describe('current war', () => {
+        const active = [{ status: 'active' }, { status: 'active' }, { status: 'active' }];
+        const superEarth = { type: 'defend', region: 0, enemy: 1, end_time: 100 };
+
+        test('is running while neither side has won', () => {
+            const data = {
+                status: active,
+                events: [{ ...superEarth, status: 'success' }],
+            };
+            expect(getWarOutcome(data, { isCurrent: true })).toMatchObject({
+                outcome: 'running',
+                faction: null,
+            });
+        });
+
+        test('keeps a victory or defeat signal, before the next season exists', () => {
+            const lost = { status: active, events: [{ ...superEarth, status: 'fail' }] };
+            const won = { status: active.map(() => ({ status: 'defeated' })) };
+            expect(getWarOutcome(lost, { isCurrent: true })?.outcome).toBe('defeat');
+            expect(getWarOutcome(won, { isCurrent: true })?.outcome).toBe('victory');
+        });
+    });
+
+    test('an attack closed as success with a part-full bar is no homeworld capture', () => {
+        const taken = { type: 'attack', status: 'success', points: 10, points_max: 10 };
+        const data = {
+            events: [
+                { ...taken, enemy: 0, end_time: 100 },
+                { ...taken, enemy: 1, end_time: 200 },
+                { ...taken, enemy: 2, end_time: 300, points: 3 },
+            ],
+        };
+        expect(getWarOutcome(data)?.outcome).toBe('defeat');
+    });
 });

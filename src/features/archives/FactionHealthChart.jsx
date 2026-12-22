@@ -9,7 +9,7 @@ import {
     Tooltip,
     ResponsiveContainer,
 } from 'recharts';
-import { CAMPAIGN_STATUS } from '@/shared/enums/events.mjs';
+import { conquestShare } from '@/shared/utils/game/seasonRecord.mjs';
 import { dayFraction, resolveWarStart } from '@/shared/utils/game/warClock.mjs';
 
 const FACTIONS = [
@@ -52,21 +52,7 @@ function buildChartData(snapshots, pointsMax, warStart) {
             };
 
             for (let i = 0; i < 3; i++) {
-                const faction = parsed[i];
-                if (!faction || faction.status === CAMPAIGN_STATUS.HIDDEN) {
-                    entry[FACTIONS[i].key] = null;
-                } else if (faction.status === CAMPAIGN_STATUS.DEFEATED) {
-                    // Homeworld captured — full conquest
-                    entry[FACTIONS[i].key] = 100;
-                } else {
-                    // Sector progress scaled to 10/11 of chart (sectors 1-10).
-                    // The last 1/11 (90.9% → 100%) represents the homeworld attack.
-                    // A faction at max sector points shows ~91% — "at the gates".
-                    const sectorPct =
-                        maxPoints[i] > 0 ? faction.points / maxPoints[i] : 0;
-                    entry[FACTIONS[i].key] =
-                        Math.round(sectorPct * (10 / 11) * 1000) / 10;
-                }
+                entry[FACTIONS[i].key] = conquestShare(parsed[i], maxPoints[i]);
             }
 
             return entry;

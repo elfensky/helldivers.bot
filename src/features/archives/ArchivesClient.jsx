@@ -73,6 +73,7 @@ import { FACTION_KEY } from '@/shared/preferences/faction.mjs';
  */
 export default function ArchivesClient({
     data,
+    record,
     narrativeBeats,
     seasons,
     currentSeason,
@@ -158,13 +159,14 @@ export default function ArchivesClient({
                         live={data?.status}
                         faction={faction}
                         events={events}
-                        seasonDuration={data?.season_duration}
+                        seasonDuration={record?.durationSec}
+                        peakPlayers={record?.peakPlayers}
                         warStart={data?.war_start}
                     />
                     <ArchiveStats
                         faction={faction}
                         events={events}
-                        data={data}
+                        record={record}
                         live={data?.status}
                     />
                 </section>

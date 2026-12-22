@@ -172,6 +172,15 @@ describe('buildWarNarrative', () => {
         expect(last.text).toMatch(/The war is won|Super Earth endures/);
     });
 
+    it('writes no closing beat while the war is running', () => {
+        const data = fixture();
+        const running = { outcome: 'running', faction: null, end: WAR_START + 20 * DAY };
+        const closed = buildWarNarrative(data);
+        const open = buildWarNarrative(data, null, running);
+        expect(open).toHaveLength(closed.length - 1);
+        expect(open.map((b) => b.text)).not.toContain(closed[closed.length - 1].text);
+    });
+
     it('falls back to the earliest event when war_start is absent', () => {
         const data = fixture();
         delete data.war_start;
