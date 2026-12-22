@@ -31,6 +31,9 @@ The live home page: galaxy map, stat grid, event cards, event log, connection st
 - Key components: `HomeClient` (page shell), `DashboardClient`, `Map`, `StatGrid`,
   `EventCard`, `EventLog`, `NextWaveCard`, `StatusDot`, `LiveToasts`, `FactionTabs`,
   `HeaderNav`/`BottomNav`.
+- `factionCards(data, mapState, view, now)` decides which card each enemy shows and all its values;
+  `DashboardClient` only renders the list. The order is: Super Earth's defense, the homeworld assault,
+  the defense at the front, the quiet front.
 - Layout: mobile-first single column, map above the sidebar. At `lg:` a two-column grid, sidebar
   left and map right. The map column is sticky at `top: 80px`, and its width follows the viewport
   height. Grid columns wrap `1fr` in `minmax()`, never bare `1fr`.

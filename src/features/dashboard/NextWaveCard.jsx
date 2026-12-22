@@ -3,37 +3,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import '@/features/galaxy/EventCard.css';
+import { formatEtaHours, formatEtaRange } from '@/shared/utils/format/formatEta.mjs';
 import { dayOf } from '@/shared/utils/game/warClock.mjs';
-
-/**
- * Hours formatter — mirrors EventCard.jsx's `formatEtaHours` (module-private
- * there; galaxy and dashboard features stay decoupled) so the wave ETA reads
- * exactly like the assault ETA: minutes below 1h, whole hours below 48h,
- * whole days beyond.
- *
- * @param {number} h hours
- * @returns {string}
- */
-function formatEtaHours(h) {
-    const clamped = Math.max(0, h);
-    if (clamped < 1) return `${Math.round(clamped * 60)}m`;
-    if (clamped < 48) return `${Math.round(clamped)}h`;
-    return `${Math.round(clamped / 24)}d`;
-}
-
-/**
- * Range with the unit written once when both bounds share it — mirrors
- * EventCard.jsx's `formatEtaRange`: `14-32h`, `30m-2h` when mixed.
- *
- * @param {number} lo hours
- * @param {number} hi hours
- * @returns {string}
- */
-function formatEtaRange(lo, hi) {
-    const a = formatEtaHours(lo);
-    const b = formatEtaHours(hi);
-    return a.slice(-1) === b.slice(-1) ? `${a.slice(0, -1)}-${b}` : `${a}-${b}`;
-}
 
 /**
  * @param {number} t unix seconds
