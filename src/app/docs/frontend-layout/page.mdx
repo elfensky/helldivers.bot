@@ -19,7 +19,11 @@ header coupling, and the tablet background-mirroring pipeline.
 | ------------------- | ----------------------------------------------------- | ------- |
 | Mobile (`<768px`)   | Normal flow by default; `position: sticky` on FAB pin | Visible |
 | Tablet (768–1023)   | Same as mobile, plus the scroll-hiding header         | Visible |
+| Phone on its side   | The desktop columns, with a smaller map               | Hidden  |
 | Desktop (`≥1024px`) | `position: sticky` in a real grid cell; no toggle     | Hidden  |
+
+"Phone on its side" is a landscape window from 640px wide and at most 500px
+high — see [Phone on its side](#phone-on-its-side).
 
 On `/` the FAB defaults to **unpinned** — the user has to tap to pin.
 On `/archives` the FAB defaults to **pinned** (`useState(true)`) — the
@@ -396,6 +400,38 @@ breakpoints) are explicitly reset inside the lg+ media block:
 
 So even if the user pins on mobile and then resizes to desktop, the
 grid cell behaves exactly as if the modifier classes weren't there.
+
+## Phone on its side
+
+A landscape phone is too low for a pinned map above the event log: at
+667 × 375 the log kept 9px. So the desktop grid also applies to a low
+landscape window. The second half of this media query is the only difference
+from the lg+ block above:
+
+```css
+@media (min-width: 1024px),
+    (min-width: 640px) and (orientation: landscape) and (max-height: 500px) {
+    /* the lg+ rules */
+}
+```
+
+A second block, for the low window only, sizes the map to fit between the
+80px header and the 48px bottom bar, and gives the log the rest:
+
+```css
+.home-grid {
+    grid-template-columns: minmax(0, 1fr) calc(
+            (100dvh - 80px - 48px - 1rem) * 806.93 / 868.81
+        );
+}
+.home-map {
+    max-height: calc(100dvh - 80px - 48px - 1rem);
+}
+```
+
+`orientation: landscape` keeps a small upright phone on the mobile layout
+when its browser bars make the window low. `pageWidths.visual.test.jsx`
+checks that the log keeps at least 200px of height on three phone sizes.
 
 ## Reference: source files
 

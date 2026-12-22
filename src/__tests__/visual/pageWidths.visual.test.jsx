@@ -30,12 +30,31 @@ const FULL_CONTENT = 1344; // 84rem
 const MIN_MARGIN = 24;
 const MIN_LOG = 384; // the longest card title needs 382 px
 
+// Phones on their side: iPhone SE, 14 and 14 Pro Max.
+const SIDEWAYS = [
+    [667, 375],
+    [844, 390],
+    [932, 430],
+];
+const HEADER = 80;
+const BOTTOM_BAR = 48; // shown below 768 px
+const MIN_LOG_HEIGHT = 200; // two event cards of 81 px, with a date heading
+
 const base = liveStore();
 const store = {
     ...base,
     data: {
         ...base.data,
-        events: [makeEvent(), makeEvent({ type: 'defend', enemy: 2 })],
+        // One event a day, so the log is long enough to scroll under a pinned map.
+        events: Array.from({ length: 12 }, (_, i) =>
+            makeEvent({
+                type: i % 2 ? 'defend' : 'attack',
+                enemy: i % 3,
+                start_time: makeEvent().start_time - i * 86400,
+                end_time: makeEvent().end_time - i * 86400,
+                status: i ? 'success' : 'active',
+            }),
+        ),
     },
 };
 
@@ -54,6 +73,7 @@ const PAGES = {
         ui: <HomeClient />,
         content: () => inner('.home-grid'),
         log: () => box('.home-sidebar').width,
+        map: '.home-map',
     },
     archives: {
         ui: (
@@ -71,6 +91,7 @@ const PAGES = {
             return [left, right];
         },
         log: () => box('.archives-event-col').width,
+        map: '.archives-map-col',
     },
     docs: {
         ui: (
@@ -120,6 +141,36 @@ for (const [name, { ui, content, log, text }] of Object.entries(PAGES)) {
             }
             if (log && width >= 1024 && log() < MIN_LOG)
                 fault(`event log has ${Math.round(log())} px`);
+        }
+        expect(faults).toEqual([]);
+    });
+}
+
+for (const [name, { ui, map }] of Object.entries(PAGES).filter(([, p]) => p.map)) {
+    test(`phone on its side — ${name}`, async () => {
+        const faults = [];
+        const { root } = renderVisual(ui, { store });
+        await expect.element(root).toBeInTheDocument();
+        document.querySelector('[aria-label="Pin map to top"]')?.click();
+        for (const [width, height] of SIDEWAYS) {
+            await page.viewport(width, height);
+            const cards = document.querySelectorAll('[data-event-key]');
+            cards[cards.length >> 1].scrollIntoView({ block: 'center' });
+            await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+
+            const card = cards[cards.length >> 1].getBoundingClientRect();
+            const mapBox = box(map);
+            const bottom = height - (width < 768 ? BOTTOM_BAR : 0);
+            const mapAbove = mapBox.left < card.right && mapBox.right > card.left;
+            const free = Math.round(
+                bottom - Math.max(HEADER, mapAbove ? mapBox.bottom : 0),
+            );
+            if (free < MIN_LOG_HEIGHT)
+                faults.push(`${width}x${height}: event log has ${free} px of height`);
+            if (mapBox.top < HEADER - 1 || mapBox.bottom > bottom)
+                faults.push(
+                    `${width}x${height}: map from ${Math.round(mapBox.top)} to ${Math.round(mapBox.bottom)} is not fully visible`,
+                );
         }
         expect(faults).toEqual([]);
     });

@@ -7,7 +7,7 @@
  *   Sidebar contains dashboard (season, regions, stats) then event log.
  *   User can pin the map via the FAB, which adds `.home-map--sticky`.
  *
- * Desktop (lg+): two-column grid.
+ * Desktop (lg+), and a phone on its side: two-column grid.
  *   Left column: sidebar — dashboard (regions, stats) then event log.
  *   Right column: sticky galaxy map, pinned at top:80px as the sidebar
  *   scrolls past.
@@ -235,7 +235,7 @@
 }
 
 /* Floating action button: toggle map visibility on mobile.
- * Mirrors .archives-map-toggle — fixed bottom-right, hidden at lg:.
+ * Mirrors .archives-map-toggle — fixed bottom-right, hidden in two columns.
  * Positioned above the BottomNav (h-14 = 56px). */
 .home-map-toggle {
     position: fixed;
@@ -257,7 +257,8 @@
     cursor: pointer;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1024px),
+    (min-width: 640px) and (orientation: landscape) and (max-height: 500px) {
     .home-grid {
         display: grid;
         grid-template-columns: minmax(24rem, 1fr) minmax(
@@ -350,5 +351,20 @@
        and the sticky pinning makes a show/hide button redundant. */
     .home-map-toggle {
         display: none;
+    }
+}
+
+/* Phone on its side: too low for a map above the log, so it gets the desktop
+ * columns. The map fits between the 80px header and the 48px bottom bar, and
+ * the log takes the rest. */
+@media (min-width: 640px) and (max-width: 1023px) and (orientation: landscape) and (max-height: 500px) {
+    .home-grid {
+        grid-template-columns: minmax(0, 1fr) calc(
+                (100dvh - 80px - 48px - 1rem) * 806.93 / 868.81
+            );
+    }
+
+    .home-map {
+        max-height: calc(100dvh - 80px - 48px - 1rem);
     }
 }
