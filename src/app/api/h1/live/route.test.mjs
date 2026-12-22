@@ -4,8 +4,8 @@ import { expectErrorEnvelope } from '@test-utils';
 // Mock dependencies before import. The route now calls computeLiveMapState,
 // which internally filters and delegates to computeMapState; we stub both
 // to keep the tests focused on route-level wiring rather than map maths.
-vi.mock('@/db/queries/getCampaign', () => ({
-    getCampaign: vi.fn(),
+vi.mock('@/db/queries/getLiveCampaign', () => ({
+    getLiveCampaign: vi.fn(),
 }));
 vi.mock('@/shared/utils/game/computeMapState', () => ({
     computeMapState: vi.fn(),
@@ -14,7 +14,7 @@ vi.mock('@/shared/utils/game/computeMapState', () => ({
 // getCacheControl comes from the env-free @/config/policy.mjs, so it runs
 // unmocked here — the no-store assertion below checks the real tier table.
 
-const { getCampaign } = await import('@/db/queries/getCampaign');
+const { getLiveCampaign } = await import('@/db/queries/getLiveCampaign');
 const { computeLiveMapState } = await import('@/shared/utils/game/computeMapState');
 const { GET, POST, PUT, DELETE, PATCH, OPTIONS } =
     await import('@/app/api/h1/live/route');
@@ -35,7 +35,7 @@ describe('GET /api/h1/live', () => {
         };
         const mockMapState = [0.5];
 
-        getCampaign.mockResolvedValue(mockCampaign);
+        getLiveCampaign.mockResolvedValue(mockCampaign);
         computeLiveMapState.mockReturnValue(mockMapState);
 
         const response = await GET();
@@ -70,7 +70,7 @@ describe('GET /api/h1/live', () => {
             ],
             status: [{ enemy: 'bugs', points: 50, points_max: 100 }],
         };
-        getCampaign.mockResolvedValue(mockCampaign);
+        getLiveCampaign.mockResolvedValue(mockCampaign);
         computeLiveMapState.mockReturnValue([]);
 
         await GET();
@@ -83,7 +83,7 @@ describe('GET /api/h1/live', () => {
 
     test('handles empty events array (forwards payload as-is)', async () => {
         const mockCampaign = { season: 1, events: [], status: [] };
-        getCampaign.mockResolvedValue(mockCampaign);
+        getLiveCampaign.mockResolvedValue(mockCampaign);
         computeLiveMapState.mockReturnValue([]);
 
         await GET();
@@ -93,24 +93,24 @@ describe('GET /api/h1/live', () => {
 
     test('treats missing events field as part of the same forwarded payload', async () => {
         const mockCampaign = { season: 1, status: [] };
-        getCampaign.mockResolvedValue(mockCampaign);
+        getLiveCampaign.mockResolvedValue(mockCampaign);
         computeLiveMapState.mockReturnValue([]);
 
         await GET();
 
         // computeLiveMapState handles the events ?? [] default internally —
-        // the route forwards whatever getCampaign returned without massaging.
+        // the route forwards whatever getLiveCampaign returned without massaging.
         expect(computeLiveMapState).toHaveBeenCalledWith(mockCampaign);
     });
 
-    test('returns 500 with the full error envelope when getCampaign rejects', async () => {
-        getCampaign.mockRejectedValue(new Error('DB connection failed'));
+    test('returns 500 with the full error envelope when getLiveCampaign rejects', async () => {
+        getLiveCampaign.mockRejectedValue(new Error('DB connection failed'));
         computeLiveMapState.mockReturnValue([]);
 
         const response = await GET();
-        // Lock that getCampaign WAS invoked — otherwise a route that never
+        // Lock that getLiveCampaign WAS invoked — otherwise a route that never
         // touches the DB would also produce a 500 envelope.
-        expect(getCampaign).toHaveBeenCalledTimes(1);
+        expect(getLiveCampaign).toHaveBeenCalledTimes(1);
         // And computeLiveMapState was NOT called (we short-circuit on the error).
         expect(computeLiveMapState).not.toHaveBeenCalled();
         expect(response.status).toBe(500);
@@ -121,12 +121,12 @@ describe('GET /api/h1/live', () => {
         });
     });
 
-    test('returns 500 with "No campaign data" envelope when getCampaign returns null', async () => {
-        getCampaign.mockResolvedValue(null);
+    test('returns 500 with "No campaign data" envelope when getLiveCampaign returns null', async () => {
+        getLiveCampaign.mockResolvedValue(null);
         computeLiveMapState.mockReturnValue([]);
 
         const response = await GET();
-        expect(getCampaign).toHaveBeenCalledTimes(1);
+        expect(getLiveCampaign).toHaveBeenCalledTimes(1);
         expect(computeLiveMapState).not.toHaveBeenCalled();
         expect(response.status).toBe(500);
         const body = await response.json();
@@ -141,7 +141,7 @@ describe('GET /api/h1/live', () => {
             status: [],
             big_id: safeBig,
         };
-        getCampaign.mockResolvedValue(mockCampaign);
+        getLiveCampaign.mockResolvedValue(mockCampaign);
         computeLiveMapState.mockReturnValue([]);
 
         const response = await GET();
@@ -162,7 +162,7 @@ describe('GET /api/h1/live', () => {
         // matching contract change in clients — at which point this test
         // should flip to assert the safer behaviour.
         const unsafeBig = 9007199254740993n; // > MAX_SAFE_INTEGER by 1
-        getCampaign.mockResolvedValue({
+        getLiveCampaign.mockResolvedValue({
             season: 1,
             events: [],
             status: [],

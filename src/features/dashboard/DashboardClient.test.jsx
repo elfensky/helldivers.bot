@@ -91,7 +91,14 @@ vi.mock('@/shared/components/FactionTabs', () => ({
     ),
 }));
 vi.mock('@/features/stats/StatGrid', () => ({
-    default: ({ faction }) => <div data-testid="stat-grid">{faction}</div>,
+    default: ({ faction, playersAvg24h, killsTrend }) => (
+        <div
+            data-testid="stat-grid"
+            data-baselines={JSON.stringify({ playersAvg24h, killsTrend })}
+        >
+            {faction}
+        </div>
+    ),
 }));
 vi.mock('@/features/stats/evaluateProgress.mjs', () => ({
     evaluateProgress: vi.fn(() => null),
@@ -505,6 +512,40 @@ describe('DashboardClient — campaign view passes cumulative points', () => {
         // pointsPerSector = 500K; sectorsEarned = 6; pointsIntoFrontier = 200K
         expect(props.points).toBe(200_000);
         expect(props.pointsMax).toBe(500_000);
+    });
+});
+
+describe('DashboardClient — 24h baselines', () => {
+    afterEach(() => cleanup());
+
+    test('StatGrid gets the baselines of the newest live update', () => {
+        const update = (global, ago24h) =>
+            vi.mocked(useLiveDataContext).mockReturnValue({
+                data: {
+                    status: [{ enemy: 0, points: 0, points_max: 1, status: 'active' }],
+                    events: [],
+                    season: 42,
+                    playersAvg24h: { global },
+                    killsTrend: { global: { ago24h, ago48h: 0 } },
+                },
+                mapState: baseMapState,
+                status: 'live',
+                prevData: null,
+                isLeader: true,
+            });
+        const baselines = () =>
+            JSON.parse(screen.getByTestId('stat-grid').dataset.baselines);
+
+        update(65, 1000);
+        const { rerender } = render(<DashboardClient />);
+        expect(baselines().killsTrend.global.ago24h).toBe(1000);
+
+        update(80, 4000);
+        rerender(<DashboardClient key="next-poll" />);
+        expect(baselines()).toEqual({
+            playersAvg24h: { global: 80 },
+            killsTrend: { global: { ago24h: 4000, ago48h: 0 } },
+        });
     });
 });
 

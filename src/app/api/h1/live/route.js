@@ -4,13 +4,13 @@ import { errorResponse, successResponse } from '@/shared/utils/api/responses.mjs
 import { methodNotAllowed } from '@/shared/utils/api/methodNotAllowed.mjs';
 import { reportError } from '@/shared/utils/observability.mjs';
 import { getCacheControl } from '@/config/policy.mjs';
-import { getCampaign } from '@/db/queries/getCampaign.mjs';
+import { getLiveCampaign } from '@/db/queries/getLiveCampaign.mjs';
 import { computeLiveMapState } from '@/shared/utils/game/computeMapState.mjs';
 
 export async function GET() {
     const start = performance.now();
 
-    const { data, error } = await tryCatch(getCampaign());
+    const { data, error } = await tryCatch(getLiveCampaign());
     if (error || !data) {
         if (error) reportError(error, { route: '/api/h1/live', stage: 'get-campaign' });
         return errorResponse(500, start, error?.message ?? 'No campaign data');

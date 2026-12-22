@@ -2,10 +2,6 @@ import { cookies } from 'next/headers';
 import { SITE_URL } from '@/config/site.mjs';
 import JsonLd from '@/shared/components/JsonLd';
 import HomeClient from '@/features/dashboard/HomeClient';
-import { getCampaign } from '@/db/queries/getCampaign.mjs';
-import { getPlayersAvg24h } from '@/db/queries/getPlayersAvg24h.mjs';
-import { getKillsTrend } from '@/db/queries/getKillsTrend.mjs';
-import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 import { FACTION_KEY, validateFaction } from '@/shared/preferences/faction.mjs';
 import {
     REGIONS_VIEW_KEY,
@@ -68,18 +64,6 @@ export default async function HomePage() {
     const initialRegionsView = validateRegionsView(c.get(REGIONS_VIEW_KEY)?.value);
     const initialSortOrder = validateSortOrder(c.get(SORT_ORDER_KEY)?.value);
 
-    // `getCampaign()` is React-cached, so this is a no-op DB hit — it's
-    // already been called in the layout. We only need the season number
-    // to fetch the 24h baselines for the stat card subtitles.
-    const { data: campaign } = await tryCatch(getCampaign());
-    const [playersRes, killsRes] =
-        campaign ?
-            await Promise.all([
-                tryCatch(getPlayersAvg24h(campaign.season)),
-                tryCatch(getKillsTrend(campaign.season)),
-            ])
-        :   [{ data: null }, { data: null }];
-
     return (
         <>
             <JsonLd data={structuredData} />
@@ -87,15 +71,6 @@ export default async function HomePage() {
                 initialFaction={initialFaction}
                 initialRegionsView={initialRegionsView}
                 initialSortOrder={initialSortOrder}
-                playersAvg24h={playersRes.data ?? null}
-                // getKillsTrend builds its result with dynamic keys, so TS
-                // infers the bare `{}` shape; the runtime value is the
-                // documented KillsTrend map.
-                killsTrend={
-                    /** @type {import('@/features/stats/StatGrid').KillsTrend | null} */ (
-                        killsRes.data ?? null
-                    )
-                }
             />
         </>
     );

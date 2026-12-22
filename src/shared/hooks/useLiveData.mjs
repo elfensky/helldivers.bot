@@ -28,7 +28,7 @@ import { guardedReload, clearReloadGuard } from '@/shared/utils/reloadGuard.mjs'
 // Version-suffixed: bump the `-vN` suffix whenever the cached payload shape
 // changes (new/renamed/retyped fields). Old entries are then never read again
 // and naturally abandoned, avoiding hydration mismatches from stale caches.
-const CACHE_KEY = 'hd1-live-cache-v1';
+const CACHE_KEY = 'hd1-live-cache-v2';
 const POLL_INTERVAL = 10_000;
 // A rolling update serves both builds for ~20-35 s. A reload inside that window gets the
 // new HTML, but some of its chunk requests reach the old replica and answer 404.
@@ -42,6 +42,14 @@ function loadCachedState() {
     } catch {
         return null;
     }
+}
+
+/**
+ * @param {object | null | undefined} data - Campaign payload
+ * @returns {number} Its `last_updated` in ms (a Date from RSC, an ISO string from JSON), or 0
+ */
+function updatedAt(data) {
+    return data?.last_updated ? new Date(data.last_updated).getTime() : 0;
 }
 
 function saveCachedState(data, mapState) {
@@ -286,7 +294,8 @@ function teardownLeader() {
  * - Malformed responses are treated as poll failures (status → 'offline').
  * - BroadcastChannel leader election ensures only one tab fires OS
  *   notifications. Leaders yield on conflicting claims to prevent dupes.
- * - Fallback chain: live poll → server-rendered → localStorage cache → null.
+ * - Fallback chain: live poll → server-rendered or localStorage cache, whichever is
+ *   newer → null.
  *
  * @param {object | null} initialData - Server-rendered campaign data (null if offline).
  * @param {object | null} initialMapState - Server-rendered map state (null if offline).
@@ -297,8 +306,11 @@ export function useLiveData(initialData, initialMapState, initialNow) {
     const [snapshot, setSnapshot] = useState(INITIAL_STORE);
 
     useEffect(() => {
-        // Seed from localStorage cache (runs after hydration — no SSR mismatch)
-        if (cachedState?.data && !store.data) {
+        // Seed from localStorage cache (runs after hydration — no SSR mismatch), but only
+        // when it is newer than the server render: offline, the service worker serves a page
+        // that can be a day old.
+        const isCacheNewer = updatedAt(cachedState?.data) > updatedAt(initialData);
+        if (isCacheNewer && !store.data) {
             store = {
                 ...store,
                 data: cachedState.data,
