@@ -100,6 +100,10 @@ reaches `develop` through its own PR.
   (`upsertEvent` skips `event.season !== season`).
 - **All dates render in UTC** (`timeZone: 'UTC'` at every render-time consumer) — locale divergence on
   the client caused the #418/#496 hydration class.
+- **One clock for the live page.** Client components that render on the server read the time from `now` of
+  `useLiveDataContext()`, never from `Date.now()` during render; two clocks give two texts (#418). A
+  component that ticks every second keeps its own timer.
+  `src/features/dashboard/HomeClient.hydration.test.jsx` guards it.
 - **Stale-version reload** has exactly three layers, all sharing `guardedReload()`
   (`src/shared/utils/reloadGuard.mjs`: localStorage circuit breaker, 30 s TTL, max 3 attempts). Never add
   an unguarded `location.reload()`.

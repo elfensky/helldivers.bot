@@ -175,6 +175,7 @@ vi.mock('@/shared/providers/LiveDataContext.mjs', () => ({
         status: 'live',
         prevData: null,
         isLeader: false,
+        now: Math.floor(Date.now() / 1000),
     })),
 }));
 

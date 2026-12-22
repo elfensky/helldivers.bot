@@ -102,6 +102,7 @@ export function liveStore(overrides = {}) {
         status: 'live',
         prevData: null,
         isLeader: true,
+        now: NOW_S,
         ...overrides,
     };
 }

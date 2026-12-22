@@ -48,10 +48,8 @@ export function computeFrontier(campaignData, factionMap) {
     };
 }
 
-function EventCountdown({ endTime }) {
-    const [remaining, setRemaining] = useState(
-        () => endTime - Math.floor(Date.now() / 1000),
-    );
+function EventCountdown({ endTime, now }) {
+    const [remaining, setRemaining] = useState(() => endTime - now);
 
     useEffect(() => {
         setRemaining(endTime - Math.floor(Date.now() / 1000));
@@ -282,6 +280,7 @@ export default function EventCard({
     factionIndex,
     pace,
     endTime,
+    now,
     barLabel,
     pulseDelay,
     view = 'sector',
@@ -428,7 +427,7 @@ export default function EventCard({
                     <span className="sector-card-points">
                         <AnimatedStat value={points} /> / {formatNumber(pointsMax)}
                     </span>
-                    {endTime && <EventCountdown endTime={endTime} />}
+                    {endTime && <EventCountdown endTime={endTime} now={now} />}
                     {!barLabel && pace && (
                         <>
                             <span className="sector-card-sep">&middot;</span>

@@ -1,19 +1,7 @@
-import { vi } from 'vitest';
 import { evaluateProgress } from '@/features/stats/evaluateProgress.mjs';
 
 describe('evaluateProgress', () => {
-    // Pin Date.now() to avoid flaky timing between test setup and function call
-    const fakeNowMs = 1_700_000_000_000; // arbitrary fixed timestamp
-    const now = Math.floor(fakeNowMs / 1000);
-
-    beforeEach(() => {
-        vi.useFakeTimers();
-        vi.setSystemTime(fakeNowMs);
-    });
-
-    afterEach(() => {
-        vi.useRealTimers();
-    });
+    const now = 1_700_000_000; // arbitrary fixed timestamp
 
     test('returns structured object with "ahead" status when points exceed expected + buffer', () => {
         const event = {
@@ -23,7 +11,7 @@ describe('evaluateProgress', () => {
             points_max: 1000,
             status: 'active',
         };
-        const result = evaluateProgress(event);
+        const result = evaluateProgress(event, now);
         expect(result).not.toBeNull();
         expect(result.status).toBe('ahead');
         expect(result.delta).toBeGreaterThan(0);
@@ -43,7 +31,7 @@ describe('evaluateProgress', () => {
             points_max: 1000,
             status: 'active',
         };
-        const result = evaluateProgress(event);
+        const result = evaluateProgress(event, now);
         expect(result).not.toBeNull();
         expect(result.status).toBe('behind');
         expect(result.delta).toBeGreaterThan(0);
@@ -57,7 +45,7 @@ describe('evaluateProgress', () => {
             points_max: 1000,
             status: 'active',
         };
-        const result = evaluateProgress(event);
+        const result = evaluateProgress(event, now);
         expect(result).not.toBeNull();
         expect(result.status).toBe('on_track');
     });
@@ -70,7 +58,7 @@ describe('evaluateProgress', () => {
             points_max: 1000,
             status: 'success',
         };
-        expect(evaluateProgress(event)).toBeNull();
+        expect(evaluateProgress(event, now)).toBeNull();
     });
 
     test('returns null when elapsedTime is zero (event just started)', () => {
@@ -81,7 +69,7 @@ describe('evaluateProgress', () => {
             points_max: 1000,
             status: 'active',
         };
-        expect(evaluateProgress(event)).toBeNull();
+        expect(evaluateProgress(event, now)).toBeNull();
     });
 
     test('returns null when totalTime is zero (invalid event)', () => {
@@ -92,7 +80,7 @@ describe('evaluateProgress', () => {
             points_max: 1000,
             status: 'active',
         };
-        expect(evaluateProgress(event)).toBeNull();
+        expect(evaluateProgress(event, now)).toBeNull();
     });
 
     test('handles expired event (remainingTime <= 0) without crashing', () => {
@@ -104,7 +92,7 @@ describe('evaluateProgress', () => {
             status: 'active',
         };
         // Should still return a result (event hasn't been marked as success/fail yet)
-        const result = evaluateProgress(event);
+        const result = evaluateProgress(event, now);
         expect(result).not.toBeNull();
         expect(result.requiredRate).toBe(Infinity);
         expect(Number.isFinite(result.currentRate)).toBe(true);

@@ -78,7 +78,7 @@ export default function DashboardClient({
     playersAvg24h = null,
     killsTrend = null,
 }) {
-    const { data, mapState } = useLiveDataContext();
+    const { data, mapState, now } = useLiveDataContext();
     const [faction, setFaction] = usePersistedState(FACTION_KEY, initialFaction);
     const [regionsView, setRegionsView] = usePersistedState(
         REGIONS_VIEW_KEY,
@@ -137,12 +137,10 @@ export default function DashboardClient({
                         points={superEarthDefendEvent.points}
                         pointsMax={superEarthDefendEvent.points_max}
                         factionIndex={index}
-                        pace={evaluateProgress(superEarthDefendEvent)}
+                        pace={evaluateProgress(superEarthDefendEvent, now)}
                         endTime={superEarthDefendEvent.end_time}
-                        eventEta={eventForecast(
-                            superEarthDefendEvent,
-                            Math.floor(Date.now() / 1000),
-                        )}
+                        now={now}
+                        eventEta={eventForecast(superEarthDefendEvent, now)}
                         pulseDelay={pulseDelays.get(`${index}-0`)}
                         // Sector-view (default) card — factionMap is only read
                         // in campaign view, so undefined is intentional here.
@@ -224,19 +222,16 @@ export default function DashboardClient({
                     points={metaPoints}
                     pointsMax={metaPointsMax}
                     factionIndex={index}
-                    pace={showEvent ? evaluateProgress(activeEvent) : null}
+                    pace={showEvent ? evaluateProgress(activeEvent, now) : null}
                     endTime={showEvent ? activeEvent.end_time : undefined}
+                    now={now}
                     alert={isCampaignView && !!activeEvent}
                     etaForecast={
                         isCampaignView ?
-                            attackForecast(data, index, Math.floor(Date.now() / 1000))
-                        :   sectorForecast(data, index, Math.floor(Date.now() / 1000))
+                            attackForecast(data, index, now)
+                        :   sectorForecast(data, index, now)
                     }
-                    eventEta={
-                        showEvent ?
-                            eventForecast(activeEvent, Math.floor(Date.now() / 1000))
-                        :   null
-                    }
+                    eventEta={showEvent ? eventForecast(activeEvent, now) : null}
                     pulseDelay={
                         activeEvent ?
                             pulseDelays.get(`${activeEvent.enemy}-${activeEvent.region}`)
@@ -284,13 +279,10 @@ export default function DashboardClient({
                         attackEvent ? attackEvent.points_max : homeworld.points_max
                     }
                     factionIndex={index}
-                    pace={attackEvent ? evaluateProgress(attackEvent) : null}
+                    pace={attackEvent ? evaluateProgress(attackEvent, now) : null}
                     endTime={attackEvent?.end_time}
-                    eventEta={
-                        attackEvent ?
-                            eventForecast(attackEvent, Math.floor(Date.now() / 1000))
-                        :   null
-                    }
+                    now={now}
+                    eventEta={attackEvent ? eventForecast(attackEvent, now) : null}
                     pulseDelay={
                         attackEvent ?
                             pulseDelays.get(`${attackEvent.enemy}-${attackEvent.region}`)

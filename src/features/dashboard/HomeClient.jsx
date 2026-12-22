@@ -110,7 +110,7 @@ export default function HomeClient({
     playersAvg24h = null,
     killsTrend = null,
 }) {
-    const { data, mapState: liveMapState } = useLiveDataContext();
+    const { data, mapState: liveMapState, now } = useLiveDataContext();
     const events = data?.events ?? [];
     const pulseDelays = computePulseDelays(events);
     const { selectedEvent, railRef } = useScrollEvent(events);
@@ -119,9 +119,8 @@ export default function HomeClient({
     // scheduler's dice roll, the counteroffensive clock while an assault
     // gates them. Renders as the event log's "FUTURE" group (neither active
     // → no group at all).
-    const nowSeconds = Math.floor(Date.now() / 1000);
-    const forecast = waveForecast(data, nowSeconds);
-    const counter = counterattackForecast(data, nowSeconds);
+    const forecast = waveForecast(data, now);
+    const counter = counterattackForecast(data, now);
     // Mobile-only: toggle whether the galaxy map is `position: sticky` so
     // it pins at the top as the user scrolls. Default off — map scrolls
     // away with the hero like normal flow; user pins it via the FAB.
@@ -174,7 +173,7 @@ export default function HomeClient({
                                     forecast={forecast}
                                     counter={counter}
                                     warStart={data?.war_start ?? null}
-                                    now={nowSeconds}
+                                    now={now}
                                 />
                             :   null
                         }

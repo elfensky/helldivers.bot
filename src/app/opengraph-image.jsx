@@ -259,7 +259,7 @@ export default async function Image() {
     } else if (events.length > 0) {
         const activeEvent = events.find((e) => e.status === EVENT_STATUS.ACTIVE);
         if (activeEvent) {
-            const pace = evaluateProgress(activeEvent);
+            const pace = evaluateProgress(activeEvent, Math.floor(Date.now() / 1000));
             const PACE_STATUS = {
                 ahead: 'AHEAD',
                 behind: 'BEHIND',
