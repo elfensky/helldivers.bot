@@ -87,7 +87,7 @@ export default function DashboardClient({
 
     if (!data) {
         return (
-            <div className="gutters flex min-h-full w-full flex-col items-center justify-center py-12">
+            <div className="flex min-h-full w-full flex-col items-center justify-center py-12">
                 <Hijackable as="h1" category="heading" text="SIGNAL LOST" />
                 <p>
                     Communication with Super Earth High Command has been disrupted. This

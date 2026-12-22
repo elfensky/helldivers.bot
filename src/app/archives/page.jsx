@@ -42,7 +42,7 @@ export default async function WarHistoryPage({ searchParams }) {
     if (activeError !== null || !activeCampaign) {
         console.error('getCampaign (active) failed:', activeError);
         return (
-            <div className="gutters flex min-h-full w-full flex-col items-center justify-center py-12">
+            <div className="flex min-h-full gutters w-full flex-col items-center justify-center py-12">
                 Unable to load campaign data. Please try again later.
             </div>
         );
@@ -65,14 +65,14 @@ export default async function WarHistoryPage({ searchParams }) {
     if (!result.ok) {
         if (result.reason === 'not_found') {
             return (
-                <div className="gutters flex min-h-full w-full flex-col items-center justify-center py-12">
+                <div className="flex min-h-full gutters w-full flex-col items-center justify-center py-12">
                     No data available for season {resolvedSeason}.
                 </div>
             );
         }
         console.error(`getCampaignOrSeed failed (${result.stage}):`, result.error);
         return (
-            <div className="gutters flex min-h-full w-full flex-col items-center justify-center py-12">
+            <div className="flex min-h-full gutters w-full flex-col items-center justify-center py-12">
                 Unable to load campaign data. Please try again later.
             </div>
         );
@@ -81,7 +81,7 @@ export default async function WarHistoryPage({ searchParams }) {
     const data = result.data;
     if (!data) {
         return (
-            <div className="gutters flex min-h-full w-full flex-col items-center justify-center py-12">
+            <div className="flex min-h-full gutters w-full flex-col items-center justify-center py-12">
                 No data available for season {resolvedSeason}.
             </div>
         );
@@ -113,7 +113,7 @@ export default async function WarHistoryPage({ searchParams }) {
     );
 
     return (
-        <div className="gutters flex flex-col gap-4 py-4">
+        <div className="flex gutters flex-col gap-4 py-4">
             <h1 className="sr-only">War History</h1>
             <JsonLd data={archivesStructuredData} />
             <ArchivesClient

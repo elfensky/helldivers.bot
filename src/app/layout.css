@@ -187,28 +187,13 @@
     border: none !important;
 }
 
-.gutters {
-    @apply mx-auto w-full max-w-[1536px] px-4 sm:px-12 md:px-16 lg:px-24;
-}
-.gutters--left {
-    @apply ml-4 sm:ml-12 md:ml-16 lg:ml-24;
-}
-.gutters--right {
-    @apply mr-4 sm:mr-12 md:mr-16 lg:mr-24;
-}
-
-.p-gutters {
-    @apply px-4 sm:px-12 md:px-16 lg:px-24;
-}
-.p-gutters--left {
-    @apply pl-4 sm:pl-12 md:pl-16 lg:pl-24;
-}
-.p-gutters--right {
-    @apply pr-4 sm:pr-12 md:pr-16 lg:pr-24;
-}
-
-.spacer {
-    @apply w-4 sm:w-12 md:w-16 lg:w-24;
+/* Page margin: 1rem on a phone, 1.5rem from 600px, and all the space around
+ * 84rem of content on a wide screen. The percentage resolves against the
+ * parent, so use it only on an element whose parent spans the full page
+ * width. Not `100vw`: that includes the width of a classic scrollbar. */
+@utility gutters {
+    width: 100%;
+    padding-inline: max(clamp(1rem, 4vw, 1.5rem), (100% - 84rem) / 2);
 }
 
 html {

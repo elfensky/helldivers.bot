@@ -124,7 +124,7 @@ export default function DocsSidebar() {
             {/* Desktop sidebar — surface cards per section */}
             <div className="hidden lg:block">
                 <nav
-                    className="p-gutters--left flex flex-col gap-3 py-5"
+                    className="flex flex-col gap-3 py-5"
                     style={{
                         position: 'sticky',
                         top: '80px',

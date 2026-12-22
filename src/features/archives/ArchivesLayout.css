@@ -205,11 +205,11 @@
 @media (min-width: 1024px) {
     .archives-scrollytelling {
         display: grid;
-        grid-template-columns: minmax(260px, 1fr) minmax(
+        grid-template-columns: minmax(24rem, 1fr) minmax(
                 0,
-                calc((100dvh - 80px) * 806.93 / 868.81)
+                calc((100dvh - 80px - 2rem) * 806.93 / 868.81)
             );
-        column-gap: 6rem;
+        column-gap: clamp(1.5rem, 100% - 78rem, 6rem);
     }
 
     .archives-map-col {

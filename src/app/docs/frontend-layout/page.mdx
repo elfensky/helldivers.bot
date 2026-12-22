@@ -26,6 +26,32 @@ On `/archives` the FAB defaults to **pinned** (`useState(true)`) — the
 map lives in sticky mode from first paint so it's already at rest when
 the user scrolls through the event log.
 
+## Page margin
+
+Every page, the header and the footer take their side margin from one Tailwind
+utility, `gutters` in [`layout.css`](https://github.com/elfensky/helldivers.bot/blob/main/src/app/layout.css):
+
+```css
+@utility gutters {
+    width: 100%;
+    padding-inline: max(clamp(1rem, 4vw, 1.5rem), (100% - 84rem) / 2);
+}
+```
+
+A smaller window takes space from the margin first. The content stays at
+`84rem` (1344px) until the margin is at its minimum of `1.5rem`, and only then
+becomes narrower. Below 600px the minimum shrinks to `1rem`.
+
+- The percentage resolves against the parent, so the class goes only on an
+  element whose parent spans the full page width.
+- The rule does not use `100vw`, because that includes the width of a classic
+  scrollbar and makes the content narrower than `84rem`.
+- `/legal` keeps its text at `max-w-3xl` (768px) inside the margin, so lines
+  stay readable on a wide screen.
+
+`src/__tests__/visual/pageWidths.visual.test.jsx` measures the widths at nine
+window sizes — see [Testing](/docs/testing).
+
 ## The pin state machine
 
 Two pieces of React state drive three CSS modifier classes. Kept in
@@ -303,11 +329,11 @@ the event log; the map column is a single sticky cell. Defined in
 ```css
 .home-grid {
     display: grid;
-    grid-template-columns: minmax(260px, 1fr) minmax(
+    grid-template-columns: minmax(24rem, 1fr) minmax(
             0,
-            calc((100dvh - 80px) * 806.93 / 868.81)
+            calc((100dvh - 80px - 2rem) * 806.93 / 868.81)
         );
-    column-gap: 6rem;
+    column-gap: clamp(1.5rem, 100% - 78rem, 6rem);
     row-gap: 0;
 }
 
@@ -329,14 +355,17 @@ the event log; the map column is a single sticky cell. Defined in
 }
 ```
 
-The right column's width is computed from the viewport height and the
+The right column's width is computed from the map's `max-height` and the
 galaxy's intrinsic aspect ratio (`806.93 / 868.81 ≈ 0.928`), so the
 SVG fills the cell exactly without any overflow. A `minmax(0, …)`
-wrapper prevents grid blowout. The mobile `order` values (set so the
-map renders first in the flex column) are explicitly reset to `0` at
-lg+ — otherwise the grid auto-placement visits `.home-map` first, its
-`grid-column: 2` moves the cursor past column 1, and the sidebar
-wraps to a second row.
+wrapper prevents grid blowout. The sidebar gets at least `24rem`, because
+the longest card title needs 382px. The column gap follows the page margin
+rule: it shrinks from `6rem` to `1.5rem` before the columns do.
+
+The mobile `order` values (set so the map renders first in the flex
+column) are explicitly reset to `0` at lg+ — otherwise the grid
+auto-placement visits `.home-map` first, its `grid-column: 2` moves
+the cursor past column 1, and the sidebar wraps to a second row.
 
 Stale mobile modifier classes (from a viewport resize between
 breakpoints) are explicitly reset inside the lg+ media block:
@@ -375,7 +404,7 @@ grid cell behaves exactly as if the modifier classes weren't there.
 | `public/scripts/headerGPU.js`               | Scroll-hiding header + publishes the three CSS vars                      |
 | `src/shared/components/Header/Header.jsx`   | Header JSX (`z-40` at md+)                                               |
 | `src/shared/hooks/useHeaderGlassFilter.mjs` | React hook that mirrors `--header-glass-filter` into inline `style={{}}` |
-| `src/app/layout.css`                        | `header { }` base rules, `.gutters` + `.p-gutters` tokens                |
+| `src/app/layout.css`                        | `header { }` base rules, `gutters` utility (page margin)                 |
 
 ## Related changelog entries
 

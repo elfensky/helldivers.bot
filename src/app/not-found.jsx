@@ -5,7 +5,7 @@ import Link from 'next/link';
 
 export default function NotFound() {
     return (
-        <div className="gutters flex min-h-[50vh] flex-col items-center justify-center gap-4">
+        <div className="flex min-h-[50vh] gutters flex-col items-center justify-center gap-4">
             <h1 className="font-display text-text">SECTOR NOT FOUND</h1>
             <p className="text-text-muted">
                 This area has been classified by Super Earth High Command. It either never
