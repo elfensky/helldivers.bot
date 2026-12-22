@@ -1,0 +1,303 @@
+/*
+ * The galaxy map beside a scrolling column, for / and /archives.
+ *
+ * `.map-split`: the page section. A flex column with the map first, and two
+ *   columns (content left, map right) at lg+ and on a phone on its side.
+ *
+ * `.pinned-map`: the map column.
+ *
+ * `.pinned-map--sticky`: the pinned state from `useMapPin`, below lg only.
+ *
+ * `.pinned-map--pinning`: added for 400ms when the user pins the map, never on
+ *   mount, so /archives (pinned by default) does not animate on load.
+ *
+ * `.pinned-map-toggle`: the pin button. Hidden in two columns, where the map is
+ *   always sticky and both modifiers are reset.
+ *
+ * The full story is in /docs/frontend-layout.
+ */
+
+.map-split {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+/* The map comes first in the flex column, but last in the DOM and in the grid. */
+.pinned-map {
+    order: -1;
+}
+
+/*
+ * Mobile galaxy cap: don't let the map dominate a tall narrow viewport
+ * like an iPad in portrait. Scoped to `.pinned-map--sticky` so the cap
+ * only applies in the pinned state — when the map is in its natural
+ * flow position (no `--sticky` modifier), it renders at its full
+ * aspect-ratio size. The galaxy's natural aspect (806.93 / 868.81 ≈
+ * 0.928) would make a 768px-wide tablet render an ~827px tall galaxy,
+ * filling >80% of a 1024px viewport when pinned. Cap at 55dvh so the
+ * galaxy takes about half the visible height and the rest of the
+ * dashboard is still in view.
+ *
+ * The SVG uses `preserveAspectRatio="xMaxYMid meet"` (`src/features/
+ * galaxy/Map.jsx:32`), which right-aligns content inside any leftover
+ * horizontal space. To get the requested horizontal centering, we
+ * also cap `max-width` to the aspect-ratio intrinsic width at that
+ * height — so the SVG box itself matches the content's aspect ratio
+ * exactly, leaves no horizontal slack for `xMax` to shove right,
+ * and `margin-inline: auto` then centers the whole shrunk box inside
+ * the full-bleed panel. Scoped to `#map > svg` so any incidental
+ * icon SVGs elsewhere in the column are untouched.
+ *
+ * Desktop `lg+` rule below resets all three back to `none` / `0` so
+ * the real grid cell (which uses flex sizing) is unaffected even if
+ * a stale `.pinned-map--sticky` survives a mobile→desktop resize.
+ */
+.pinned-map--sticky #map > svg {
+    max-height: 55dvh;
+    max-width: calc(55dvh * 806.93 / 868.81);
+    margin-inline: auto;
+}
+
+/*
+ * Mobile pin/unpin: when the user taps the .pinned-map-toggle FAB, we add
+ * the --sticky modifier class. The map then pins at the top (below the
+ * fixed header) and stays visible as the user scrolls through the rest
+ * of the page. A short fade-in + translateY animation softens the jump
+ * when pinning an already-scrolled-past map.
+ *
+ * Mobile sticky: match the header's background + border-bottom so the
+ * pinned map and the fixed header form one continuous dark panel at
+ * the top of the viewport. Header uses `background: var(--color-surface-1)`
+ * and `border-bottom: 1px solid var(--color-ghost)` at <md: — see
+ * src/app/layout.css:375-389. At md+ the header becomes transparent,
+ * but the map's pin state is mobile-only (FAB is hidden at lg+), so
+ * desktop resets these to avoid stale state bleeding into the grid.
+ */
+.pinned-map--sticky {
+    position: sticky;
+    /* 49px = 50px header - 1px overlap. The header's 1px bottom border
+       is drawn at row y=49; pinning the map one pixel higher puts its
+       top edge on that same row. Combined with z-index below, the
+       map's surface-1 background overpaints the ghost border so the
+       two dark panels read as one seamless plane. */
+    top: 49px;
+    /* Above the header (now z-40) so the 1px overlap row is won by
+       the map's background, hiding the header's bottom border. */
+    z-index: 50;
+    background: var(--color-surface-1);
+    border-bottom: 1px solid var(--color-ghost);
+    /* Full-bleed: extend the background to the viewport edges so the
+       pinned map panel reads as one continuous plane with the fixed
+       header (which spans edge-to-edge). `margin-inline: calc(50% -
+       50vw)` pulls the box out past the `.gutters` horizontal
+       padding on the parent; `padding-inline: calc(50vw - 50%)`
+       puts the map content back in its gutter-respecting position
+       so only the background stretches wide. Reset at lg+ below. */
+    margin-inline: calc(50% - 50vw);
+    padding-inline: calc(50vw - 50%);
+    /* Breathing room: symmetric 1rem top/bottom padding so the galaxy
+       SVG doesn't touch the ghost-colored bottom border or sit flush
+       against the header's bottom edge. 1rem matches the mobile gutter
+       (`gutters` is 1rem on a phone). Both reset at lg+. */
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+    /* Follow the md+ header as it scroll-hides/reveals. headerGPU.js
+       writes `--header-offset` (0 → -80px) on <html> during scroll at
+       md+ (see public/scripts/headerGPU.js). Using `transform` leaves
+       sticky's layout box at `top: 49/79px` intact so pin/unpin math
+       still works — only the visual pixels move. `translateY(0)` at
+       mobile (<md) where headerGPU is inactive and the var is unset. */
+    transform: translateY(var(--header-offset, 0px));
+}
+
+/*
+ * Transient animation class: added for 400ms by `useMapPin` when the
+ * user flips the map from unpinned → pinned via the FAB. The slide
+ * starts with the map fully above the viewport (translated up by its
+ * own height plus an 80px header-height buffer) and ends at its sticky
+ * resting position. During the slide the map sits at `z-index: 10` so
+ * the header's `z-40` occludes it — the map literally emerges from
+ * behind the header. When JS removes the class, z-index falls back to
+ * the 50 on `--sticky` and the 1px border-overlap trick resumes.
+ *
+ * Not applied on mount (even when archives defaults to pinned) because
+ * `isAnimating` starts `false` and is only flipped inside `togglePin`.
+ */
+.pinned-map--pinning {
+    z-index: 10;
+    animation: pinned-map-in 400ms ease-out;
+}
+
+/* sm+ header is 80px tall; 79 = 80 - 1px overlap. */
+@media (min-width: 640px) {
+    .pinned-map--sticky {
+        top: 79px;
+    }
+}
+
+/*
+ * Slide-in-from-behind-header reveal. Start fully above the viewport
+ * (`-100%` covers the map's own height; `-80px` adds a one-header-height
+ * buffer so the map is definitively off-screen at t=0 on tall viewports
+ * too). End at the sticky resting translate, which equals the live
+ * `--header-offset` so the slide composes with the scroll-hiding
+ * header. Paired with `z-index: 10` on `.pinned-map--pinning` so the
+ * header occludes the map throughout — the map visually "emerges from
+ * behind" rather than sliding on top of the header.
+ */
+@keyframes pinned-map-in {
+    from {
+        transform: translateY(calc(var(--header-offset, 0px) - 100% - 80px));
+    }
+    to {
+        transform: translateY(var(--header-offset, 0px));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pinned-map--pinning {
+        animation: none;
+    }
+}
+
+/*
+ * Tablet+ (md+, ≥768px): the header at this breakpoint is transparent
+ * by default and gains a glass effect (rgba(19,19,19,0.85) +
+ * backdrop-filter: blur(8.8px)) when scroll-revealed mid-page. The
+ * pinned map mirrors the header's live state 1:1 via the `--header-bg`
+ * CSS var published by headerGPU.js — transparent at top, semi-opaque
+ * mid-page.
+ *
+ * Note: the matching `backdrop-filter: blur(8.8px)` is applied via
+ * inline `style={{}}` in HomeClient.jsx (and ArchivesClient.jsx), not
+ * here. Lightning CSS strips `backdrop-filter` declarations that
+ * reference custom properties from the built stylesheet — see the
+ * `v0.39.7` CHANGELOG and the `useHeaderGlassFilter` hook. The inline
+ * style bypasses the optimizer.
+ */
+@media (min-width: 768px) {
+    .pinned-map--sticky {
+        background: var(--header-bg, transparent);
+        border-bottom: none;
+    }
+}
+
+/* Floating action button: toggle map visibility on mobile.
+ * Fixed bottom-right, hidden in two columns.
+ * Positioned above the BottomNav (h-14 = 56px). */
+.pinned-map-toggle {
+    position: fixed;
+    bottom: calc(var(--space-4, 1rem) + 56px);
+    right: var(--space-4, 1rem);
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 9999px;
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--color-text);
+    background: var(--color-surface-2);
+    border: 1px solid var(--color-ghost);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
+    cursor: pointer;
+}
+
+@media (min-width: 1024px),
+    (min-width: 640px) and (orientation: landscape) and (max-height: 500px) {
+    .map-split {
+        display: grid;
+        grid-template-columns: minmax(24rem, 1fr) minmax(
+                0,
+                calc((100dvh - 80px - 2rem) * 806.93 / 868.81)
+            );
+        column-gap: clamp(1.5rem, 100% - 78rem, 6rem);
+        row-gap: 0;
+    }
+
+    /*
+     * Flex column so the <Galaxy> child (which uses `h-full w-full`) has a
+     * concrete parent sizing context. max-height alone isn't enough — the
+     * child's `h-full` can't resolve against a parent with no explicit
+     * height, so the SVG falls back to its intrinsic size and overflows
+     * the grid cell.
+     */
+    .pinned-map {
+        order: 0;
+        position: sticky;
+        top: 80px;
+        align-self: start;
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100dvh - 80px - 2rem);
+        min-width: 0;
+        min-height: 0;
+    }
+
+    .pinned-map > :first-child {
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+    }
+
+    /* Reset the mobile SVG cap/center so the desktop grid cell can
+       size the galaxy via its flex chain (`flex: 1`, `w-full h-full`).
+       Without this, the mobile `max-height: 55dvh` and `max-width`
+       calc would also clamp the desktop galaxy inside its column. */
+    .pinned-map #map > svg {
+        max-height: none;
+        max-width: none;
+        margin-inline: 0;
+    }
+
+    /*
+     * Reset the mobile sticky background/border + full-bleed margins +
+     * the 1px-overlap `top` + raised z-index + bottom padding + the
+     * backdrop-filter glass. Covers the case where a viewport resize
+     * from mobile to desktop leaves the modifier class stale — at lg+
+     * the map lives in its real grid cell and should not carry any of
+     * the mobile seam-hiding tricks.
+     */
+    .pinned-map--sticky {
+        top: 80px;
+        z-index: auto;
+        background: transparent;
+        border-bottom: none;
+        margin-inline: 0;
+        padding-inline: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        transform: none;
+    }
+
+    /* Reset the transient pin-in animation + raised z-index for stale-
+       class safety after a mobile → desktop viewport resize. */
+    .pinned-map--pinning {
+        z-index: auto;
+        animation: none;
+    }
+
+    /* Toggle button hidden at lg: — on desktop the map is always visible
+       and the sticky pinning makes a show/hide button redundant. */
+    .pinned-map-toggle {
+        display: none;
+    }
+}
+
+/* Phone on its side: too low for a map above the log, so it gets the desktop
+ * columns. The map fits between the 80px header and the 48px bottom bar, and
+ * the log takes the rest. */
+@media (min-width: 640px) and (max-width: 1023px) and (orientation: landscape) and (max-height: 500px) {
+    .map-split {
+        grid-template-columns: minmax(0, 1fr) calc(
+                (100dvh - 80px - 48px - 1rem) * 806.93 / 868.81
+            );
+    }
+
+    .pinned-map {
+        max-height: calc(100dvh - 80px - 48px - 1rem);
+    }
+}

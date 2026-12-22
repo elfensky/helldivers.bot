@@ -73,7 +73,6 @@ const PAGES = {
         ui: <HomeClient />,
         content: () => inner('.home-grid'),
         log: () => box('.home-sidebar').width,
-        map: '.home-map',
     },
     archives: {
         ui: (
@@ -87,11 +86,10 @@ const PAGES = {
             </div>
         ),
         content: () => {
-            const { left, right } = box('.archives-scrollytelling');
+            const { left, right } = box('.map-split');
             return [left, right];
         },
         log: () => box('.archives-event-col').width,
-        map: '.archives-map-col',
     },
     docs: {
         ui: (
@@ -146,31 +144,39 @@ for (const [name, { ui, content, log, text }] of Object.entries(PAGES)) {
     });
 }
 
-for (const [name, { ui, map }] of Object.entries(PAGES).filter(([, p]) => p.map)) {
+for (const name of ['home', 'archives']) {
     test(`phone on its side — ${name}`, async () => {
         const faults = [];
-        const { root } = renderVisual(ui, { store });
+        const { root } = renderVisual(PAGES[name].ui, { store });
         await expect.element(root).toBeInTheDocument();
-        document.querySelector('[aria-label="Pin map to top"]')?.click();
-        for (const [width, height] of SIDEWAYS) {
-            await page.viewport(width, height);
-            const cards = document.querySelectorAll('[data-event-key]');
-            cards[cards.length >> 1].scrollIntoView({ block: 'center' });
-            await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
-
-            const card = cards[cards.length >> 1].getBoundingClientRect();
-            const mapBox = box(map);
-            const bottom = height - (width < 768 ? BOTTOM_BAR : 0);
-            const mapAbove = mapBox.left < card.right && mapBox.right > card.left;
-            const free = Math.round(
-                bottom - Math.max(HEADER, mapAbove ? mapBox.bottom : 0),
-            );
-            if (free < MIN_LOG_HEIGHT)
-                faults.push(`${width}x${height}: event log has ${free} px of height`);
-            if (mapBox.top < HEADER - 1 || mapBox.bottom > bottom)
-                faults.push(
-                    `${width}x${height}: map from ${Math.round(mapBox.top)} to ${Math.round(mapBox.bottom)} is not fully visible`,
+        // The pin button is hidden here, so an unpinned map must stay in view too.
+        for (const state of ['pinned', 'unpinned']) {
+            const other = state === 'pinned' ? 'Pin map to top' : 'Unpin map';
+            document.querySelector(`[aria-label="${other}"]`)?.click();
+            for (const [width, height] of SIDEWAYS) {
+                await page.viewport(width, height);
+                const cards = document.querySelectorAll('[data-event-key]');
+                cards[cards.length >> 1].scrollIntoView({ block: 'center' });
+                await new Promise((done) =>
+                    requestAnimationFrame(() => setTimeout(done)),
                 );
+
+                const card = cards[cards.length >> 1].getBoundingClientRect();
+                const mapBox = box('.pinned-map');
+                const bottom = height - (width < 768 ? BOTTOM_BAR : 0);
+                const mapAbove = mapBox.left < card.right && mapBox.right > card.left;
+                const free = Math.round(
+                    bottom - Math.max(HEADER, mapAbove ? mapBox.bottom : 0),
+                );
+                if (free < MIN_LOG_HEIGHT)
+                    faults.push(
+                        `${width}x${height} ${state}: event log has ${free} px of height`,
+                    );
+                if (mapBox.top < HEADER - 1 || mapBox.bottom > bottom)
+                    faults.push(
+                        `${width}x${height} ${state}: map from ${Math.round(mapBox.top)} to ${Math.round(mapBox.bottom)} is not fully visible`,
+                    );
+            }
         }
         expect(faults).toEqual([]);
     });

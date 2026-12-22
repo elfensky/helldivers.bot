@@ -14,8 +14,6 @@ const mocks = vi.hoisted(() => ({
     useHeaderGlassFilterMock: vi.fn(),
 }));
 
-vi.mock('@/features/archives/ArchivesLayout.css', () => ({}));
-
 // Capture-style child stubs: data-attrs carry props so tests can inspect.
 vi.mock('@/features/archives/ArchiveStats', () => ({
     default: (props) => (
@@ -381,10 +379,10 @@ describe('ArchivesClient — pin state machine (defaults to pinned, unlike HomeC
         const { container } = render(
             <ArchivesClient data={baseData} seasons={[]} currentSeason={157} />,
         );
-        const mapCol = container.querySelector('.archives-map-col');
+        const mapCol = container.querySelector('.pinned-map');
         expect(mapCol).toBeInTheDocument();
-        expect(mapCol.className).toContain('archives-map-col--sticky');
-        expect(mapCol.className).not.toContain('archives-map-col--pinning');
+        expect(mapCol.className).toContain('pinned-map--sticky');
+        expect(mapCol.className).not.toContain('pinned-map--pinning');
     });
 
     test('FAB label and emoji reflect the default pinned state ("Unpin map" / ✕)', () => {
@@ -404,9 +402,9 @@ describe('ArchivesClient — pin state machine (defaults to pinned, unlike HomeC
             fireEvent.click(screen.getByLabelText('Unpin map'));
         });
 
-        const mapCol = container.querySelector('.archives-map-col');
-        expect(mapCol.className).not.toContain('archives-map-col--sticky');
-        expect(mapCol.className).not.toContain('archives-map-col--pinning');
+        const mapCol = container.querySelector('.pinned-map');
+        expect(mapCol.className).not.toContain('pinned-map--sticky');
+        expect(mapCol.className).not.toContain('pinned-map--pinning');
         // Label flipped.
         expect(screen.getByLabelText('Pin map to top').textContent).toBe('📌');
     });
@@ -427,17 +425,17 @@ describe('ArchivesClient — pin state machine (defaults to pinned, unlike HomeC
             fireEvent.click(screen.getByLabelText('Pin map to top'));
         });
 
-        let mapCol = container.querySelector('.archives-map-col');
-        expect(mapCol.className).toContain('archives-map-col--sticky');
-        expect(mapCol.className).toContain('archives-map-col--pinning');
+        let mapCol = container.querySelector('.pinned-map');
+        expect(mapCol.className).toContain('pinned-map--sticky');
+        expect(mapCol.className).toContain('pinned-map--pinning');
 
         // After 400ms, pinning class clears, sticky remains.
         act(() => {
             vi.advanceTimersByTime(401);
         });
-        mapCol = container.querySelector('.archives-map-col');
-        expect(mapCol.className).not.toContain('archives-map-col--pinning');
-        expect(mapCol.className).toContain('archives-map-col--sticky');
+        mapCol = container.querySelector('.pinned-map');
+        expect(mapCol.className).not.toContain('pinned-map--pinning');
+        expect(mapCol.className).toContain('pinned-map--sticky');
     });
 
     test('unmount calls clearTimeout on the pending animation timer (verifies the cleanup effect runs)', () => {
@@ -473,7 +471,7 @@ describe('ArchivesClient — header glass filter wiring', () => {
         const { container } = render(
             <ArchivesClient data={baseData} seasons={[]} currentSeason={157} />,
         );
-        const mapCol = container.querySelector('.archives-map-col');
+        const mapCol = container.querySelector('.pinned-map');
         expect(mapCol.style.backdropFilter).toBe('blur(8.8px)');
         expect(mapCol.style.WebkitBackdropFilter).toBe('blur(8.8px)');
     });

@@ -9,7 +9,7 @@ import { useState, useEffect } from 'react';
  * Why this hook exists: Lightning CSS (the Turbopack-integrated
  * optimizer) strips `backdrop-filter` declarations from stylesheets
  * that reference CSS variables — see the `v0.39.7` CHANGELOG entry
- * and the note in `src/features/dashboard/HomeClient.css` where the
+ * and the note in `src/features/galaxy/PinnedMap.css` where the
  * map's `backdrop-filter: var(--header-glass-filter, none)` silently
  * drops out of the served CSS. The un-prefixed property must be
  * applied via inline `style={{}}` on the React component to bypass
