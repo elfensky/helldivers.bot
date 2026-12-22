@@ -7,6 +7,7 @@ import {
     superEarthCircle,
     factionIcons,
 } from '@/features/galaxy/mapPaths.mjs';
+import { sectorLook } from '@/features/galaxy/sectorLook.mjs';
 import { highlightCard, clearCardHighlight } from '@/features/galaxy/sectorLink.mjs';
 
 /**
@@ -52,6 +53,14 @@ function pulseStyle(delays, key) {
     return delay != null ?
             /** @type {React.CSSProperties} */ ({ '--pulse-delay': `${delay}s` })
         :   undefined;
+}
+
+/**
+ * Colours are SVG attributes, so the hover and pulse rules in Map.css win over them.
+ */
+function lookProps(map, faction, sector) {
+    const { name, hasEvent, fill, stroke } = sectorLook(map, faction, sector);
+    return { className: `sector ${name}${hasEvent ? ' active' : ''}`, fill, stroke };
 }
 
 export default function Map({ map, pulseDelays }) {
@@ -125,14 +134,7 @@ export default function Map({ map, pulseDelays }) {
                                 id={path.id}
                                 data-name={String(path.sector)}
                                 data-faction={id}
-                                className={
-                                    path.sector === 11 ?
-                                        'sector ' + map[index][11].status
-                                    :   'sector ' +
-                                        map[index][path.sector].status +
-                                        ' ' +
-                                        map[index][path.sector].event
-                                }
+                                {...lookProps(map, index, path.sector)}
                                 style={pulseStyle(pulseDelays, `${index}-${path.sector}`)}
                                 d={path.d}
                             />
@@ -155,12 +157,7 @@ export default function Map({ map, pulseDelays }) {
                     <circle
                         id={superEarthCircle.id}
                         data-name="0"
-                        className={
-                            'sector ' +
-                            map[superearth][0].status +
-                            ' ' +
-                            map[superearth][0].event
-                        }
+                        {...lookProps(map, superearth, 0)}
                         style={pulseStyle(pulseDelays, `${superearth}-0`)}
                         cx={superEarthCircle.cx}
                         cy={superEarthCircle.cy}

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Fixed
+
+- The page map and the social image take the look of each sector from one module,
+  `src/features/galaxy/sectorLook.mjs`. The social image now shows a sector with an active
+  defence or assault in red; it marked no sector before. Super Earth stays yellow between the
+  red pulses while it is attacked; it was black. `/docs/utilities` says so.
+
 ## 0.99.3
 
 ### Fixed

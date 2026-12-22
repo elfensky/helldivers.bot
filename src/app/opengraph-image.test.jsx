@@ -1,4 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test, vi, beforeEach } from 'vitest';
+import mapTemplate from '@/shared/enums/map.mjs';
+import GalaxyMap from '@/features/galaxy/Map';
+import { EVENT_PEAK } from '@/features/galaxy/sectorLook.mjs';
 import { CAMPAIGN_STATUS, EVENT_STATUS, EVENT_TYPE } from '@/shared/enums/events.mjs';
 
 // Real implementation, used only to build realistic map-state fixtures for
@@ -386,6 +391,103 @@ describe('opengraph-image', () => {
                 'api-og-fallback',
                 expect.any(Object),
             );
+        });
+    });
+
+    describe('the social image and the page map show the same look', () => {
+        const css = readFileSync('src/app/layout.css', 'utf8');
+        /** Every value that layout.css gives a design token (`:root` and `@theme`). */
+        const tokenValues = (token) =>
+            [...css.matchAll(new RegExp(`${token}:\\s*([^;]+);`, 'g'))].map((m) => m[1]);
+        const resolve = (color) =>
+            color.replace(/var\((.*?)\)/, (_, token) => tokenValues(token)[0]);
+
+        const attribute = (tag, name) => tag.match(new RegExp(` ${name}="([^"]*)"`))?.[1];
+        /** The shapes of a drawing, in document order: 33 sectors, then Super Earth. */
+        const shapes = (svg) =>
+            svg.match(/<(path|circle)[^>]*>/g).map((tag) => ({
+                shape: attribute(tag, 'd') ?? 'super-earth',
+                pulses: / active"/.test(tag),
+                fill: attribute(tag, 'fill'),
+                stroke: attribute(tag, 'stroke'),
+            }));
+
+        const findImg = (node) => {
+            if (Array.isArray(node)) return node.map(findImg).find(Boolean);
+            if (node?.type === 'img') return node;
+            return node?.props ? findImg(node.props.children) : undefined;
+        };
+
+        async function drawBoth(mapState) {
+            computeLiveMapStateResult = () => mapState;
+            await Image();
+            const { src } = findImg(constructed.at(-1).element).props;
+            const image = Buffer.from(src.split(',')[1], 'base64').toString();
+            return {
+                image: shapes(image),
+                page: shapes(renderToStaticMarkup(<GalaxyMap map={mapState} />)),
+            };
+        }
+
+        /** A map where every area has the same status and event. */
+        function uniformMap(status, event) {
+            const map = structuredClone(mapTemplate);
+            for (const sectors of Object.values(map))
+                for (const sector of Object.values(sectors))
+                    Object.assign(sector, { status, event });
+            return map;
+        }
+
+        // Every status with every event, so also each pair computeMapState returns.
+        const STATES = ['captured', 'in_progress', 'lost', 'active', ''].flatMap(
+            (status) => ['', 'active', 'idle'].map((event) => [status, event]),
+        );
+
+        test.each(STATES)('status "%s" with event "%s"', async (status, event) => {
+            const { page, image } = await drawBoth(uniformMap(status, event));
+
+            expect(page).toHaveLength(34);
+            const red = {
+                fill: EVENT_PEAK.fill,
+                stroke: resolve(EVENT_PEAK.stroke),
+            };
+            expect(image).toEqual(
+                page.map(({ shape, pulses, fill, stroke }) => ({
+                    shape,
+                    pulses: false,
+                    ...(pulses ? red : { fill: resolve(fill), stroke: resolve(stroke) }),
+                })),
+            );
+        });
+
+        test('a defended sector is red in the social image, its neighbours are not', async () => {
+            const map = uniformMap('captured', '');
+            map[0][4].event = 'active';
+            const { image } = await drawBoth(map);
+
+            expect(image.filter((s) => s.stroke === '#ff0000')).toHaveLength(1);
+        });
+
+        test.each([
+            '--color-primary',
+            '--color-danger',
+            '--color-ghost',
+            '--color-faction-bugs-fill',
+            '--color-faction-cyborgs-fill',
+            '--color-faction-illuminate-fill',
+        ])('the copied colour %s equals the style sheet', async (token) => {
+            const map = uniformMap('in_progress', '');
+            for (const faction of [0, 1, 2]) {
+                map[faction][1].status = 'lost';
+                map[faction][2].event = 'active';
+            }
+            const { image } = await drawBoth(map);
+            const drawn = image.flatMap(({ fill, stroke }) => [fill, stroke]);
+
+            // `:root` and `@theme` can both declare a token; they must agree.
+            const values = new Set(tokenValues(token));
+            expect(values.size).toBe(1);
+            expect(drawn).toContain([...values][0]);
         });
     });
 });
