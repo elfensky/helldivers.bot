@@ -2,12 +2,57 @@
 
 ## Unreleased
 
+### Changed
+
+- A smaller window takes space from the page margin first, and from the content only when the
+  margin is at its minimum (16px on a phone, 24px from 600px). One Tailwind utility, `gutters`
+  (`src/app/layout.css`), replaces seven margin classes on all pages, the header and the footer.
+  At 1024px the event log beside the map goes from 260px to 384px, and region names are no longer
+  cut. The map is up to 13% smaller in a high window. The text on `/legal` is at most 768px wide,
+  and the footer lines up with the page above 1536px. `/docs/frontend-layout` says so.
+- `/archives` has one answer to whether a season has player statistics: `seasonTelemetry`
+  (`src/shared/utils/game/seasonTelemetry.mjs`) returns the numbers, or `null` when none were
+  recorded. The cards, the player chart and the War Narrative read it. This removes one database query
+  for each page view (`getSeasonTelemetryTotals`). `StatGrid` has one card list for all tabs. The pages
+  and the public answer of `/api/h1/campaign` do not change, and a contract test holds the bytes of that
+  answer. `/docs/utilities` says so.
+- **Phone on its side:** the homepage and `/archives` show the event log beside the map. Before, the pinned map covered almost the whole log.
+
+### Added
+
+- A width check in the visual suite (`src/__tests__/visual/pageWidths.visual.test.jsx`). It
+  measures the homepage, `/archives`, `/docs` and `/legal` at nine window widths and fails when
+  the margin takes space from the content. `/docs/testing` says so.
+
 ### Fixed
 
 - The page map and the social image take the look of each sector from one module,
   `src/features/galaxy/sectorLook.mjs`. The social image now shows a sector with an active
   defence or assault in red; it marked no sector before. Super Earth stays yellow between the
   red pulses while it is attacked; it was black. `/docs/utilities` says so.
+- The site honours the "reduce motion" setting of the visitor's system everywhere. One rule in `src/app/layout.css` stops every CSS animation and transition. Before, the map pulse, the flashing event text and the live dot kept on moving. An active map sector shows a steady red outline instead of the pulse. The archive's link from a cascade to its events jumps instead of scrolling. (#726)
+- `/archives` and `/stats` give one answer for each war. A new module, `seasonRecord`
+  (`src/shared/utils/game/seasonRecord.mjs`), supplies the outcome, the length, the conquest shares
+  and the player peak, and the cards, the chart, the map and the War Narrative read it.
+  `/docs/utilities` and `/docs/database` say so.
+    - The current war reads RUNNING. It read DEFEAT until it was won. `/stats` leaves it out of
+      TOTAL_WARS and the win rate, and the Ministry tone no longer counts it as a loss.
+    - Wars that ended before the bot polled show their measured length. They showed 0.
+    - An attack counts as won only when its bar was full. HD1 also closes an attack that still runs at
+      the end of the war as a success. The score of seasons 1, 2, 107 and 159 changes by one battle.
+    - CONQUEST uses the scale of the chart: ten full sectors are 90.9%, a fallen homeworld is 100%.
+    - The archive player card is PEAK_ONLINE, the most players online at once. It showed the last sample.
+    - A poll stored after the end of a won war no longer reopens it on the chart (season 162).
+- The live page uses one clock for its first render. The server and the browser each read their own clock, so the pace, the countdown, the expected times and the TODAY / YESTERDAY labels of the event log could differ, and React reported hydration error 418. The root layout now sends its time with the page (`initialNow`), and `useLiveDataContext()` returns it as `now`. `evaluateProgress()` and `groupEventsByDay()` take the time as an argument. This removes one cause of error 418, not all: some production reports came when no event was active.
+- The map of a past event shows the sectors that were held at that moment. The replay now moves the campaign score from the last snapshot to the event start and draws the map from it, instead of changing single sectors. On stored wars, events with a wrong sector go from 53 to 1 of 366 with 15-minute history, and from 114 to 8 of 291 with daily history. The live map does not change. `/docs/utilities` says so.
+- The dashboard card shows a running defend event when the campaign score is exactly on a sector border. The map, the cards and the forecasts now use one rule for the front sector (`campaignFront`): an attacked sector on its border is the front, not the sector after it. In that case the map no longer shows the next sector as contested. `/docs/utilities` says so.
+- The map of a past event draws a faction that has not joined the war as a dashed outline. It looked the same as lost ground (#469).
+- `GET /api/v1/h1/map` returns `lost` for Super Earth when the war ended with its fall. It returned `captured`.
+- "Last 24h" on the live page always ends now. The 24-hour baselines came only with the page, so a page that stayed open for 12 hours counted about 36 hours of kills. They now travel with each live update (`getLiveCampaign()`), and the server reads them from the database at most once a minute.
+- An old saved copy no longer replaces newer data on the live page. The browser copy (`localStorage`, now `hd1-live-cache-v2`) is used only when it is newer than the page from the server.
+- A cascade link on `/archives` shows its own event on the map. Before, the map showed the event at the scroll line, and on a phone the linked card was behind the pinned map. The map follows the scroll position again when the user scrolls with the wheel, touch, keyboard or scrollbar. (#735)
+- The war story on the archives page dates each battle on the day it was decided, not on the day it started. It tells the fall of the first homeworld and the fall of Super Earth once.
+- A faction that fought before its first recorded snapshot now enters the war with that battle in the event log.
 
 ## 0.99.3
 
