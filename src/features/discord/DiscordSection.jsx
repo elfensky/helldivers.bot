@@ -65,7 +65,7 @@ export default async function DiscordSection({ result, connectedId }) {
                         'War news in Discord'
                     :   'War news in your Discord server'}
                 </h1>
-                <p className="mt-2 mb-0!">
+                <p className="mt-2 mb-0! group-has-data-removed/list:hidden">
                     {channels.length ?
                         'Hellbot posts war news in these channels.'
                     :   'Hellbot posts in a channel of your choice when a war is won. You can switch on more news, such as battles.'
