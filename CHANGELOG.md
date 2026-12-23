@@ -7,6 +7,8 @@ has no tag.
 
 ## Unreleased
 
+- **New:** Connect a Discord channel on your profile page. Hellbot then posts there when a war is won,
+  and more if you want.
 - **New:** Push notifications also tell you when a war starts, is won or is lost, and when a faction
   joins or falls.
 
@@ -19,6 +21,12 @@ has no tag.
   and sector changes. Its baselines are `prev_events` and `prev_fronts` in the lease row.
 - `loadWars` (`src/update/warState.mjs`) reads the two newest wars. It repeats the closing pass while the
   new war is less than 15 minutes old and the last war has no clear result.
+- `notifyDiscord` (`src/update/discordNotifier.mjs`) posts the same changes to each connected channel
+  through a Discord webhook. The channel is connected with the OAuth scope `webhook.incoming`
+  (`/api/discord/connect`, `/api/discord/callback`); there is no bot token. It needs
+  `<BETTER_AUTH_URL>/api/discord/callback` as a redirect URL of the Discord application.
+- The data export contains the connected channels without the webhook token. Account deletion deletes the
+  webhooks in Discord first. `/legal` describes the data and the `discord_oauth_state` cookie.
 - Migration `20261223120000_discord_announcements`: table `discord_webhook`, columns `prev_fronts` and
   `last_war_pushed` on `worker_heartbeat`.
 
