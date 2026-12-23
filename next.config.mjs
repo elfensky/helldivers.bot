@@ -14,6 +14,8 @@ const nextConfig = {
     pageExtensions: ['js', 'jsx', 'mdx'],
     reactCompiler: true,
     output: 'standalone',
+    // The page reads this file at run time.
+    outputFileTracingIncludes: { '/changelog': ['./CHANGELOG.md'] },
     images: {
         remotePatterns: [
             {

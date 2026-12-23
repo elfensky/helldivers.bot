@@ -76,6 +76,16 @@ export default function Footer() {
                                 Docs
                             </Link>
                         </li>
+                        <li>
+                            <Link
+                                href="/changelog"
+                                prefetch={false}
+                                data-umami-event="footer-changelog"
+                                className="footer-link"
+                            >
+                                Changelog
+                            </Link>
+                        </li>
                     </ul>
                 </nav>
 

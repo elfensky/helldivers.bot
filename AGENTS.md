@@ -50,8 +50,9 @@ reaches `develop` through its own PR.
 ## This repo's own rules
 
 - **The version cut** (#618): work PRs into `develop` raise no version; their notes go under
-  `## Unreleased`. The release PR's head is `develop`, so the cut lands first as its own PR into
-  `develop` (the `"version"` bump plus the move of the notes into `## X.Y.Z`), then the release PR
+  `## Unreleased`: a plain note for visitors when they can notice the change (`/changelog` shows it), and the
+  developer note inside "Technical notes" (CONTRIBUTING.md § Changelog format). The release PR's head is `develop`, so the cut lands first as its own PR into
+  `develop` (the `"version"` bump plus the move of the notes into `## X.Y.Z - YYYY-MM-DD`), then the release PR
   follows. `Check: Version Bump` runs only on PRs into `main`. Staging images carry
   `<version>-dev.<sha7>` (`APP_VERSION` build arg, `build-staging.yml`), so the stale-tab reload,
   `deploymentId` and the GlitchTip release still change on every staging build.
