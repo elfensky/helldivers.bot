@@ -20,7 +20,23 @@ describe('claimLease', () => {
             { holder_id: 'h1', prev_events: prev, last_season_observed: 156 },
         ]);
         const state = await claimLease('h1');
-        expect(state).toEqual({ prevEvents: prev, lastSeasonObserved: 156 });
+        expect(state).toEqual({
+            prevEvents: prev,
+            lastSeasonObserved: 156,
+            prevFronts: null,
+            lastWarPushed: null,
+        });
+    });
+
+    test('returns the fronts and the push marker of the row', async () => {
+        const fronts = { season: 163, factions: [{ status: 'active', held: 4 }] };
+        vi.mocked(db.$queryRaw).mockResolvedValue([
+            { holder_id: 'h1', prev_fronts: fronts, last_war_pushed: 162 },
+        ]);
+        expect(await claimLease('h1')).toMatchObject({
+            prevFronts: fronts,
+            lastWarPushed: 162,
+        });
     });
 
     test('returns null when no row comes back (another instance holds the lease)', async () => {
@@ -35,6 +51,8 @@ describe('claimLease', () => {
         expect(await claimLease('h1')).toEqual({
             prevEvents: null,
             lastSeasonObserved: null,
+            prevFronts: null,
+            lastWarPushed: null,
         });
     });
 
@@ -69,6 +87,23 @@ describe('persistPollerState', () => {
         expect(db.worker_heartbeat.updateMany).toHaveBeenLastCalledWith({
             where: { worker_type: WORKER_TYPE, holder_id: 'h1' },
             data: { last_season_observed: 3 },
+        });
+    });
+
+    test('persists only the fields it gets', async () => {
+        await persistPollerState('h1', { lastWarPushed: 162 });
+        expect(db.worker_heartbeat.updateMany).toHaveBeenLastCalledWith({
+            where: { worker_type: WORKER_TYPE, holder_id: 'h1' },
+            data: { last_war_pushed: 162 },
+        });
+    });
+
+    test('persists the fronts baseline', async () => {
+        const fronts = { season: 163, factions: [] };
+        await persistPollerState('h1', { prevFronts: fronts });
+        expect(db.worker_heartbeat.updateMany).toHaveBeenLastCalledWith({
+            where: { worker_type: WORKER_TYPE, holder_id: 'h1' },
+            data: { prev_fronts: fronts },
         });
     });
 });

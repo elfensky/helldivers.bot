@@ -132,6 +132,8 @@ vi.mock('@/db/db', () => ({
         app_instance: createModelMock(),
         // Push subscriptions
         push_subscription: createModelMock(),
+        // Connected Discord channels
+        discord_webhook: createModelMock(),
         // Rate limiting
         api_rate_limit: createModelMock(),
         // Prisma utilities
