@@ -7,6 +7,25 @@ has no tag.
 
 ## Unreleased
 
+## 0.103.0 - 2026-12-23
+
+- **Better:** Select the role that Hellbot pings from a list with the role names of your server. For a channel
+  that you connected before, select **Add to Discord** again if the page asks for it.
+
+<details>
+<summary>Technical notes</summary>
+
+### Changed
+
+- `/api/discord/connect` asks for the scopes `webhook.incoming bot` with `permissions=0`, so Hellbot joins the
+  server. The user needs `Manage Server`. Messages still go through the webhook.
+- The profile page reads the role names with the new optional variable `AUTH_DISCORD_BOT_TOKEN` (`getGuildRoles`,
+  limit `discord_roles`). Production reads it from the Swarm secret `helldiversbot_auth_discord_bot_token`, which
+  must exist before the deploy.
+- The ping is nobody, the user or a role. The choice of another user and the ID field are removed.
+
+</details>
+
 ## 0.102.1 - 2026-12-23
 
 - **Fixed:** Your profile picture shows again. With the Gravatar switch on, you see your Gravatar. Else you

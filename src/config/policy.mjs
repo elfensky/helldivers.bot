@@ -32,7 +32,8 @@ const CACHE_CONTROL = Object.freeze({
  * Per-group fixed-window rate limits. `limit` requests per `windowSeconds`.
  * `public_read` (general reads), `history_read` (paginated timeseries),
  * `rebroadcast` (HD1-API drop-in), `backfill_trigger` (on-demand season fetch),
- * `push` (notification subscribe/unsubscribe).
+ * `push` (notification subscribe/unsubscribe), `discord_roles` (calls to Discord
+ * for role names).
  */
 const RATE_LIMITS = Object.freeze({
     public_read: Object.freeze({ limit: 120, windowSeconds: 60 }),
@@ -40,6 +41,7 @@ const RATE_LIMITS = Object.freeze({
     rebroadcast: Object.freeze({ limit: 60, windowSeconds: 60 }),
     backfill_trigger: Object.freeze({ limit: 5, windowSeconds: 60 }),
     push: Object.freeze({ limit: 20, windowSeconds: 60 }),
+    discord_roles: Object.freeze({ limit: 60, windowSeconds: 60 }),
 });
 
 /**

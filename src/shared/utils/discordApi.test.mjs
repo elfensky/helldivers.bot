@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import * as Sentry from '@sentry/nextjs';
-import { deleteWebhook, exchangeCode, postWebhook } from '@/shared/utils/discordApi.mjs';
+import {
+    deleteWebhook,
+    exchangeCode,
+    getGuildRoles,
+    postWebhook,
+} from '@/shared/utils/discordApi.mjs';
 
 const tracing = vi.hoisted(() => ({ suppressed: false }));
 vi.mock('@sentry/nextjs', () => ({
@@ -40,6 +45,7 @@ describe('discordApi', () => {
         });
         vi.stubEnv('AUTH_DISCORD_ID', 'app-id');
         vi.stubEnv('AUTH_DISCORD_SECRET', 'app-secret');
+        vi.stubEnv('AUTH_DISCORD_BOT_TOKEN', 'bot-token');
     });
 
     afterEach(() => {
@@ -71,7 +77,8 @@ describe('discordApi', () => {
         await postWebhook(REF, {});
         await deleteWebhook(REF);
         await exchangeCode('code', 'http://localhost:3000/cb');
-        expect(untraced).toEqual([true, true, true]);
+        await getGuildRoles(WEBHOOK.guild_id);
+        expect(untraced).toEqual([true, true, true, true]);
     });
 
     test('a network error gives 0 and reports nothing', async () => {
@@ -125,5 +132,52 @@ describe('discordApi', () => {
     ])('%s gives null', async (_name, answer) => {
         fetchMock.mockResolvedValue(answer());
         expect(await exchangeCode('code', 'http://localhost:3000/cb')).toBeNull();
+    });
+
+    test('reads the roles of a server, highest first', async () => {
+        const [low, high, bot] = [
+            { id: '423456789012345678', name: 'Recruit', position: 1 },
+            { id: '523456789012345678', name: 'Mods', position: 9 },
+            { id: '623456789012345678', name: 'MusicBot', position: 5 },
+        ];
+        fetchMock.mockResolvedValue(
+            json([
+                { id: WEBHOOK.guild_id, name: '@everyone', position: 0 },
+                { ...low, color: 0, permissions: '0' },
+                { ...bot, tags: { bot_id: '723456789012345678' } },
+                // A booster role has tags, but no bot.
+                { ...high, tags: { premium_subscriber: null } },
+            ]),
+        );
+
+        expect(await getGuildRoles(WEBHOOK.guild_id)).toEqual([
+            { id: high.id, name: 'Mods' },
+            { id: low.id, name: 'Recruit' },
+        ]);
+        expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+            `https://discord.com/api/v10/guilds/${WEBHOOK.guild_id}/roles`,
+            expect.objectContaining({ headers: { Authorization: 'Bot bot-token' } }),
+        );
+    });
+
+    test.each([
+        ['a server without the bot', () => json({ code: 50001 }, 403)],
+        ['an unexpected answer', () => json([{ id: 'x', name: 'Mods', position: 1 }])],
+        ['an answer that is not JSON', () => new Response('<html>')],
+    ])('%s gives no roles', async (_name, answer) => {
+        fetchMock.mockResolvedValue(answer());
+        expect(await getGuildRoles(WEBHOOK.guild_id)).toBeNull();
+    });
+
+    test('no roles without a bot token, for a bad ID or without a network', async () => {
+        expect(await getGuildRoles('1/../2')).toBeNull();
+        vi.stubEnv('AUTH_DISCORD_BOT_TOKEN', '');
+        expect(await getGuildRoles(WEBHOOK.guild_id)).toBeNull();
+        expect(fetchMock).not.toHaveBeenCalled();
+
+        vi.stubEnv('AUTH_DISCORD_BOT_TOKEN', 'bot-token');
+        fetchMock.mockRejectedValue(new Error('offline'));
+        expect(await getGuildRoles(WEBHOOK.guild_id)).toBeNull();
+        expect(Sentry.captureException).not.toHaveBeenCalled();
     });
 });

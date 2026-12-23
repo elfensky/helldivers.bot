@@ -21,7 +21,7 @@ with a ping if they asked for one.
 
 ## Non-goals
 
-- No slash commands, no replies, no Gateway connection, no bot token.
+- No slash commands, no replies, no Gateway connection. The bot token only reads role names.
 - No separate bot process or service.
 - No filter by faction, no message templates, no translations.
 - No live message that is edited in place (the 2024-12-20 idea note).
@@ -50,7 +50,12 @@ menu and permission checks of our own. If commands are wanted later, only the de
 - Reuse Hellbot. The site's sign-in already uses that Discord application (`AUTH_DISCORD_ID`
   `1318288646608130101`), so there is no new secret.
 - Settings belong to each connected channel.
-- The ping is optional: one role or one user. It goes only with "war won" and "war lost".
+- The ping is optional: nobody, yourself or one role. It goes only with "war won" and "war lost". (Changed after
+  0.102.0. Another user could be selected before.)
+- Roles are selected by name, not by ID (after 0.102.0). Discord gives role names only to a bot that is a member
+  of the server, so **Add to Discord** also adds Hellbot, without permissions. Rejected: a pasted ID, which is hard
+  to find, and the user's own Discord token, which gives no role names. Messages still go through the webhook, so a
+  failure of the bot does not stop them.
 - The "enemies" toggle means: a faction joins the war or is defeated.
 - Unified triggers: what triggers one channel type also triggers the other. The one exception is sectors. Web
   push does not send them, because it has no toggles and each subscriber would get about 107 more messages a war.
@@ -60,12 +65,12 @@ menu and permission checks of our own. If commands are wanted later, only the de
 ### Connect
 
 1. The profile page has a "Discord announcements" section with an **Add to Discord** link.
-2. Discord asks for the server and the channel. Discord offers only servers where the user has
-   `Manage Webhooks`.
+2. Discord asks for the server and the channel. The user needs `Manage Server` there.
+   Hellbot joins the server without permissions.
 3. The user returns to `/profile`. The channel is in the list with "War won" on and all else off.
 4. A channel has one connection at most. If the channel is connected again, also by another user, the new
    webhook replaces the old one, which is deleted in Discord. The settings and `last_war` stay (a ping of a person is cleared when the owner changes), and the new
-   user becomes the owner. Both users proved `Manage Webhooks`, so this takes no right away.
+   user becomes the owner. Both users proved that they manage the server, so this takes no right away.
 5. If the user cancels, or if Discord returns an error, `/profile` shows a short message and stores nothing.
 
 ### Manage
@@ -75,10 +80,10 @@ Each connection shows its label, a link to the channel, the toggles, the ping, *
 the webhook's name. **Send test** posts a test message with the configured ping. **Remove** deletes the
 webhook in Discord and the row here.
 
-The ping has three choices: nobody, **me** (only if the account has a Discord sign-in, because the site then
-knows the ID), or a role or user. For the last one, the user pastes a mention (`<@&ID>` for a role, `<@ID>`
-for a user) or a plain ID and selects "role" or "user". The site cannot list roles without a bot token.
-Help text explains how to get the ID.
+The ping is one list: nobody, **me** (only if the account has a Discord sign-in, because the site then knows the
+ID), and the roles of the server by name. `@everyone` and the roles of other bots are not in the list. The site
+reads the roles each time the page opens and stores none. If Discord does not give them, the saved role stays
+selected without its name, and the help text says to connect the channel again.
 
 ### Toggles
 
@@ -186,6 +191,9 @@ Both senders use the same titles. Today those are in `buildPayload`; they move t
   Discord therefore runs inside `Sentry.suppressTracing`. A local test on 2026-12-23 showed the token in 2 of 2
   reports without it, and in 0 of 3 with it.
 - The OAuth access and refresh tokens of this flow are not stored.
+- The bot token (`AUTH_DISCORD_BOT_TOKEN`) is a secret of the server. The bot has no permissions, so the token reads
+  the roles of the servers that Hellbot joined. The role read has a limit of 60 calls a minute for each user, because
+  Discord blocks an IP address after too many refused calls.
 - A user can have at most 10 connections.
 - Account deletion first deletes the user's webhooks in Discord, as far as Discord answers, then the user.
 - `/legal` gets a paragraph: what is stored, why, that messages go to Discord, and how to remove it.
@@ -210,10 +218,11 @@ existing profile components and design tokens; Andrei reviews it on the dev serv
 
 ## Manual steps for Andrei
 
+- Discord developer portal, page Bot: make the bot token and store it in 1Password.
 - Discord developer portal: add the redirect URLs `https://helldivers.bot/api/discord/callback`
   and `http://localhost:3000/api/discord/callback`. If localhost uses a different Discord application, add
   the second one there.
-- Ask the moderators who has `Manage Webhooks` on the server. Without that right nobody there can connect.
+- Ask the moderators who has `Manage Server` on the server. Without that right nobody there can connect.
 
 ## Issue
 

@@ -8,7 +8,10 @@ import { z } from 'zod';
  * request to GlitchTip. Each call therefore runs in `suppressTracing`. Failures do not go
  * through `tryCatch`, because that reports them, and an unreachable Discord is expected.
  *
+ * Messages go through webhooks. The bot token has one use: the names of the roles.
+ *
  * @typedef {{ id: string, token: string }} WebhookRef
+ * @typedef {{ id: string, name: string }} Role
  * @typedef {WebhookRef & { guild_id: string, channel_id: string, name: string | null }} NewWebhook
  */
 
@@ -27,6 +30,14 @@ const tokenAnswer = z.object({
         name: z.string().nullable(),
     }),
 });
+const rolesAnswer = z.array(
+    z.object({
+        id: discordId,
+        name: z.string(),
+        position: z.number(),
+        tags: z.object({ bot_id: z.string().optional() }).optional(),
+    }),
+);
 
 /**
  * @param {string} url - Full URL.
@@ -40,6 +51,21 @@ function request(url, init) {
             () => null,
         ),
     );
+}
+
+/**
+ * @template T
+ * @param {Response | null} response - Answer of `request`.
+ * @param {z.ZodType<T>} schema - What the answer must be.
+ * @returns {Promise<T | null>} Null if Discord refuses or answers something else.
+ */
+async function readAnswer(response, schema) {
+    if (!response?.ok) return null;
+    const body = await response.json().then(
+        (value) => value,
+        () => null,
+    );
+    return schema.safeParse(body).data ?? null;
 }
 
 /**
@@ -105,10 +131,26 @@ export async function exchangeCode(code, redirectUri) {
             redirect_uri: redirectUri,
         }),
     });
-    if (!response?.ok) return null;
-    const body = await response.json().then(
-        (value) => value,
-        () => null,
-    );
-    return tokenAnswer.safeParse(body).data?.webhook ?? null;
+    return (await readAnswer(response, tokenAnswer))?.webhook ?? null;
+}
+
+/**
+ * The roles that a message can ping, in the order of Discord. Without `@everyone`, and
+ * without the roles that Discord makes for each bot.
+ *
+ * @param {string} guildId - The server. The bot must be a member.
+ * @returns {Promise<Role[] | null>} Null if the bot is not a member or Discord does not answer.
+ */
+export async function getGuildRoles(guildId) {
+    const token = process.env.AUTH_DISCORD_BOT_TOKEN;
+    if (!token || !discordId.safeParse(guildId).success) return null;
+    const response = await request(`${API}/guilds/${guildId}/roles`, {
+        headers: { Authorization: `Bot ${token}` },
+    });
+    const roles = await readAnswer(response, rolesAnswer);
+    if (!roles) return null;
+    return roles
+        .filter(({ id, tags }) => id !== guildId && !tags?.bot_id)
+        .sort((a, b) => b.position - a.position)
+        .map(({ id, name }) => ({ id, name }));
 }

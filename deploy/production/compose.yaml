@@ -16,6 +16,7 @@
 #   helldiversbot_vapid_private_key        Web Push signing key
 #   helldiversbot_better_auth_secret       Better Auth session secret
 #   helldiversbot_auth_discord_secret_v2   Discord OAuth client secret
+#   helldiversbot_auth_discord_bot_token   Discord bot token, reads role names
 #   helldiversbot_auth_github_secret       GitHub OAuth client secret
 #   helldiversbot_auth_google_secret       Google OAuth client secret
 #   helldiversbot_glitchtip_heartbeat_url  GlitchTip uptime heartbeat
@@ -58,6 +59,8 @@ secrets:
         external: true
     helldiversbot_auth_discord_secret_v2:
         external: true
+    helldiversbot_auth_discord_bot_token:
+        external: true
     helldiversbot_auth_github_secret:
         external: true
     helldiversbot_auth_google_secret:
@@ -98,6 +101,7 @@ services:
             VAPID_PRIVATE_KEY_FILE: /run/secrets/helldiversbot_vapid_private_key
             BETTER_AUTH_SECRET_FILE: /run/secrets/helldiversbot_better_auth_secret
             AUTH_DISCORD_SECRET_FILE: /run/secrets/helldiversbot_auth_discord_secret
+            AUTH_DISCORD_BOT_TOKEN_FILE: /run/secrets/helldiversbot_auth_discord_bot_token
             AUTH_GITHUB_SECRET_FILE: /run/secrets/helldiversbot_auth_github_secret
             AUTH_GOOGLE_SECRET_FILE: /run/secrets/helldiversbot_auth_google_secret
             GLITCHTIP_HEARTBEAT_URL_FILE: /run/secrets/helldiversbot_glitchtip_heartbeat_url
@@ -109,6 +113,7 @@ services:
             # Rotated: a Swarm secret is immutable, so the new value has a new name and keeps the path.
             - source: helldiversbot_auth_discord_secret_v2
               target: helldiversbot_auth_discord_secret
+            - helldiversbot_auth_discord_bot_token
             - helldiversbot_auth_github_secret
             - helldiversbot_auth_google_secret
             - helldiversbot_glitchtip_heartbeat_url
