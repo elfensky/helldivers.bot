@@ -751,6 +751,17 @@ describe('useLiveData — version reload waits for the rollout', () => {
         expect(guardedReload).toHaveBeenCalledExactlyOnceWith('version');
     });
 
+    test('waits while a form has changes that are not saved', async () => {
+        const guardedReload = await mountWithVersions(() => '2.0.0');
+        const form = document.body.appendChild(document.createElement('form'));
+        form.dataset.unsaved = 'true';
+        await advancePolls(8);
+        expect(guardedReload).not.toHaveBeenCalled();
+        form.remove();
+        await advancePolls(1);
+        expect(guardedReload).toHaveBeenCalledExactlyOnceWith('version');
+    });
+
     test('a poll that reaches the old build restarts the delay', async () => {
         // Polls 0-3 see the new build, poll 4 (40 s) an old replica, then the new build again.
         const guardedReload = await mountWithVersions((n) =>

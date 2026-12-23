@@ -41,13 +41,19 @@ function guardChanges() {
     const onUnload = (event) => {
         if (hasUnsaved() && !agreed) event.preventDefault();
     };
+    // A yes is for the changes of that moment. The row stays between the profile pages.
+    const onInput = () => {
+        agreed = false;
+    };
     // `window` comes before `document`, where the Umami script takes each click on a tracked
     // link and opens it itself.
     window.addEventListener('click', onClick, true);
     window.addEventListener('beforeunload', onUnload);
+    window.addEventListener('input', onInput);
     return () => {
         window.removeEventListener('click', onClick, true);
         window.removeEventListener('beforeunload', onUnload);
+        window.removeEventListener('input', onInput);
     };
 }
 

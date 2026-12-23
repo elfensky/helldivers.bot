@@ -62,9 +62,18 @@ describe('DiscordSection', () => {
         expect(screen.queryByText('Connected.')).toBeNull();
     });
 
-    test.each(['cancelled', 'limit', 'failed'])('says that it %s', async (result) => {
-        await show(list(1), { result });
+    test.each([
+        ['cancelled', 1],
+        ['limit', 10],
+        ['failed', 1],
+    ])('says that it %s', async (result, count) => {
+        await show(list(count), { result });
         expect(screen.getByRole('alert')).toBeInTheDocument();
+    });
+
+    test('the message about the limit goes away when a channel goes away', async () => {
+        await show(list(9), { result: 'limit' });
+        expect(screen.queryByRole('alert')).toBeNull();
     });
 
     test('an unknown result shows no message', async () => {

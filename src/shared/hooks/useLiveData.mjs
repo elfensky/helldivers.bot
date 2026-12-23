@@ -142,7 +142,11 @@ async function poll() {
             if (payload.appVersion !== process.env.NEXT_PUBLIC_APP_VERSION) {
                 // Reload only once no poll has reached the old build for the whole delay.
                 versionMismatchSince ??= Date.now();
-                if (Date.now() - versionMismatchSince >= VERSION_RELOAD_DELAY_MS) {
+                // A form with changes asks at a reload (`ProfileNav`), so wait for the save.
+                if (
+                    Date.now() - versionMismatchSince >= VERSION_RELOAD_DELAY_MS &&
+                    !document.querySelector('form[data-unsaved]')
+                ) {
                     guardedReload('version');
                 }
                 return;

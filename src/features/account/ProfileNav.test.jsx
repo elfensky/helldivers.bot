@@ -50,7 +50,9 @@ describe('ProfileNav', () => {
                     New tab
                 </a>
                 <ProfileNav isAdmin={false} />
-                <form data-unsaved={unsaved || undefined} />
+                <form data-unsaved={unsaved || undefined}>
+                    <input aria-label="Name" />
+                </form>
             </>,
         );
     const leave = () => {
@@ -71,6 +73,9 @@ describe('ProfileNav', () => {
         fireEvent.click(screen.getByRole('link', { name }));
         expect(opened).toHaveBeenCalledTimes(1);
         expect(leave(), 'does not ask twice').toBe(false);
+
+        fireEvent.input(screen.getByLabelText('Name'), { target: { value: 'New' } });
+        expect(leave(), 'asks again after a new edit').toBe(true);
     });
 
     test.each([

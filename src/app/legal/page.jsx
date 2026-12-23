@@ -256,15 +256,15 @@ export default function LegalPage() {
                         If you connect a Discord channel on the profile page, the terminal
                         stores the server ID, the channel ID, the webhook credentials that
                         Discord issues for that channel, a label (at first the name of the
-                        server, if Discord gives it, else the name of the webhook; you can
-                        change it), your alert choices and, if you select a ping, the ID
-                        of the role or of your Discord account. It uses them only to post
-                        war news, and the test messages you send, in the channel you
-                        selected. The lawful basis is the service you request (Article
-                        6(1)(b)). The messages, with the ID to ping, go to Discord
-                        (Discord Inc., United States). Discord states that it complies
-                        with the EU-U.S. Data Privacy Framework, for which the European
-                        Commission has an adequacy decision.
+                        server, if Discord gives it, else the name of the webhook or
+                        “Hellbot”; you can change it), your alert choices and, if you
+                        select a ping, the ID of the role or of your Discord account. It
+                        uses them only to post war news, and the test messages you send,
+                        in the channel you selected. The lawful basis is the service you
+                        request (Article 6(1)(b)). The messages, with the ID to ping, go
+                        to Discord (Discord Inc., United States). Discord states that it
+                        complies with the EU-U.S. Data Privacy Framework, for which the
+                        European Commission has an adequacy decision.
                     </p>
                     <p>
                         Hellbot joins your server as a member without permissions. It

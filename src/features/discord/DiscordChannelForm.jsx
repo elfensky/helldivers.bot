@@ -90,7 +90,10 @@ export default function DiscordChannelForm({
 
     if (state?.removed)
         return alert ?
-                <div className="flex flex-col items-start gap-3 border border-ghost bg-danger-tint p-4">
+                <div
+                    data-removed
+                    className="flex flex-col items-start gap-3 border border-ghost bg-danger-tint p-4"
+                >
                     {alert}
                     {/* The list still counts this channel, so at the maximum it has no button. */}
                     <ConnectLink variant="outline">Add to Discord</ConnectLink>
