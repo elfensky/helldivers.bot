@@ -15,7 +15,7 @@
 #   helldiversbot_cloudflared              Cloudflare Tunnel token (remotely-managed)
 #   helldiversbot_vapid_private_key        Web Push signing key
 #   helldiversbot_better_auth_secret       Better Auth session secret
-#   helldiversbot_auth_discord_secret      Discord OAuth client secret
+#   helldiversbot_auth_discord_secret_v2   Discord OAuth client secret
 #   helldiversbot_auth_github_secret       GitHub OAuth client secret
 #   helldiversbot_auth_google_secret       Google OAuth client secret
 #   helldiversbot_glitchtip_heartbeat_url  GlitchTip uptime heartbeat
@@ -56,7 +56,7 @@ secrets:
         external: true
     helldiversbot_better_auth_secret:
         external: true
-    helldiversbot_auth_discord_secret:
+    helldiversbot_auth_discord_secret_v2:
         external: true
     helldiversbot_auth_github_secret:
         external: true
@@ -106,7 +106,9 @@ services:
             - helldiversbot_update_key
             - helldiversbot_vapid_private_key
             - helldiversbot_better_auth_secret
-            - helldiversbot_auth_discord_secret
+            # Rotated: a Swarm secret is immutable, so the new value has a new name and keeps the path.
+            - source: helldiversbot_auth_discord_secret_v2
+              target: helldiversbot_auth_discord_secret
             - helldiversbot_auth_github_secret
             - helldiversbot_auth_google_secret
             - helldiversbot_glitchtip_heartbeat_url
