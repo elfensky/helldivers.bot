@@ -7,6 +7,8 @@ has no tag.
 
 ## Unreleased
 
+## 0.103.0 - 2026-12-23
+
 - **Better:** Select the role that Hellbot pings from a list with the role names of your server. For a channel
   that you connected before, select **Add to Discord** again if the page asks for it.
 
