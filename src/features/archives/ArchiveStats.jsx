@@ -68,9 +68,10 @@ function difficultyCard(telemetry) {
  * outcome, defend/attack rates and mission difficulty on the global tab, plus
  * a faction's hotspot, conquest and average battle length on a faction tab.
  * Handles both views in one component, mirroring how `StatGrid` branches on
- * `faction`. `telemetry` holds the statistics of the open tab, or nothing.
+ * `faction`. `telemetry` holds the statistics of the open tab, or nothing. `outlook` is the
+ * Ministry's line on a war that is not decided yet.
  */
-export default function ArchiveStats({ faction, events, record, telemetry }) {
+export default function ArchiveStats({ faction, events, record, outlook, telemetry }) {
     if (!events?.length) return null;
 
     if (faction === 'global') {
@@ -109,9 +110,11 @@ export default function ArchiveStats({ faction, events, record, telemetry }) {
                                         )
                                     }
                                 />
+                            : outcome === 'running' ?
+                                'TBD'
                             :   outcome.toUpperCase()
                         }
-                        subtitle={outcomeFaction ?? undefined}
+                        subtitle={outcomeFaction ?? outlook ?? undefined}
                         accentColor={outcomeColor}
                         valueColor={
                             outcome !== 'victory' && outcome !== 'defeat' ?

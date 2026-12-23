@@ -8,6 +8,8 @@ has no tag.
 ## Unreleased
 
 - **New:** The new changelog page shows what is new, better and fixed on the site, in plain words.
+- **Better:** In the archives, the outcome of the current war says "TBD". The Ministry of Truth adds a
+  comment, which depends on how the war goes.
 
 <details>
 <summary>Technical notes</summary>
@@ -22,6 +24,9 @@ has no tag.
 
 - `CHANGELOG.md` has a date and plain notes (New, Better, Fixed) for each version. The notes for
   developers are unchanged, folded below them. `parseChangelog.test.mjs` fails on another format.
+- The OUTCOME card of a war that is not decided shows `TBD` with a line from `warOutlook`
+  (`src/features/archives/warOutlook.mjs`), not `RUNNING`. The line depends on a siege of Super Earth
+  and on the average conquest, and it changes with each battle.
 
 </details>
 

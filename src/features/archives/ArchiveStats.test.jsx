@@ -78,16 +78,20 @@ describe('ArchiveStats', () => {
             expect(screen.getByText('AVG_DIFFICULTY')).toBeDefined();
         });
 
-        it('shows a running war as RUNNING, without an opponent', () => {
+        it('shows a running war as TBD, with the outlook below it', () => {
             render(
                 <ArchiveStats
                     faction="global"
                     events={mockEvents}
                     record={{ ...mockRecord, outcome: 'running', faction: null }}
+                    outlook="Glorious Super Earth victory guaranteed."
                     telemetry={mockTelemetry}
                 />,
             );
-            expect(screen.getByText('RUNNING')).toBeDefined();
+            expect(screen.getByText('TBD')).toBeDefined();
+            expect(
+                screen.getByText('Glorious Super Earth victory guaranteed.'),
+            ).toBeDefined();
             expect(screen.queryByTestId('outcome-hijackable')).toBeNull();
         });
 
