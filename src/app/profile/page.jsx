@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { Suspense } from 'react';
 import db from '@/db/db';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 import { getAvatarUrls } from '@/shared/utils/avatar.mjs';
@@ -45,7 +46,10 @@ export default async function ProfilePage({ searchParams }) {
                 providers={providers}
                 canUnlink={providers.length > 1}
             />
-            <DiscordSection result={(await searchParams).discord} />
+            {/* It asks Discord for the roles, and a slow Discord must not hold the page. */}
+            <Suspense fallback={null}>
+                <DiscordSection result={(await searchParams).discord} />
+            </Suspense>
         </div>
     );
 }

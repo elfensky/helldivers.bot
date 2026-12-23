@@ -29,6 +29,10 @@ const CHANNEL = {
     factions: false,
     battles: true,
     sectors: false,
+    roles: [
+        { id: ROLE, name: 'Mods' },
+        { id: '333333333333333333', name: 'Recruit' },
+    ],
 };
 
 const show = (channel = {}, ownDiscordId = OWN) =>
@@ -40,6 +44,7 @@ const show = (channel = {}, ownDiscordId = OWN) =>
     );
 const click = (name) => fireEvent.click(screen.getByRole('button', { name }));
 const pingChoice = () => screen.getByLabelText('Ping');
+const options = () => [...pingChoice().options].map((option) => option.text);
 const sentForm = (action) => Object.fromEntries(vi.mocked(action).mock.calls[0][1]);
 
 beforeEach(() => {
@@ -75,42 +80,47 @@ describe('DiscordChannelForm', () => {
     });
 
     test.each([
-        ['nobody', {}, 'none'],
-        ['the own account', { ping_type: 'user', ping_id: OWN }, 'me'],
-        ['a role', { ping_type: 'role', ping_id: ROLE }, 'role'],
-        ['another user', { ping_type: 'user', ping_id: ROLE }, 'user'],
-    ])('shows %s as the stored ping', (_name, ping, value) => {
+        ['nobody', {}, 'Nobody'],
+        ['the own account', { ping_type: 'user', ping_id: OWN }, 'Me'],
+        ['a role', { ping_type: 'role', ping_id: ROLE }, '@Mods'],
+    ])('shows %s as the stored ping', (_name, ping, text) => {
         show(ping);
-        expect(pingChoice()).toHaveValue(value);
+        expect(pingChoice()).toHaveDisplayValue(text);
     });
 
-    test('"me" needs a Discord sign-in', () => {
-        show({}, null);
-        const values = [...pingChoice().options].map((option) => option.value);
-        expect(values).toEqual(['none', 'role', 'user']);
-    });
-
-    test('the ID field shows only for a role or a user, with help', () => {
+    test('offers nobody, the own account and the roles of the server', () => {
         show();
-        expect(screen.queryByLabelText('ID')).toBeNull();
-        fireEvent.change(pingChoice(), { target: { value: 'role' } });
-        expect(screen.getByLabelText('ID')).toHaveAccessibleDescription(/Copy .*ID/);
-        fireEvent.change(pingChoice(), { target: { value: 'me' } });
-        expect(screen.queryByLabelText('ID')).toBeNull();
+        expect(options()).toEqual(['Nobody', 'Me', '@Mods', '@Recruit']);
+    });
+
+    test('"Me" needs a Discord sign-in', () => {
+        show({}, null);
+        expect(options()).toEqual(['Nobody', '@Mods', '@Recruit']);
+    });
+
+    test('without the roles it tells what to do and keeps the saved role', () => {
+        show({ roles: null, ping_type: 'role', ping_id: ROLE });
+        expect(pingChoice()).toHaveValue(ROLE);
+        expect(options()).toEqual(['Nobody', 'Me', 'Saved role (name unknown)']);
+        expect(pingChoice()).toHaveAccessibleDescription(/Add to Discord/);
+    });
+
+    test('a role that Discord does not list stays selected', () => {
+        show({ ping_type: 'role', ping_id: '444444444444444444' });
+        expect(pingChoice()).toHaveDisplayValue('Saved role (name unknown)');
+        expect(pingChoice()).not.toHaveAccessibleDescription(/Add to Discord/);
     });
 
     test('saves what the form shows', async () => {
         show();
         fireEvent.click(screen.getByRole('checkbox', { name: /^Sectors/ }));
-        fireEvent.change(pingChoice(), { target: { value: 'role' } });
-        fireEvent.change(screen.getByLabelText('ID'), { target: { value: ROLE } });
+        fireEvent.change(pingChoice(), { target: { value: ROLE } });
         click('Save');
         expect(await screen.findByRole('status')).toHaveTextContent('Saved');
         expect(sentForm(saveDiscordChannel)).toMatchObject({
             id: CHANNEL.id,
             label: 'War room',
-            pingChoice: 'role',
-            pingValue: ROLE,
+            pingChoice: ROLE,
             war_won: 'on',
             battles: 'on',
             sectors: 'on',
@@ -119,16 +129,15 @@ describe('DiscordChannelForm', () => {
     });
 
     test('an error keeps what the user typed', async () => {
-        vi.mocked(saveDiscordChannel).mockResolvedValue({ errors: { ping: 'Bad ID' } });
+        vi.mocked(saveDiscordChannel).mockResolvedValue({ errors: { ping: 'Bad ping' } });
         show();
         fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'Mods' } });
-        fireEvent.change(pingChoice(), { target: { value: 'role' } });
-        fireEvent.change(screen.getByLabelText('ID'), { target: { value: '@Mods' } });
+        fireEvent.change(pingChoice(), { target: { value: ROLE } });
         click('Save');
 
-        expect(await screen.findByRole('alert')).toHaveTextContent('Bad ID');
-        expect(screen.getByLabelText('ID')).toHaveValue('@Mods');
-        expect(screen.getByLabelText('ID')).toBeInvalid();
+        expect(await screen.findByRole('alert')).toHaveTextContent('Bad ping');
+        expect(pingChoice()).toHaveValue(ROLE);
+        expect(pingChoice()).toBeInvalid();
         expect(screen.getByLabelText('Label')).toHaveValue('Mods');
     });
 

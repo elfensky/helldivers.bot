@@ -256,20 +256,25 @@ export default function LegalPage() {
                         If you connect a Discord channel on the profile page, the terminal
                         stores the server ID, the channel ID, the webhook credentials that
                         Discord issues for that channel, your label, your alert choices
-                        and, if you enter one, the ID of the role or user to ping. It uses
-                        them only to post war news, and the test messages you send, in the
-                        channel you selected. The lawful basis is the service you request
-                        (Article 6(1)(b)). The messages, with the ID to ping, go to
-                        Discord (Discord Inc., United States). Discord states that it
-                        complies with the EU-U.S. Data Privacy Framework, for which the
-                        European Commission has an adequacy decision. If you enter the ID
-                        of another citizen, make sure they agree.
+                        and, if you select a ping, the ID of the role or of your Discord
+                        account. It uses them only to post war news, and the test messages
+                        you send, in the channel you selected. The lawful basis is the
+                        service you request (Article 6(1)(b)). The messages, with the ID
+                        to ping, go to Discord (Discord Inc., United States). Discord
+                        states that it complies with the EU-U.S. Data Privacy Framework,
+                        for which the European Commission has an adequacy decision.
+                    </p>
+                    <p>
+                        Hellbot joins your server as a member without permissions. It
+                        reads the names of the roles, to show them on your profile page.
+                        The terminal does not store these names.
                     </p>
                     <p>
                         To end the connection, press Remove on the profile page, delete
                         the webhook in Discord, or delete your account. If another citizen
                         connects the same channel, the connection passes to them without
-                        the ID of a person to ping.
+                        the ID of a person to ping. Hellbot stays in the server until you
+                        remove it there.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
