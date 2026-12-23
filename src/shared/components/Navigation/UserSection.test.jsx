@@ -105,9 +105,9 @@ describe('UserSection — render gates', () => {
         render(<UserSection />);
 
         await waitFor(() => {
-            // Avatar Image rendered (next/image is stubbed to <img>)
-            const img = screen.getByAltText(`${baseSession.user.name} avatar`);
-            expect(img.getAttribute('src')).toBe('/images/avatar-default.svg');
+            expect(
+                screen.getByRole('img', { name: `${baseSession.user.name} avatar` }),
+            ).toHaveTextContent('TU');
         });
 
         const profile = screen.getByRole('link', { name: /avatar/i });
@@ -141,20 +141,24 @@ describe('UserSection — avatar URL resolution', () => {
         expect(getGravatarUrl).not.toHaveBeenCalled();
     });
 
-    test('switch off (the default): shows the self-hosted picture, never a gravatar.com URL', async () => {
+    test('switch off (the default): shows the initials, never a gravatar.com URL', async () => {
         vi.mocked(useSession).mockReturnValue({ data: baseSession, isPending: false });
 
         render(<UserSection />);
 
         await waitFor(() => {
-            const img = screen.getByAltText(/Test User avatar/);
-            expect(img.getAttribute('src')).toBe('/images/avatar-default.svg');
+            expect(
+                screen.getByRole('img', { name: 'Test User avatar' }),
+            ).toHaveTextContent('TU');
         });
         expect(getGravatarUrl).not.toHaveBeenCalled();
     });
 
-    test('switch on: falls back to gravatar for the email when session.user.image is null', async () => {
-        vi.mocked(useSession).mockReturnValue({ data: optInSession, isPending: false });
+    test('switch on: shows the Gravatar, also when the sign-in provider gave a picture', async () => {
+        vi.mocked(useSession).mockReturnValue({
+            data: { user: { ...optInSession.user, image: 'https://x/y.png' } },
+            isPending: false,
+        });
 
         render(<UserSection />);
 
