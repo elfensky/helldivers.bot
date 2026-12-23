@@ -1,5 +1,32 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { eventKey } from '@/shared/utils/game/eventKey.mjs';
+import { prefersReducedMotion } from '@/shared/utils/prefersReducedMotion.mjs';
+
+/** Height of the fixed header in px. */
+export const headerHeightPx = () => document.getElementById('header')?.offsetHeight ?? 80;
+
+/**
+ * Viewport y of the line that selects a card, at a given scroll position.
+ *
+ * @param {number} scrollY - Page scroll position in px.
+ * @returns {number}
+ */
+function selectionLine(scrollY) {
+    const headerHeight = headerHeightPx();
+    const visibleHeight = window.innerHeight - headerHeight;
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    const bottomProximity = Math.max(
+        0,
+        Math.min(1, 1 - (maxScroll - scrollY) / visibleHeight),
+    );
+    // Mobile (<lg) uses a lower anchor (75% → 90%) so the selected
+    // card stays below a pinned map's drop-shadow halo. Desktop
+    // keeps the upper-third anchor (38% → 62%).
+    const isMobile = window.innerWidth < 1024;
+    const topAnchor = isMobile ? 0.75 : 0.38;
+    const driftRange = isMobile ? 0.15 : 0.24;
+    return headerHeight + visibleHeight * (topAnchor + bottomProximity * driftRange);
+}
 
 /**
  * Scroll-driven event selection.
@@ -19,11 +46,18 @@ import { eventKey } from '@/shared/utils/game/eventKey.mjs';
  *     occupies roughly the upper half of the viewport; a low anchor keeps
  *     the selected card visible beneath the map's drop-shadow halo. Even
  *     when the map isn't pinned, the lower anchor is a consistent default.
+ *
+ * A link can take the map over: `showEvent(key)` selects that event and scrolls
+ * its card to the same anchor. The scroll position decides again after
+ * `release()`. Both functions are stable.
  */
 export function useScrollEvent(events) {
     const [selectedEvent, setSelectedEvent] = useState(null);
     /** @type {import('react').RefObject<HTMLDivElement | null>} */
     const railRef = useRef(null);
+    // Key of the event that a link put on the map, or null when scroll decides.
+    const heldKeyRef = useRef(/** @type {string | null} */ (null));
+    const lookupRef = useRef(/** @type {Map<string, object>} */ (new Map()));
 
     // Build a lookup map: eventKey string → event object
     const eventMap = useCallback(() => {
@@ -39,24 +73,15 @@ export function useScrollEvent(events) {
         if (!rail || !events?.length) return;
 
         const lookup = eventMap();
+        lookupRef.current = lookup;
         let rafId = 0;
 
         const updateSelection = () => {
-            const headerHeight = document.getElementById('header')?.offsetHeight ?? 80;
-            const visibleHeight = window.innerHeight - headerHeight;
-            const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-            const bottomProximity = Math.max(
-                0,
-                Math.min(1, 1 - (maxScroll - window.scrollY) / visibleHeight),
-            );
-            // Mobile (<lg) uses a lower anchor (75% → 90%) so the selected
-            // card stays below a pinned map's drop-shadow halo. Desktop
-            // keeps the upper-third anchor (38% → 62%).
-            const isMobile = window.innerWidth < 1024;
-            const topAnchor = isMobile ? 0.75 : 0.38;
-            const driftRange = isMobile ? 0.15 : 0.24;
-            const ratio = topAnchor + bottomProximity * driftRange;
-            const anchor = headerHeight + visibleHeight * ratio;
+            // A linked event keeps the map until `release()`. A key from
+            // another season does not count.
+            if (lookup.has(heldKeyRef.current)) return;
+            const headerHeight = headerHeightPx();
+            const anchor = selectionLine(window.scrollY);
 
             const cards = /** @type {NodeListOf<HTMLElement>} */ (
                 rail.querySelectorAll('[data-event-key]')
@@ -107,5 +132,35 @@ export function useScrollEvent(events) {
         };
     }, [events, eventMap]);
 
-    return { selectedEvent, railRef };
+    const showEvent = useCallback((/** @type {string} */ key) => {
+        const event = lookupRef.current.get(key);
+        const card = /** @type {HTMLElement | null | undefined} */ (
+            railRef.current?.querySelector(`[data-event-key="${key}"]`)
+        );
+        if (!event || !card) return;
+        heldKeyRef.current = key;
+        setSelectedEvent(event);
+        // Two frames, so that the layout is ready on a direct page load.
+        requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+                const rect = card.getBoundingClientRect();
+                const middle = rect.height / 2;
+                const target = window.scrollY + rect.top + middle;
+                // The line moves near the page end: use the line at the target.
+                const line = selectionLine(target - selectionLine(window.scrollY));
+                // scrollIntoView follows the card when charts load above it.
+                card.style.scrollMarginTop = `${line - middle}px`;
+                card.scrollIntoView({
+                    block: 'start',
+                    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+                });
+            }),
+        );
+    }, []);
+
+    const release = useCallback(() => {
+        heldKeyRef.current = null;
+    }, []);
+
+    return { selectedEvent, railRef, showEvent, release };
 }

@@ -9,7 +9,7 @@ import {
     getDismissedEvents,
     addDismissedEvent,
 } from '@/features/notifications/dismissedEvents.mjs';
-import { computePulseDelays } from '@/shared/utils/game/pulseDelays.mjs';
+import { eventPulseDelay } from '@/shared/utils/game/pulseDelays.mjs';
 import { showEventToast, toastLabel } from '@/features/notifications/EventToast';
 
 function showWebNotification(message, event) {
@@ -70,7 +70,6 @@ export default function LiveToasts({ prevData, data, isLeader }) {
         const timer = setTimeout(() => {
             hasRendered.current = true;
             const dismissed = getDismissedEvents();
-            const delays = computePulseDelays(allEvents);
             let shownCount = 0;
 
             for (const event of allEvents) {
@@ -80,7 +79,7 @@ export default function LiveToasts({ prevData, data, isLeader }) {
 
                 if (event.status === EVENT_STATUS.ACTIVE) {
                     showEventToast(event, 'catch_up', {
-                        pulseDelay: delays.get(`${event.enemy}-${event.region}`),
+                        pulseDelay: eventPulseDelay(event),
                         onDismiss: () => addDismissedEvent(event.event_id, event.status),
                     });
                     shownCount++;
@@ -98,7 +97,7 @@ export default function LiveToasts({ prevData, data, isLeader }) {
                         );
                     showEventToast(event, kind, {
                         alertColor,
-                        pulseDelay: delays.get(`${event.enemy}-${event.region}`),
+                        pulseDelay: eventPulseDelay(event),
                         onDismiss: () => addDismissedEvent(event.event_id, event.status),
                     });
                     shownCount++;
@@ -119,7 +118,6 @@ export default function LiveToasts({ prevData, data, isLeader }) {
         if (!prevData || !data) return;
 
         const changes = detectChanges(prevData.events, data.events);
-        const delays = computePulseDelays(data?.events);
 
         for (const change of changes) {
             const { event, kind } = change;
@@ -129,7 +127,7 @@ export default function LiveToasts({ prevData, data, isLeader }) {
 
             showEventToast(event, kind, {
                 alertColor,
-                pulseDelay: delays.get(`${event.enemy}-${event.region}`),
+                pulseDelay: eventPulseDelay(event),
                 onDismiss: () => addDismissedEvent(event.event_id, event.status),
             });
 

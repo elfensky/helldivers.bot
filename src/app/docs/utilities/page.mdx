@@ -29,6 +29,7 @@ graph TD
         DC["detectChanges()"]
         EP["evaluateProgress()"]
         GWO["getWarOutcome()"]
+        SR2["seasonRecord()"]
     end
 
     subgraph Validation["VALIDATION"]
@@ -468,30 +469,90 @@ Same-origin proxy for the Umami tracker script. Receives POST from the client-si
 `src/shared/utils/game/getWarOutcome.mjs`
 
 ```ts
-getWarOutcome(data: { snapshots?, events?, live? }): { outcome: 'victory'|'defeat', reason: string } | null
+getWarOutcome(
+    data: { snapshots?, events?, status? },
+    opts?: { isCurrent?: boolean },
+): { outcome: 'victory'|'defeat'|'running', reason: string, faction: number|null } | null
 ```
 
-Determines whether a war ended in victory or defeat. Extracted from `War.jsx` for reuse.
+Determines how a war ended, or that it still runs. `isCurrent` means that no later season exists yet.
 
 **Decision tree:**
 
 1. No data (all arrays empty) → `null`
-2. All 3 live factions `status === 'defeated'` → `{ outcome: 'victory' }` (early return)
+2. All 3 live factions `status === 'defeated'` → victory (early return)
 3. Victory signal: any snapshot shows all 3 defeated, OR all 3 homeworlds captured via attack events
 4. Defeat signal: last region-0 defend event has `status === 'fail'`
-5. Victory AND no defeat → victory. Defeat signal → defeat. No victory signal → defeat.
+5. Victory AND no defeat → victory. Defeat signal → defeat.
+6. No signal → running when `isCurrent`, else defeat.
 
-**Consumers:** `War.jsx` (UI banner), potentially future features. Note: the OG image route does NOT use this — it derives status directly from events.
+An attack counts as a capture only when its bar is full (`isCapture` in `eventFilters.mjs`). HD1 also closes an attack that still runs when the war ends as `'success'`.
+
+**Consumers:** `seasonRecord` (`/archives`) and `getCrossSeasonStats` (`/stats`). Note: the OG image route does NOT use this. It derives status directly from events.
 
 **Tests:** `src/shared/utils/game/getWarOutcome.test.mjs`
+
+### `seasonRecord`
+
+`src/shared/utils/game/seasonRecord.mjs`
+
+```ts
+seasonRecord(data, opts?: { isCurrent?: boolean }): {
+    outcome, faction, end, durationSec, conquest, events, snapshots
+}
+```
+
+The one source for the numbers of a war on `/archives`: the cards, the chart, the map and the War Narrative all read it.
+
+- `durationSec` is measured from the first to the last snapshot. `h1_season.season_duration` is 0 for wars that ended before the bot polled.
+- `conquest` is a share from 0 to 100 for each faction. Ten full sectors are 90.9, a fallen homeworld is 100, a hidden faction is `null`.
+- `events` and `snapshots` are the input with two source errors removed: an unfinished attack reads as failed, and no snapshot follows the one that closed a won war.
+
+**Tests:** `src/shared/utils/game/seasonRecord.test.mjs`
+
+### `seasonTelemetry`
+
+`src/shared/utils/game/seasonTelemetry.mjs`
+
+```ts
+seasonTelemetry(data): { global: TelemetryRow, factions: Array<TelemetryRow | null> } | null
+```
+
+The one answer to "does this season have player statistics". `null` means that none were recorded, which is so for the seasons before 157. A faction that nobody fought is `null` too. `/archives` then hides or redacts the cards, the player chart and the numbers in the War Narrative.
+
+`GET /api/h1/campaign` answers 0 for a missing statistic. That stays so for the programs that read it. Use `seasonTelemetry`, not those zeros, to know whether a number is real.
+
+**Tests:** `src/shared/utils/game/seasonTelemetry.test.mjs`
+
+### `warMoments`
+
+`src/shared/utils/game/warMoments.mjs`
+
+```ts
+warMoments(data, end: number): Array<{ kind: 'arrival' | 'assault' | 'cascade' | 'result', time, enemy, ... }>
+arrivals(data): Array<{ kind: 'arrival', time, enemy, isWarStart }>
+```
+
+Every moment of a war once, oldest first, at the time it became true. The War Narrative on `/archives` writes one line for each moment.
+
+- A battle has its result at `end_time`, the time it was decided. A battle that still runs has no result.
+- A cascade has the time its last region fell. Its battles are not listed again.
+- The first homeworld assault has the time it began.
+- A faction arrives at its first visible snapshot, or at its first battle when that came sooner. `buildIntroMarkers` uses `arrivals` for the rows in the Event Log.
+
+The day groups of the Event Log do not use this list. They stay on the day a battle started, because the map beside the log shows the state at that start.
+
+**Tests:** `src/shared/utils/game/warMoments.test.mjs`
 
 ---
 
 ## 8. Shared Map Data — `mapPaths`
 
-`src/enums/mapPaths.mjs`
+`src/features/galaxy/mapPaths.mjs`
 
-Shared SVG path geometry for the Galaxy map. Single source of truth consumed by both `Map.jsx` (CSS class styling) and the OG image route (inline styling).
+Shared SVG path geometry for the Galaxy map. Single source of truth consumed by both `Map.jsx` and the OG image route.
+
+The colours of a sector come from `sectorLook(mapState, faction, sector)` in `src/features/galaxy/sectorLook.mjs`, also for both drawings. While a sector has an active event, the page map pulses red and the OG image shows the red moment of that pulse. A faction that has not joined the war (`absent`) is a dashed outline.
 
 **Exports:**
 
@@ -510,10 +571,10 @@ The `sector` field is a number to avoid string parsing from `id`.
 
 `src/features/stats/evaluateProgress.mjs`
 
-Evaluates how a live event is performing relative to the expected linear progress rate. Returns a pace object for active events, or `null` for completed/inactive events.
+Evaluates how a live event is performing relative to the expected linear progress rate. Returns a pace object for active events, or `null` for completed/inactive events. `now` is in Unix seconds; the dashboard passes the shared `now` of `useLiveDataContext()`.
 
 ```ts
-evaluateProgress(event: { start_time, end_time, points, points_max, status })
+evaluateProgress(event: { start_time, end_time, points, points_max, status }, now: number)
     → { status: 'ahead' | 'behind' | 'on_track', delta, deltaPercent, currentRate, requiredRate } | null
 ```
 
@@ -802,47 +863,51 @@ Computes the visual state of the galaxy map from faction campaign data and event
 
 ### Sector calculation (regions 1-10)
 
-Uses `campaign.points` (current influence score) divided by `campaign.points_max / 10` (per-sector threshold) to determine how many sectors are captured:
+`campaignFront(points, pointsMax, isAttacked?)` in `src/shared/utils/game/campaignFront.mjs` decides where the front is. The map, the cards (`computeFrontier`) and the forecasts all use it. It divides `campaign.points` (current influence score) by `campaign.points_max / 10` (points per sector):
 
-- `sectorsEarned = Math.trunc(points / pointsPerSector)` — fully captured sectors
-- `sectorsInProgress = sectorsEarned + 1` — the sector currently being contested
-- Remaining sectors default to `lost`
+- `held` — full sectors, drawn as `captured`
+- `sector` — the front, drawn as `in_progress` (the next sector after the full ones)
+- The other sectors are `lost`
+
+Exactly on a sector border, the attacker decides. Without an attack, the next sector is the front. While a defend event runs on the sector that is just full, that sector is the front.
 
 **Important:** `campaign.points` is the correct field, not `campaign.points_taken`. The `points` field reflects current influence (can decrease due to counter-attacks), while `points_taken` is cumulative. The game's sector display corresponds to `points`.
 
 ### Homeworld (region 11)
 
-Region 11 is **only** affected by attack events. Campaign score has no effect. Attack events set region 11 to `active` (in progress), `captured` (success), or `lost` (fail).
+Region 11 is `active` while an attack event runs, `captured` when the faction is defeated, and `lost` in all other cases. Campaign score has no effect.
 
-### Event filtering — critical for callers
+### Events
 
-**For live views** (homepage, OG image): only pass events with `status === 'active'`. Completed events are already reflected in the campaign score. Passing completed defend events will incorrectly overwrite score-based sector ownership.
+Only events with `status === 'active'` are drawn. A finished event changes nothing, because the campaign score already contains its result.
 
-```js
-// Correct (live view)
-const activeEvents = (data.events ?? []).filter((e) => e.status === 'active');
-const mapState = computeMapState(data.status, activeEvents);
-```
+**For a past event** (war archive, event log): call `computeMapStateAtEvent(event, data)` from `src/shared/utils/game/computeMapStateAtEvent.mjs`. It moves the campaign score of each faction from the last snapshot to the start of the event, then calls `computeMapState` with that score and the events that ran at that moment. The replay follows the rules of the game:
 
-**For the timeline** (`WarTimeline`): pass time-filtered events including completed ones, as the timeline reconstructs historical state from snapshots where the score at that moment matches the events.
+- a failed defend or a failed homeworld assault costs one sector
+- an assault starts at ten sectors, and a won assault defeats the faction
+- the sector under attack is the front
+- a faction joins 24 or 48 hours after the war start; before that, all its regions are `absent`
 
-### Defend event behavior
+The live map has no `absent` status: it draws a faction that has not joined as `lost`.
 
-Defend events are sorted by `end_time` (most recent wins per region):
+Between two snapshots the score is an estimate (a straight line). A faction that is almost exactly on a sector border can be drawn one sector too low or too high.
 
-- `status === 'active'` — sets `event: 'active'` on the region (visual overlay)
-- `status === 'fail'` — reverts the region **and all regions beyond it** (to region 10) to `lost`
-- `status === 'success'` — sets `event: 'idle'` (preserves score-based status)
-- Region 0 defend events affect Super Earth (`map[3][0]`)
+### Active defend events
+
+- Region 1-10: sets `event: 'active'` on the region (visual overlay). The status still comes from the score.
+- Region 0: sets Super Earth (`map[3][0]`) to `active` and every sector of the attacker to `lost`, because its campaign is frozen while the defense runs.
+
+### Super Earth after a lost war
+
+`/api/v1/h1/map` sets Super Earth (`map[3][0]`) to `lost` when `getWarOutcome` says that it fell. No event is active after the war, so `computeMapState` alone leaves it `captured`.
 
 ### Used by
 
-| Caller                                          | Events passed                                     |
-| ----------------------------------------------- | ------------------------------------------------- |
-| `src/app/page.jsx` (homepage)                   | Active only                                       |
-| `src/app/api/og/route.js` (OG image)            | Active only                                       |
-| `src/app/archives/page.jsx` (history)           | None (`[]`) — timeline handles its own            |
-| `src/components/h1/WarTimeline/WarTimeline.jsx` | Time-filtered (active + completed at that moment) |
+| Caller                                                                      | Map        |
+| --------------------------------------------------------------------------- | ---------- |
+| `computeLiveMap` (`/api/h1/live`, `/api/v1/h1/map`)                         | Live       |
+| `computeLiveMapState` (`src/app/layout.jsx`, `src/app/opengraph-image.jsx`) | Live       |
+| `computeMapStateAtEvent` (`ArchiveMap`, `HomeClient`)                       | Past event |
 
 ---
 

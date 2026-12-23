@@ -14,8 +14,6 @@ const mocks = vi.hoisted(() => ({
     useHeaderGlassFilterMock: vi.fn(),
 }));
 
-vi.mock('@/features/archives/ArchivesLayout.css', () => ({}));
-
 // Capture-style child stubs: data-attrs carry props so tests can inspect.
 vi.mock('@/features/archives/ArchiveStats', () => ({
     default: (props) => (
@@ -66,6 +64,8 @@ vi.mock('@/features/stats/StatGrid', () => ({
             data-testid="stat-grid-stub"
             data-faction={props.faction ?? ''}
             data-archived={String(!!props.archived)}
+            data-redacted={String(!!props.redacted)}
+            data-peak={props.peakPlayers ?? ''}
         />
     ),
 }));
@@ -241,8 +241,43 @@ describe('ArchivesClient — stats section (StatGrid + ArchiveStats)', () => {
 });
 
 describe('ArchivesClient — Players Over Time section (telemetry gate)', () => {
-    test('hides the section when playerTimeseries is empty/absent (historical season)', () => {
-        render(<ArchivesClient data={baseData} seasons={[]} currentSeason={157} />);
+    const telemetry = {
+        global: { peak_players: 600 },
+        factions: [{ peak_players: 200 }, { peak_players: 200 }, null],
+    };
+
+    test.each([
+        ['global', 'false', '600'],
+        ['bugs', 'false', '200'],
+        // Nobody fought this faction: its cards are redacted, not 0.
+        ['illuminate', 'true', ''],
+    ])('the %s tab passes its own statistics to StatGrid', (tab, redacted, peak) => {
+        useFactionPreferenceMock.mockReturnValue([tab, vi.fn()]);
+        render(
+            <ArchivesClient
+                data={baseData}
+                telemetry={telemetry}
+                seasons={[]}
+                currentSeason={157}
+            />,
+        );
+        const grid = screen.getByTestId('stat-grid-stub');
+        expect(grid.getAttribute('data-redacted')).toBe(redacted);
+        expect(grid.getAttribute('data-peak')).toBe(peak);
+    });
+
+    test('without statistics the section hides and the cards are redacted (historical season)', () => {
+        render(
+            <ArchivesClient
+                data={baseData}
+                telemetry={null}
+                seasons={[]}
+                currentSeason={157}
+            />,
+        );
+        expect(screen.getByTestId('stat-grid-stub').getAttribute('data-redacted')).toBe(
+            'true',
+        );
         expect(
             screen.queryByTestId('players-over-time-chart-stub'),
         ).not.toBeInTheDocument();
@@ -258,7 +293,14 @@ describe('ArchivesClient — Players Over Time section (telemetry gate)', () => 
                 { time: 86400, day: 2, total: 600, bugs: 200, cyborgs: 200, illuminate: 200 }, // prettier-ignore
             ],
         };
-        render(<ArchivesClient data={data} seasons={[]} currentSeason={157} />);
+        render(
+            <ArchivesClient
+                data={data}
+                telemetry={telemetry}
+                seasons={[]}
+                currentSeason={157}
+            />,
+        );
 
         const stub = screen.getByTestId('players-over-time-chart-stub');
         expect(stub).toBeInTheDocument();
@@ -337,10 +379,10 @@ describe('ArchivesClient — pin state machine (defaults to pinned, unlike HomeC
         const { container } = render(
             <ArchivesClient data={baseData} seasons={[]} currentSeason={157} />,
         );
-        const mapCol = container.querySelector('.archives-map-col');
+        const mapCol = container.querySelector('.pinned-map');
         expect(mapCol).toBeInTheDocument();
-        expect(mapCol.className).toContain('archives-map-col--sticky');
-        expect(mapCol.className).not.toContain('archives-map-col--pinning');
+        expect(mapCol.className).toContain('pinned-map--sticky');
+        expect(mapCol.className).not.toContain('pinned-map--pinning');
     });
 
     test('FAB label and emoji reflect the default pinned state ("Unpin map" / ✕)', () => {
@@ -360,9 +402,9 @@ describe('ArchivesClient — pin state machine (defaults to pinned, unlike HomeC
             fireEvent.click(screen.getByLabelText('Unpin map'));
         });
 
-        const mapCol = container.querySelector('.archives-map-col');
-        expect(mapCol.className).not.toContain('archives-map-col--sticky');
-        expect(mapCol.className).not.toContain('archives-map-col--pinning');
+        const mapCol = container.querySelector('.pinned-map');
+        expect(mapCol.className).not.toContain('pinned-map--sticky');
+        expect(mapCol.className).not.toContain('pinned-map--pinning');
         // Label flipped.
         expect(screen.getByLabelText('Pin map to top').textContent).toBe('📌');
     });
@@ -383,17 +425,17 @@ describe('ArchivesClient — pin state machine (defaults to pinned, unlike HomeC
             fireEvent.click(screen.getByLabelText('Pin map to top'));
         });
 
-        let mapCol = container.querySelector('.archives-map-col');
-        expect(mapCol.className).toContain('archives-map-col--sticky');
-        expect(mapCol.className).toContain('archives-map-col--pinning');
+        let mapCol = container.querySelector('.pinned-map');
+        expect(mapCol.className).toContain('pinned-map--sticky');
+        expect(mapCol.className).toContain('pinned-map--pinning');
 
         // After 400ms, pinning class clears, sticky remains.
         act(() => {
             vi.advanceTimersByTime(401);
         });
-        mapCol = container.querySelector('.archives-map-col');
-        expect(mapCol.className).not.toContain('archives-map-col--pinning');
-        expect(mapCol.className).toContain('archives-map-col--sticky');
+        mapCol = container.querySelector('.pinned-map');
+        expect(mapCol.className).not.toContain('pinned-map--pinning');
+        expect(mapCol.className).toContain('pinned-map--sticky');
     });
 
     test('unmount calls clearTimeout on the pending animation timer (verifies the cleanup effect runs)', () => {
@@ -429,7 +471,7 @@ describe('ArchivesClient — header glass filter wiring', () => {
         const { container } = render(
             <ArchivesClient data={baseData} seasons={[]} currentSeason={157} />,
         );
-        const mapCol = container.querySelector('.archives-map-col');
+        const mapCol = container.querySelector('.pinned-map');
         expect(mapCol.style.backdropFilter).toBe('blur(8.8px)');
         expect(mapCol.style.WebkitBackdropFilter).toBe('blur(8.8px)');
     });

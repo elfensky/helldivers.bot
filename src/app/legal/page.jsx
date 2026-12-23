@@ -14,7 +14,7 @@ function SectionDivider() {
 
 export default function LegalPage() {
     return (
-        <div className="gutters mx-auto max-w-3xl py-8 sm:py-12">
+        <div className="gutters py-8 *:mx-auto *:max-w-3xl sm:py-12">
             <header className="mb-8 sm:mb-12">
                 <Hijackable
                     as="h1"
@@ -384,7 +384,7 @@ export default function LegalPage() {
                             <tbody>
                                 <tr className="border-b border-ghost/50">
                                     <td className="py-2 pr-4 font-mono text-primary">
-                                        hd1-live-cache-v1
+                                        hd1-live-cache-v2
                                     </td>
                                     <td className="py-2">
                                         Stores last campaign data for offline/PWA fallback

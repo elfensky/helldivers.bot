@@ -22,15 +22,15 @@ import { EVENT_STATUS } from '@/shared/enums/events.mjs';
  * Returns null if the event is not active or the time window is degenerate.
  *
  * @param {{ start_time: number, end_time: number, points: number, points_max: number, status: string }} event - The active event to evaluate
+ * @param {number} now - Unix seconds
  * @returns {{ status: 'ahead'|'behind'|'on_track', delta: number, deltaPercent: number, currentRate: number, requiredRate: number } | null}
  */
-export function evaluateProgress(event) {
+export function evaluateProgress(event, now) {
     if (event.status !== EVENT_STATUS.ACTIVE) return null;
 
-    const currentTime = Math.floor(Date.now() / 1000);
     const totalTime = event.end_time - event.start_time;
-    const elapsedTime = currentTime - event.start_time;
-    const remainingTime = event.end_time - currentTime;
+    const elapsedTime = now - event.start_time;
+    const remainingTime = event.end_time - now;
 
     // Guard against division by zero at event boundaries
     if (totalTime <= 0 || elapsedTime <= 0) return null;

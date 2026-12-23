@@ -1,6 +1,7 @@
 'use client';
 import { LiveDataContext } from './LiveDataContext.mjs';
 import { useLiveData } from '@/shared/hooks/useLiveData.mjs';
+import { usePulseSync } from '@/shared/hooks/usePulseSync.mjs';
 import LiveToasts from '@/features/notifications/LiveToasts';
 
 /**
@@ -12,13 +13,20 @@ import LiveToasts from '@/features/notifications/LiveToasts';
  * component) so that LiveToasts and the Sonner Toaster share the
  * same module singleton.
  *
- * @param {{initialData: object | null, initialMapState: object | null, children: React.ReactNode}} props - Component props
+ * @param {{initialData: object | null, initialMapState: object | null, initialNow: number, children: React.ReactNode}} props - Component props
  */
-export default function LiveDataProvider({ initialData, initialMapState, children }) {
-    const { data, mapState, status, prevData, isLeader } = useLiveData(
+export default function LiveDataProvider({
+    initialData,
+    initialMapState,
+    initialNow,
+    children,
+}) {
+    const { data, mapState, status, prevData, isLeader, now } = useLiveData(
         initialData,
         initialMapState,
+        initialNow,
     );
+    usePulseSync();
 
     return (
         <LiveDataContext.Provider
@@ -30,6 +38,7 @@ export default function LiveDataProvider({ initialData, initialMapState, childre
                 status,
                 prevData,
                 isLeader,
+                now,
             }}
         >
             <LiveToasts prevData={prevData} data={data} isLeader={isLeader} />

@@ -3,7 +3,8 @@ import { SITE_URL } from '@/config/site.mjs';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 import { getCampaign } from '@/db/queries/getCampaign.mjs';
 import { getCampaignOrSeed } from '@/db/queries/getCampaignOrSeed.mjs';
-import { getSeasonTelemetryTotals } from '@/db/queries/getSeasonTelemetryTotals.mjs';
+import { seasonRecord } from '@/shared/utils/game/seasonRecord.mjs';
+import { seasonTelemetry } from '@/shared/utils/game/seasonTelemetry.mjs';
 import { buildWarNarrative } from '@/features/archives/buildWarNarrative.mjs';
 //auth
 import { auth } from '@/auth';
@@ -42,7 +43,7 @@ export default async function WarHistoryPage({ searchParams }) {
     if (activeError !== null || !activeCampaign) {
         console.error('getCampaign (active) failed:', activeError);
         return (
-            <div className="gutters flex min-h-full w-full flex-col items-center justify-center py-12">
+            <div className="flex min-h-full gutters w-full flex-col items-center justify-center py-12">
                 Unable to load campaign data. Please try again later.
             </div>
         );
@@ -65,38 +66,37 @@ export default async function WarHistoryPage({ searchParams }) {
     if (!result.ok) {
         if (result.reason === 'not_found') {
             return (
-                <div className="gutters flex min-h-full w-full flex-col items-center justify-center py-12">
+                <div className="flex min-h-full gutters w-full flex-col items-center justify-center py-12">
                     No data available for season {resolvedSeason}.
                 </div>
             );
         }
         console.error(`getCampaignOrSeed failed (${result.stage}):`, result.error);
         return (
-            <div className="gutters flex min-h-full w-full flex-col items-center justify-center py-12">
+            <div className="flex min-h-full gutters w-full flex-col items-center justify-center py-12">
                 Unable to load campaign data. Please try again later.
             </div>
         );
     }
 
-    const data = result.data;
-    if (!data) {
+    if (!result.data) {
         return (
-            <div className="gutters flex min-h-full w-full flex-col items-center justify-center py-12">
+            <div className="flex min-h-full gutters w-full flex-col items-center justify-center py-12">
                 No data available for season {resolvedSeason}.
             </div>
         );
     }
 
+    const { events, snapshots, ...record } = seasonRecord(result.data, {
+        isCurrent: result.data.season === activeSeason,
+    });
+    const data = { ...result.data, events, snapshots };
     const currentSeason = data.season;
 
-    // War Narrative is computed server-side so getCampaign stays untouched and
-    // no narrative logic ships to the client. Telemetry is archives-only and
-    // null for pre-telemetry seasons.
-    const { data: telemetry, error: telemetryError } = await tryCatch(
-        getSeasonTelemetryTotals(resolvedSeason),
-    );
-    if (telemetryError) console.error('getSeasonTelemetryTotals failed:', telemetryError);
-    const narrativeBeats = buildWarNarrative(data, telemetry ?? null);
+    const telemetry = seasonTelemetry(data);
+
+    // War Narrative is computed server-side so no narrative logic ships to the client.
+    const narrativeBeats = buildWarNarrative(data, telemetry?.global ?? null, record);
 
     // Admin-gated controls (e.g. RefreshSeasonButton) require a session check.
     // When auth is disabled (no BETTER_AUTH_SECRET), `auth` is null and isAdmin
@@ -113,11 +113,13 @@ export default async function WarHistoryPage({ searchParams }) {
     );
 
     return (
-        <div className="gutters flex flex-col gap-4 py-4">
+        <div className="flex gutters flex-col gap-4 py-4">
             <h1 className="sr-only">War History</h1>
             <JsonLd data={archivesStructuredData} />
             <ArchivesClient
                 data={data}
+                record={record}
+                telemetry={telemetry}
                 narrativeBeats={narrativeBeats}
                 seasons={seasons}
                 currentSeason={currentSeason}

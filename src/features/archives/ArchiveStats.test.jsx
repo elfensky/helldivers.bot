@@ -3,9 +3,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import ArchiveStats from '@/features/archives/ArchiveStats';
 
-vi.mock('@/shared/utils/game/getWarOutcome.mjs', () => ({
-    getWarOutcome: vi.fn(() => ({ outcome: 'victory', reason: 'won', faction: 2 })),
-}));
 vi.mock('@/features/ministry/Hijackable', () => ({
     default: ({ text }) => <span data-testid="outcome-hijackable">{text}</span>,
 }));
@@ -45,38 +42,21 @@ const mockEvents = [
     },
 ];
 
-const mockData = {
-    snapshots: [
-        {
-            time: 100,
-            data: [
-                { enemy: 0, points: 300 },
-                { enemy: 1, points: 200 },
-                { enemy: 2, points: 100 },
-            ],
-        },
-    ],
-    points_max: { points: [1000, 1000, 1000] },
-};
+// The parts of a seasonRecord that these cards read.
+const mockRecord = { outcome: 'victory', faction: 2, conquest: [27.3, 18.2, null] };
 
-// Per-faction h1_statistic rows merged into data.status by getCampaign.
-const mockLive = [
-    { enemy: 0, total_mission_difficulty: 6000, successful_missions: 800 },
-    { enemy: 1, total_mission_difficulty: 2800, successful_missions: 400 },
-    { enemy: 2, total_mission_difficulty: 900, successful_missions: 150 },
-];
-
-// A season predating stat collection — getCampaign zero-fills the stats.
-const noTelemetryLive = [0, 1, 2].map((enemy) => ({
-    enemy,
-    total_mission_difficulty: 0,
-    successful_missions: 0,
-}));
+// The statistics of the open tab: a seasonTelemetry row.
+const mockTelemetry = { total_mission_difficulty: 6000, successful_missions: 800 };
 
 describe('ArchiveStats', () => {
     it('returns null when there are no events', () => {
         const { container } = render(
-            <ArchiveStats faction="global" events={[]} data={mockData} live={mockLive} />,
+            <ArchiveStats
+                faction="global"
+                events={[]}
+                record={mockRecord}
+                telemetry={mockTelemetry}
+            />,
         );
         expect(container.innerHTML).toBe('');
     });
@@ -87,8 +67,8 @@ describe('ArchiveStats', () => {
                 <ArchiveStats
                     faction="global"
                     events={mockEvents}
-                    data={mockData}
-                    live={mockLive}
+                    record={mockRecord}
+                    telemetry={mockTelemetry}
                 />,
             );
             expect(screen.getByText('OUTCOME')).toBeDefined();
@@ -98,13 +78,26 @@ describe('ArchiveStats', () => {
             expect(screen.getByText('AVG_DIFFICULTY')).toBeDefined();
         });
 
+        it('shows a running war as RUNNING, without an opponent', () => {
+            render(
+                <ArchiveStats
+                    faction="global"
+                    events={mockEvents}
+                    record={{ ...mockRecord, outcome: 'running', faction: null }}
+                    telemetry={mockTelemetry}
+                />,
+            );
+            expect(screen.getByText('RUNNING')).toBeDefined();
+            expect(screen.queryByTestId('outcome-hijackable')).toBeNull();
+        });
+
         it('does not render cards now owned by StatGrid', () => {
             render(
                 <ArchiveStats
                     faction="global"
                     events={mockEvents}
-                    data={mockData}
-                    live={mockLive}
+                    record={mockRecord}
+                    telemetry={mockTelemetry}
                 />,
             );
             for (const dropped of [
@@ -124,8 +117,8 @@ describe('ArchiveStats', () => {
                 <ArchiveStats
                     faction="global"
                     events={mockEvents}
-                    data={mockData}
-                    live={noTelemetryLive}
+                    record={mockRecord}
+                    telemetry={undefined}
                 />,
             );
             expect(screen.queryByText('AVG_DIFFICULTY')).toBeNull();
@@ -138,8 +131,8 @@ describe('ArchiveStats', () => {
                 <ArchiveStats
                     faction="bugs"
                     events={mockEvents}
-                    data={mockData}
-                    live={mockLive}
+                    record={mockRecord}
+                    telemetry={mockTelemetry}
                 />,
             );
             expect(screen.getByText('DEFENSE_RATE')).toBeDefined();
@@ -155,12 +148,12 @@ describe('ArchiveStats', () => {
                 <ArchiveStats
                     faction="bugs"
                     events={mockEvents}
-                    data={mockData}
-                    live={mockLive}
+                    record={mockRecord}
+                    telemetry={mockTelemetry}
                 />,
             );
             expect(screen.getByText('50%')).toBeDefined(); // 1 of 2 defends won
-            expect(screen.getByText('30.0%')).toBeDefined(); // conquest 300 / 1000
+            expect(screen.getByText('27.3%')).toBeDefined(); // conquest, on the chart's scale
             expect(screen.getByText('7.5')).toBeDefined(); // difficulty 6000 / 800
         });
 
@@ -169,8 +162,8 @@ describe('ArchiveStats', () => {
                 <ArchiveStats
                     faction="bugs"
                     events={mockEvents}
-                    data={mockData}
-                    live={mockLive}
+                    record={mockRecord}
+                    telemetry={mockTelemetry}
                 />,
             );
             expect(screen.queryByText('OUTCOME')).toBeNull();
@@ -181,8 +174,8 @@ describe('ArchiveStats', () => {
                 <ArchiveStats
                     faction="illuminate"
                     events={mockEvents}
-                    data={mockData}
-                    live={mockLive}
+                    record={mockRecord}
+                    telemetry={mockTelemetry}
                 />,
             );
             expect(container.innerHTML).toBe('');

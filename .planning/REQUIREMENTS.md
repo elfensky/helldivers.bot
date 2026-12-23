@@ -84,7 +84,7 @@ Goal: rank highly for Helldivers 1 queries ("helldivers 1 galactic war status/ma
 - [ ] **ARCH-08**: #453 — war narrative phrasing variety + sequential decorrelation + `defendWon` grammar fix
 - [ ] **ARCH-09**: #247 — event progress surfaced in the region tab and/or persistent active-event toasts (option chosen on the issue)
 - [ ] **ARCH-10**: Closed-season aggregates are cached (not recomputed per request); every new Recharts chart is verified in a production build (`npm run build && npm run start`) because of the React-Compiler/`ResponsiveContainer` production-only bug
-- [ ] **ARCH-11**: #469 — the archives map hides each faction until its introduction point in the season (from `h1_season.introduction_order`; season 160: Bugs day 1, Illuminate day 2, Cyborgs day 3); the gate sits in the archives-only caller `computeMapStateAtEvent`, not in the shared `computeMapState` contract, and the live map is unchanged. Prep: plan — the risk is in the blast radius, not the logic
+- [x] **ARCH-11**: #469 — the map of a past event draws a faction that has not joined the war as a dashed outline, apart from lost ground (#733). The join time comes from the snapshot status and the 24 h and 48 h rule, not from `h1_season.introduction_order`, which swaps the second and the third faction in 38 of the 160 wars where the snapshots show the order. The gate sits in `computeMapStateAtEvent`, and the live map is unchanged
 
 ### Accessibility & Design (A11Y) — milestone #10
 
@@ -215,7 +215,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ARCH-08 | Phase 12 | Pending |
 | ARCH-09 | Phase 12 | Pending |
 | ARCH-10 | Phase 12 | Pending |
-| ARCH-11 | Phase 11 | Pending |
+| ARCH-11 | Phase 11 | Complete |
 | A11Y-01 | Phase 13 | Pending |
 | A11Y-02 | Phase 13 | Pending |
 | A11Y-03 | Phase 13 | Pending |

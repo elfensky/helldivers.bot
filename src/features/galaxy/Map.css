@@ -8,43 +8,8 @@
         stroke-width 0.2s ease;
 }
 
-.lost {
-    fill: rgba(255, 255, 255, 0.06);
-    stroke: var(--color-ghost);
-    z-index: 10;
-}
-
-.captured {
-    fill: rgba(255, 224, 0, 0.33);
-    stroke: var(--color-primary);
-    z-index: 20;
-}
-
-.in_progress {
-    stroke: var(--color-primary);
-    z-index: 30;
-}
-
-#bugs .in_progress,
-#bugs .active {
-    fill: var(--color-faction-bugs-fill);
-}
-
-#cyborgs .in_progress,
-#cyborgs .active {
-    fill: var(--color-faction-cyborgs-fill);
-}
-
-#illuminate .in_progress,
-#illuminate .active {
-    fill: var(--color-faction-illuminate-fill);
-}
-
-#bugs .active,
-#cyborgs .active,
-#illuminate .active,
-#superearth .active {
-    stroke: var(--color-primary);
+/* Fill and stroke come from sectorLook.mjs. */
+.sector.active {
     animation: map-pulse-red var(--duration-pulse-fast) ease-in-out infinite;
     animation-delay: var(--pulse-delay, 0s);
     transition: none; /* let keyframe animation take over */
@@ -66,6 +31,21 @@
     }
 }
 
+/* Without the pulse, an active sector would look like a contested one. */
+@media (prefers-reduced-motion: reduce) {
+    .sector.active {
+        animation: none;
+        stroke: var(--color-danger);
+        stroke-width: 4px;
+        filter: url(#glow-red);
+    }
+
+    /* The hover link below sets 3px, which is thinner than this outline. */
+    #map.is-sector-linking .sector-linked-strong.active {
+        stroke-width: 6px;
+    }
+}
+
 /* === Card → map hover link (#185) ===
  *
  * Hovering a dashboard region card adds `.is-sector-linking` to `#map` and
@@ -74,7 +54,7 @@
  * The highlight is additive: nothing on the map dims. Instead the hovered
  * faction's see-through `.lost` sectors firm up — their translucent ghost
  * stroke and near-invisible fill gain opacity so the faction's full reach
- * reads at a glance. Gold (`.captured` / `.in_progress`) strokes are left
+ * reads at a glance. Gold (`.captured` / `.contested`) strokes are left
  * untouched: they stay gold. The one active sector takes a heavier outline,
  * whatever its colour. Stroke / fill only, so it composes with the pulse
  * animation above — on an `.active` sector the running keyframe still owns
@@ -84,6 +64,29 @@
     fill: rgba(255, 255, 255, 0.12);
 }
 
+/* A faction that has not joined stays an outline. */
+#map.is-sector-linking .sector-linked-faint.absent {
+    stroke: rgba(255, 255, 255, 0.55);
+}
+
 #map.is-sector-linking .sector-linked-strong {
     stroke-width: 3px;
+}
+
+/* === Keyboard focus on a territory ===
+ *
+ * The shapes carry the outline: a box around the whole territory would be cut
+ * by the edge of the SVG. An active sector keeps its pulse between the white
+ * ones. Super Earth gets the box, because its icon covers its only shape. */
+#map a:focus-visible {
+    outline: none;
+}
+
+#map a:focus-visible .sector {
+    stroke: #fff;
+    stroke-width: 4px;
+}
+
+#map #superearth:focus-visible {
+    outline: 3px solid #fff;
 }

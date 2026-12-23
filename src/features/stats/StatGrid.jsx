@@ -235,7 +235,9 @@ function telemetryCard(redacted, label, cardProps) {
  * @param {KillsTrend | null} [props.killsTrend] - 24h/48h kill baselines, or null.
  * @param {number} [props.seasonDuration] - Total war duration in seconds.
  * @param {number | null} [props.warStart] - Unix-seconds war start, or null.
+ * @param {number} [props.peakPlayers] - Archive only: most players online at once on this tab.
  * @param {boolean} [props.archived] - Whether this is an archived (historic) season.
+ * @param {boolean} [props.redacted] - Whether to censor the telemetry cards: no statistics exist.
  */
 export default function StatGrid({
     live,
@@ -245,7 +247,9 @@ export default function StatGrid({
     killsTrend = null,
     seasonDuration = 0,
     warStart = null,
+    peakPlayers,
     archived = false,
+    redacted = false,
 }) {
     if (!live?.length) return null;
 
@@ -261,100 +265,54 @@ export default function StatGrid({
     const totalEvents = wins + losses;
     const eventsSubtitle = totalEvents > 0 ? missionTotalSubtitle(totalEvents) : null;
 
-    if (faction === 'global') {
-        // Per-faction `players`, `kills`, `deaths`, and `accidentals` are disjoint
-        // (a helldiver engages one faction at a time), so summing them is correct.
-        // `total_unique_players` is a season-wide count replicated across all three
-        // rows — never sum it; use live[0] if you ever display it.
-        const totals = live.reduce(
-            (acc, s) => ({
-                players: acc.players + Number(s.players || 0),
-                kills: acc.kills + Number(s.kills || 0),
-                deaths: acc.deaths + Number(s.deaths || 0),
-                accidentals: acc.accidentals + Number(s.accidentals || 0),
-                won: acc.won + Number(s.successful_missions || 0),
-                allMissions: acc.allMissions + Number(s.missions || 0),
-            }),
-            { players: 0, kills: 0, deaths: 0, accidentals: 0, won: 0, allMissions: 0 },
-        );
-        const onlineSubtitle = playersDeltaSubtitle(
-            totals.players,
-            playersAvg24h?.global,
-        );
-        const killsSubtitle = killsTrendSubtitle(totals.kills, killsTrend?.global);
-        // An archived season with no missions logged predates stat collection —
-        // redact its telemetry cards rather than render misleading zeros.
-        const redacted = archived && totals.allMissions <= 0;
-        return (
-            <div className="stat-grid">
-                {telemetryCard(redacted, 'HELLDIVERS_ONLINE', {
-                    value: <AnimatedStat value={totals.players} />,
-                    subtitle: onlineSubtitle,
-                })}
-                {telemetryCard(redacted, 'ENEMIES_KILLED', {
-                    value: <AnimatedStat value={totals.kills} />,
-                    subtitle: killsSubtitle,
-                })}
-                {telemetryCard(redacted, 'HELLDIVERS_LOST', {
-                    value: <AnimatedStat value={totals.deaths} />,
-                    subtitle: accidentalSubtitle(totals.accidentals, totals.deaths),
-                    title: accidentalRateTooltip(totals.accidentals, totals.deaths),
-                })}
-                {telemetryCard(redacted, 'MISSIONS_WON', {
-                    value: <AnimatedStat value={totals.won} />,
-                    subtitle: missionTotalSubtitle(totals.allMissions),
-                })}
-                <StatCard
-                    label="EVENTS"
-                    value={eventsScoreValue(wins, losses)}
-                    subtitle={eventsSubtitle}
-                />
-                {warDurationCard(seasonDuration, warStart)}
-            </div>
-        );
-    }
+    const isGlobal = faction === 'global';
+    const rows = isGlobal ? live : live.filter((s) => s.enemy === factionIndex);
+    if (!rows.length) return null;
 
-    const stats = live.find((s) => s.enemy === factionIndex);
-    if (!stats) return null;
-
-    const onlineSubtitle = playersDeltaSubtitle(stats.players, playersAvg24h?.[faction]);
-    const killsSubtitle = killsTrendSubtitle(stats.kills, killsTrend?.[faction]);
-    // No missions logged for this faction on an archived season → redact.
-    const redacted = archived && Number(stats.missions) <= 0;
+    // Per-faction counters are disjoint (a helldiver engages one faction at a
+    // time), so summing them is correct. `total_unique_players` is a season-wide
+    // count replicated across all three rows — never sum it.
+    const sum = (field) => rows.reduce((n, s) => n + Number(s[field] ?? 0), 0);
+    const players = sum('players');
+    const kills = sum('kills');
+    const deaths = sum('deaths');
+    const accidentals = sum('accidentals');
 
     // How long this faction has been in the war: total war duration minus the
     // span it spent 'hidden' before introduction. Null `first_seen` → the
     // faction has not been deployed yet.
-    const factionSeconds =
-        stats.first_seen != null && warStart != null && Number.isFinite(warStart) ?
-            seasonDuration - (stats.first_seen - warStart)
+    const start = isGlobal ? warStart : rows[0].first_seen;
+    const seconds =
+        isGlobal ? seasonDuration
+        : start != null && warStart != null && Number.isFinite(warStart) ?
+            seasonDuration - (start - warStart)
         :   null;
 
     return (
         <div className="stat-grid">
-            {telemetryCard(redacted, 'HELLDIVERS_ONLINE', {
-                value: <AnimatedStat value={stats.players} />,
-                subtitle: onlineSubtitle,
+            {telemetryCard(redacted, archived ? 'PEAK_ONLINE' : 'HELLDIVERS_ONLINE', {
+                value: <AnimatedStat value={peakPlayers ?? players} />,
+                subtitle: playersDeltaSubtitle(players, playersAvg24h?.[faction]),
             })}
             {telemetryCard(redacted, 'ENEMIES_KILLED', {
-                value: <AnimatedStat value={stats.kills} />,
-                subtitle: killsSubtitle,
+                value: <AnimatedStat value={kills} />,
+                subtitle: killsTrendSubtitle(kills, killsTrend?.[faction]),
             })}
             {telemetryCard(redacted, 'HELLDIVERS_LOST', {
-                value: <AnimatedStat value={stats.deaths} />,
-                subtitle: accidentalSubtitle(stats.accidentals, stats.deaths),
-                title: accidentalRateTooltip(stats.accidentals, stats.deaths),
+                value: <AnimatedStat value={deaths} />,
+                subtitle: accidentalSubtitle(accidentals, deaths),
+                title: accidentalRateTooltip(accidentals, deaths),
             })}
             {telemetryCard(redacted, 'MISSIONS_WON', {
-                value: <AnimatedStat value={stats.successful_missions} />,
-                subtitle: missionTotalSubtitle(stats.missions),
+                value: <AnimatedStat value={sum('successful_missions')} />,
+                subtitle: missionTotalSubtitle(sum('missions')),
             })}
             <StatCard
                 label="EVENTS"
                 value={eventsScoreValue(wins, losses)}
                 subtitle={eventsSubtitle}
             />
-            {warDurationCard(factionSeconds, stats.first_seen)}
+            {warDurationCard(seconds, start)}
         </div>
     );
 }

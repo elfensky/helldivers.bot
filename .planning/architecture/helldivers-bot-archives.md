@@ -36,7 +36,10 @@ and `h1_event`, then stamps `h1_season.last_updated`. The seed holds seasons 1 t
 - `src/db/queries/getCampaign.mjs`: the season read.
 - `src/db/queries/getCampaignOrSeed.mjs`: the on-demand backfill on a miss, through `updateSeason()`
   in `src/update/season.mjs`.
-- `src/db/queries/getSeasonTelemetryTotals.mjs`: the telemetry totals of the narrative.
+- `src/shared/utils/game/seasonTelemetry.mjs`: the player statistics of a season, or `null` when none
+  were recorded. The cards, the player chart and the narrative read it.
+- `src/shared/utils/game/warMoments.mjs`: the moments of a war, each at the time it became true. The narrative
+  reads it; the faction rows of the Event Log read its `arrivals`.
 - `src/features/archives/reseedSeason.mjs`: the admin Refresh action, which also calls
   `updateSeason()`.
 

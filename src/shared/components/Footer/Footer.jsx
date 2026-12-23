@@ -7,7 +7,7 @@ export default function Footer() {
 
     return (
         <footer className="footer">
-            <div className="footer-inner p-gutters">
+            <div className="footer-inner gutters">
                 <div className="footer-brand">
                     <span className="footer-brand-name">Ministry of Truth</span>
                     <p className="footer-brand-tagline">
@@ -166,12 +166,12 @@ export default function Footer() {
                 </nav>
             </div>
 
-            <div className="footer-separator p-gutters">
+            <div className="footer-separator gutters">
                 <div className="flex flex-col gap-1">
                     <span>Humblebee UAV Drone Mk. IV</span>
                     <span className="text-[0.625rem] tracking-normal normal-case opacity-50">
                         v{process.env.NEXT_PUBLIC_APP_VERSION} &ndash;{' '}
-                        {process.env.NODE_ENV}
+                        {process.env.NEXT_PUBLIC_DEPLOY_ENV || process.env.NODE_ENV}
                     </span>
                 </div>
                 <span>

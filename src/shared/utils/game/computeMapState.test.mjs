@@ -16,22 +16,18 @@ describe('computeMapState', () => {
         makeFaction(2, 70000, 100000), // illuminate: 7 sectors earned
     ];
 
-    test('defend event fail reverts sector and all beyond to lost', () => {
-        const events = [
-            { type: 'defend', enemy: 0, region: 4, status: 'fail', end_time: 100 },
-        ];
-        const map = computeMapState(baseFactions, events);
-
-        // Sectors 1-3 should still be captured (bugs have 5 sectors earned)
-        expect(map[0][1].status).toBe('captured');
-        expect(map[0][2].status).toBe('captured');
-        expect(map[0][3].status).toBe('captured');
-
-        // Sectors 4-10 should be lost due to failed defend on sector 4
-        for (let r = 4; r <= 10; r++) {
-            expect(map[0][r].status).toBe('lost');
-            expect(map[0][r].percent).toBe(0);
-        }
+    test.each([
+        ['defend', 4, 'fail'],
+        ['defend', 4, 'success'],
+        ['defend', 0, 'fail'],
+        ['defend', 0, 'success'],
+        ['attack', 11, 'fail'],
+        ['attack', 11, 'success'],
+    ])('a finished %s on region %i (%s) changes nothing', (type, region, status) => {
+        const finished = { type, region, status, enemy: 0, points: 5, points_max: 10 };
+        expect(computeMapState(baseFactions, [finished])).toEqual(
+            computeMapState(baseFactions),
+        );
     });
 
     test('defend event active sets event to active on sector', () => {
@@ -41,35 +37,30 @@ describe('computeMapState', () => {
         const map = computeMapState(baseFactions, events);
 
         expect(map[1][3].event).toBe('active');
-        // Status should remain what the points calculation set it to
+        // The points are exactly on the border of sector 3 and 4. The enemy attacks
+        // sector 3, so that is the front, and sector 4 is not reached yet.
+        expect(map[1][3]).toMatchObject({ status: 'in_progress', percent: 100 });
+        expect(map[1][4]).toMatchObject({ status: 'lost', percent: 0 });
+        expect(map[1][2].status).toBe('captured');
+    });
+
+    test('exactly on a sector border without an attack, the next sector is the front', () => {
+        const map = computeMapState(baseFactions);
         expect(map[1][3].status).toBe('captured');
+        expect(map[1][4]).toMatchObject({ status: 'in_progress', percent: 0 });
     });
 
-    test('defend event success sets event to idle, preserves status', () => {
-        const events = [
-            { type: 'defend', enemy: 0, region: 3, status: 'success', end_time: 100 },
-        ];
-        const map = computeMapState(baseFactions, events);
-
-        expect(map[0][3].event).toBe('idle');
-        expect(map[0][3].status).toBe('captured');
-    });
-
-    test('attack event fail reverts homeworld to lost', () => {
-        const events = [
-            {
-                type: 'attack',
-                enemy: 2,
-                status: 'fail',
-                end_time: 100,
-                points: 5000,
-                points_max: 10000,
-            },
-        ];
-        const map = computeMapState(baseFactions, events);
-
-        expect(map[2][11].status).toBe('lost');
-        expect(map[2][11].event).toBe('idle');
+    test('an attack does not move the front of a faction when it is not on that border', () => {
+        const attack = (enemy, region) => ({
+            type: 'defend',
+            status: 'active',
+            enemy,
+            region,
+        });
+        // An attack on another sector, and an attack on sector 3 by another faction.
+        const map = computeMapState(baseFactions, [attack(1, 2), attack(0, 3)]);
+        expect(map[1][3].status).toBe('captured');
+        expect(map[1][4].status).toBe('in_progress');
     });
 
     test('attack event active sets homeworld to active', () => {
@@ -87,17 +78,6 @@ describe('computeMapState', () => {
 
         expect(map[0][11].status).toBe('active');
         expect(map[0][11].event).toBe('active');
-    });
-
-    test('most recent defend event wins when multiple exist', () => {
-        const events = [
-            { type: 'defend', enemy: 0, region: 5, status: 'success', end_time: 100 },
-            { type: 'defend', enemy: 0, region: 5, status: 'fail', end_time: 200 },
-        ];
-        const map = computeMapState(baseFactions, events);
-
-        // The fail at end_time=200 should win over success at end_time=100
-        expect(map[0][5].status).toBe('lost');
     });
 
     test('defend event on region 0 sets Super Earth to active', () => {
@@ -175,9 +155,7 @@ describe('computeMapState', () => {
 });
 
 describe('computeLiveMap', () => {
-    // Discriminating fixture: the non-active event is a FAILED defend on
-    // sector 3. If it ever leaks past the filter into computeMapState it
-    // reverts sectors 3-10 to lost — a map the literal below would not match.
+    // The failed defend must stay out of both results: the active-event list and the map.
     // The active attack is what legitimately drives region 11.
     const data = {
         status: [makeFaction(0, 55000, 100000)], // bugs: 5 sectors earned, 6th at 50%
@@ -276,8 +254,7 @@ describe('computeLiveMap', () => {
         const { activeEvents, mapState } = computeLiveMap(data);
         expect(activeEvents).toHaveLength(1);
         expect(activeEvents[0].status).toBe(EVENT_STATUS.ACTIVE);
-        // Literal expected map — independent of the implementation, so it
-        // catches computeLiveMap handing computeMapState an unfiltered list.
+        // Literal expected map, independent of the implementation.
         expect(shape(mapState[0])).toEqual(EXPECTED_BUGS);
     });
 

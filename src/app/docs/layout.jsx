@@ -39,10 +39,10 @@ const structuredData = [
 
 export default function DocsLayout({ children }) {
     return (
-        <div className="mx-auto min-h-[calc(100dvh-80px)] w-full max-w-[1536px] lg:grid lg:grid-cols-[calc(200px+6rem)_minmax(0,1fr)]">
+        <div className="min-h-[calc(100dvh-80px)] w-full lg:grid lg:gutters lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-x-8">
             <JsonLd data={structuredData} />
             <DocsSidebar />
-            <div className="px-4 py-8 sm:px-12 md:px-16 lg:pr-24 lg:pl-8">{children}</div>
+            <div className="gutters py-8 lg:px-0">{children}</div>
         </div>
     );
 }

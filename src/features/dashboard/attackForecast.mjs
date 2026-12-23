@@ -14,10 +14,10 @@
  */
 import defaultModel from '@/features/dashboard/attackModel.mjs';
 import { EVENT_TYPE, EVENT_STATUS } from '@/shared/enums/events.mjs';
+import { campaignFront } from '@/shared/utils/game/campaignFront.mjs';
 
 const HOUR = 3600;
 
-const SECTOR_COUNT = 10;
 /**
  * Sector gates. In code, not the model: no calibrated sector table exists yet
  * (scripts/analysis/13-sector-eta.mjs is the future grading tool — only 4
@@ -256,8 +256,8 @@ export function sectorForecast(data, enemy, nowSeconds, model = defaultModel) {
     const points = Number(row.points);
     if (points >= pointsMax) return { mode: 'hidden', reason: 'complete' };
 
-    const pps = pointsMax / SECTOR_COUNT;
-    const boundary = (Math.trunc(points / pps) + 1) * pps;
+    const { sector, sectorSize } = campaignFront(points, pointsMax);
+    const boundary = sector * sectorSize;
     if (boundary >= pointsMax) {
         return attackForecast(data, enemy, nowSeconds, model);
     }

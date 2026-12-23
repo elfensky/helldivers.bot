@@ -1,12 +1,14 @@
 'use client';
 
+import '@/features/galaxy/PinnedMap.css';
 import './HomeClient.css';
 import { useMapPin } from '@/shared/hooks/useMapPin.mjs';
 import ComponentErrorBoundary from '@/shared/components/ComponentErrorBoundary';
-import Galaxy from '@/features/galaxy/Galaxy';
+import GalaxyMap from '@/features/galaxy/Map';
 import DashboardClient from '@/features/dashboard/DashboardClient';
 import EventLog from '@/features/timeline/EventLog';
 import NextWaveCard from '@/features/dashboard/NextWaveCard';
+import { mapLinks } from '@/features/dashboard/factionCards.mjs';
 import { waveForecast } from '@/features/dashboard/waveForecast.mjs';
 import { counterattackForecast } from '@/features/dashboard/counterattackForecast.mjs';
 import { buildIntroMarkers } from '@/features/timeline/buildIntroMarkers.mjs';
@@ -14,8 +16,19 @@ import { useLiveDataContext } from '@/shared/providers/LiveDataContext.mjs';
 import { useScrollEvent } from '@/shared/hooks/useScrollEvent.mjs';
 import { eventKey } from '@/shared/utils/game/eventKey.mjs';
 import { computeMapStateAtEvent } from '@/shared/utils/game/computeMapStateAtEvent.mjs';
-import { computePulseDelays } from '@/shared/utils/game/pulseDelays.mjs';
 import { useHeaderGlassFilter } from '@/shared/hooks/useHeaderGlassFilter.mjs';
+
+/**
+ * The map with links to the live cards. A component of its own, so that the error boundary
+ * around the map also covers the links.
+ *
+ * @param {object} props - Component props.
+ * @param {object} props.map - Map state to draw: live, or at a past event.
+ */
+function LinkedMap({ map }) {
+    const { data, mapState, now } = useLiveDataContext();
+    return <GalaxyMap map={map} links={mapState && mapLinks(data, mapState, now)} />;
+}
 
 /**
  * Homepage client — owns a two-column grid: one sidebar that stacks
@@ -38,7 +51,7 @@ import { useHeaderGlassFilter } from '@/shared/hooks/useHeaderGlassFilter.mjs';
  *
  *   Mobile/Tablet (<lg, pinned via FAB):
  *   ┌──────────────────┐
- *   │  map (sticky,    │  ← `.home-map--sticky`, full-bleed bg,
+ *   │  map (sticky,    │  ← `.pinned-map--sticky`, full-bleed bg,
  *   │  at top:49/79px) │    1px overlap with header bottom border,
  *   ├──────────────────┤    z-index:50 above header
  *   │   hero sidebar   │
@@ -58,19 +71,19 @@ import { useHeaderGlassFilter } from '@/shared/hooks/useHeaderGlassFilter.mjs';
  * Two pieces of React state drive three CSS modifier classes:
  *
  *   `isMapSticky` (boolean, default false on /):
- *     - Controls the persistent `.home-map--sticky` class
+ *     - Controls the persistent `.pinned-map--sticky` class
  *     - When true: `position: sticky; top: 49/79px`, background,
  *       border, full-bleed margins, `--header-offset` transform
  *       tracking, and descendant `#map > svg` max-height cap
  *     - Flipped by the FAB click (`togglePin`)
  *
  *   `isAnimating` (boolean, default false, timer-gated):
- *     - Controls the transient `.home-map--pinning` class for
+ *     - Controls the transient `.pinned-map--pinning` class for
  *       exactly 400ms after `togglePin` flips `isMapSticky` from
  *       `false` → `true` (not on unpin, not on first mount)
  *     - When true: drops `z-index` to 10 so the header's `z-40`
  *       occludes the map during the slide animation, and applies
- *       the `home-map-pin-in` keyframe
+ *       the `pinned-map-in` keyframe
  *
  * The split keeps the slide animation from re-triggering on mount
  * (important for /archives where `isMapSticky` defaults to true) —
@@ -92,7 +105,7 @@ import { useHeaderGlassFilter } from '@/shared/hooks/useHeaderGlassFilter.mjs';
  *
  * At lg+ the FAB is hidden via CSS and `isMapSticky` becomes
  * irrelevant — the map lives in a real grid cell with its own
- * `position: sticky; top: 80px` rule defined in `HomeClient.css`.
+ * `position: sticky; top: 80px` rule defined in `PinnedMap.css`.
  * Stale mobile state classes (from a viewport resize) are explicitly
  * reset in the lg+ media block to avoid cross-breakpoint leakage.
  *
@@ -100,28 +113,22 @@ import { useHeaderGlassFilter } from '@/shared/hooks/useHeaderGlassFilter.mjs';
  * @param {string} [props.initialFaction] - Server-read active faction tab.
  * @param {string} [props.initialRegionsView] - Server-read regions view mode.
  * @param {string} [props.initialSortOrder] - Server-read event-log sort order.
- * @param {import('@/features/stats/StatGrid').PlayersAvg24h | null} [props.playersAvg24h] - 24h player baselines.
- * @param {import('@/features/stats/StatGrid').KillsTrend | null} [props.killsTrend] - 24h/48h kill baselines.
  */
 export default function HomeClient({
     initialFaction = 'global',
     initialRegionsView = 'sector',
     initialSortOrder = 'desc',
-    playersAvg24h = null,
-    killsTrend = null,
 }) {
-    const { data, mapState: liveMapState } = useLiveDataContext();
+    const { data, mapState: liveMapState, now } = useLiveDataContext();
     const events = data?.events ?? [];
-    const pulseDelays = computePulseDelays(events);
     const { selectedEvent, railRef } = useScrollEvent(events);
     // Two STANDALONE forecasts, recomputed every poll-driven render, each
     // owning its regime (see NextWaveCard): the free-wave band while the
     // scheduler's dice roll, the counteroffensive clock while an assault
     // gates them. Renders as the event log's "FUTURE" group (neither active
     // → no group at all).
-    const nowSeconds = Math.floor(Date.now() / 1000);
-    const forecast = waveForecast(data, nowSeconds);
-    const counter = counterattackForecast(data, nowSeconds);
+    const forecast = waveForecast(data, now);
+    const counter = counterattackForecast(data, now);
     // Mobile-only: toggle whether the galaxy map is `position: sticky` so
     // it pins at the top as the user scrolls. Default off — map scrolls
     // away with the hero like normal flow; user pins it via the FAB.
@@ -139,14 +146,12 @@ export default function HomeClient({
         selectedEvent ? computeMapStateAtEvent(selectedEvent, data) : liveMapState;
 
     return (
-        <div className="home-grid gutters">
+        <div className="home-grid map-split gutters">
             <div className="home-sidebar gap-8">
                 <ComponentErrorBoundary name="Dashboard">
                     <DashboardClient
                         initialFaction={initialFaction}
                         initialRegionsView={initialRegionsView}
-                        playersAvg24h={playersAvg24h}
-                        killsTrend={killsTrend}
                     />
                 </ComponentErrorBoundary>
                 <ComponentErrorBoundary name="Event Log">
@@ -174,7 +179,7 @@ export default function HomeClient({
                                     forecast={forecast}
                                     counter={counter}
                                     warStart={data?.war_start ?? null}
-                                    now={nowSeconds}
+                                    now={now}
                                 />
                             :   null
                         }
@@ -188,9 +193,9 @@ export default function HomeClient({
 
             <div
                 className={[
-                    'home-map',
-                    isMapSticky && 'home-map--sticky',
-                    isAnimating && 'home-map--pinning',
+                    'pinned-map',
+                    isMapSticky && 'pinned-map--sticky',
+                    isAnimating && 'pinned-map--pinning',
                 ]
                     .filter(Boolean)
                     .join(' ')}
@@ -200,13 +205,13 @@ export default function HomeClient({
                 }}
             >
                 <ComponentErrorBoundary name="Galaxy Map">
-                    {mapState && <Galaxy mapState={mapState} pulseDelays={pulseDelays} />}
+                    {mapState && <LinkedMap map={mapState} />}
                 </ComponentErrorBoundary>
             </div>
 
             {/* Mobile FAB to toggle sticky pinning — hidden at lg: */}
             <button
-                className="home-map-toggle"
+                className="pinned-map-toggle"
                 onClick={togglePin}
                 aria-label={isMapSticky ? 'Unpin map' : 'Pin map to top'}
                 title={isMapSticky ? 'Unpin map' : 'Pin map to top'}

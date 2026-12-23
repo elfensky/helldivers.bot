@@ -19,19 +19,51 @@ header coupling, and the tablet background-mirroring pipeline.
 | ------------------- | ----------------------------------------------------- | ------- |
 | Mobile (`<768px`)   | Normal flow by default; `position: sticky` on FAB pin | Visible |
 | Tablet (768–1023)   | Same as mobile, plus the scroll-hiding header         | Visible |
+| Phone on its side   | The desktop columns, with a smaller map               | Hidden  |
 | Desktop (`≥1024px`) | `position: sticky` in a real grid cell; no toggle     | Hidden  |
+
+"Phone on its side" is a landscape window from 640px wide and at most 500px
+high — see [Phone on its side](#phone-on-its-side).
 
 On `/` the FAB defaults to **unpinned** — the user has to tap to pin.
 On `/archives` the FAB defaults to **pinned** (`useState(true)`) — the
 map lives in sticky mode from first paint so it's already at rest when
-the user scrolls through the event log.
+the user scrolls through the event log. A cascade link on `/archives`
+shows its own event until the user scrolls.
+
+## Page margin
+
+Every page, the header and the footer take their side margin from one Tailwind
+utility, `gutters` in [`layout.css`](https://github.com/elfensky/helldivers.bot/blob/main/src/app/layout.css):
+
+```css
+@utility gutters {
+    width: 100%;
+    padding-inline: max(clamp(1rem, 4vw, 1.5rem), (100% - 84rem) / 2);
+}
+```
+
+A smaller window takes space from the margin first. The content stays at
+`84rem` (1344px) until the margin is at its minimum of `1.5rem`, and only then
+becomes narrower. Below 600px the minimum shrinks to `1rem`.
+
+- The percentage resolves against the parent, so the class goes only on an
+  element whose parent spans the full page width.
+- The rule does not use `100vw`, because that includes the width of a classic
+  scrollbar and makes the content narrower than `84rem`.
+- `/legal` keeps its text at `max-w-3xl` (768px) inside the margin, so lines
+  stay readable on a wide screen.
+
+`src/__tests__/visual/pageWidths.visual.test.jsx` measures the widths at nine
+window sizes — see [Testing](/docs/testing).
 
 ## The pin state machine
 
-Two pieces of React state drive three CSS modifier classes. Kept in
-[`HomeClient.jsx`](https://github.com/elfensky/helldivers.bot/blob/main/src/features/dashboard/HomeClient.jsx)
-and mirrored in
-[`ArchivesClient.jsx`](https://github.com/elfensky/helldivers.bot/blob/main/src/features/archives/ArchivesClient.jsx).
+Two pieces of React state drive two CSS modifier classes. The state is in
+[`useMapPin`](https://github.com/elfensky/helldivers.bot/blob/main/src/shared/hooks/useMapPin.mjs),
+the classes are in
+[`PinnedMap.css`](https://github.com/elfensky/helldivers.bot/blob/main/src/features/galaxy/PinnedMap.css),
+and `/` and `/archives` use both.
 
 ```js
 const [isMapSticky, setIsMapSticky] = useState(false); // true on archives
@@ -57,21 +89,21 @@ The class name on the map element is composed from these two flags:
 
 ```jsx
 className={[
-    'home-map',
-    isMapSticky && 'home-map--sticky',
-    isAnimating && 'home-map--pinning',
+    'pinned-map',
+    isMapSticky && 'pinned-map--sticky',
+    isAnimating && 'pinned-map--pinning',
 ].filter(Boolean).join(' ')}
 ```
 
 Three classes, three responsibilities:
 
-### `.home-map` (base)
+### `.pinned-map` (base)
 
-Nothing but layout order inside the flex column. Order `1` on mobile
-(sits above the sidebar, which stacks the dashboard and event log
-below it), `grid-column: 2` on desktop.
+Nothing but layout order. It is last in the DOM, so it takes the right
+column of the desktop grid. On mobile `order: -1` puts it above the rest
+of the flex column.
 
-### `.home-map--sticky` (persistent pinned state)
+### `.pinned-map--sticky` (persistent pinned state)
 
 Applied whenever `isMapSticky === true`. Owns everything that makes a
 pinned map look like a pinned map:
@@ -100,15 +132,15 @@ pinned map look like a pinned map:
   centering so the galaxy doesn't dominate tall narrow viewports like
   iPad portrait
 
-### `.home-map--pinning` (transient 400ms animation)
+### `.pinned-map--pinning` (transient 400ms animation)
 
 Added for exactly 400ms by `togglePin`'s `setTimeout` whenever
 `isMapSticky` flips from `false` → `true`. Two declarations:
 
 ```css
-.home-map--pinning {
+.pinned-map--pinning {
     z-index: 10;
-    animation: home-map-pin-in 400ms ease-out;
+    animation: pinned-map-in 400ms ease-out;
 }
 ```
 
@@ -134,7 +166,7 @@ The keyframe translates the map from fully above the viewport to its
 resting position, composing with the live `--header-offset`:
 
 ```css
-@keyframes home-map-pin-in {
+@keyframes pinned-map-in {
     from {
         transform: translateY(calc(var(--header-offset, 0px) - 100% - 80px));
     }
@@ -168,6 +200,10 @@ The easing is `ease-out 400ms`. Paired with the z-index drop on
 
 `@media (prefers-reduced-motion: reduce)` disables the animation on
 the `--pinning` class.
+
+The same media query in `src/app/layout.css` covers the rest of the site:
+every other CSS animation and transition jumps to its end state. An active
+map sector then keeps a steady red outline (`src/features/galaxy/Map.css`).
 
 ## Scroll-hiding header integration
 
@@ -226,7 +262,7 @@ header's current state live**:
 
 ```css
 @media (min-width: 768px) {
-    .home-map--sticky {
+    .pinned-map--sticky {
         background: var(--header-bg, transparent);
         border-bottom: none;
     }
@@ -258,7 +294,7 @@ The `backdrop-filter: blur(8.8px)` part was supposed to follow the
 same var pattern:
 
 ```css
-.home-map--sticky {
+.pinned-map--sticky {
     backdrop-filter: var(--header-glass-filter, none); /* STRIPPED */
 }
 ```
@@ -277,7 +313,7 @@ style attribute and returns its current value as React state:
 const glassFilter = useHeaderGlassFilter();
 // …
 <div
-    className="home-map home-map--sticky"
+    className="pinned-map pinned-map--sticky"
     style={{
         backdropFilter: glassFilter,
         WebkitBackdropFilter: glassFilter,
@@ -294,56 +330,54 @@ re-renders when the glass state actually flips between `none` and
 ## Desktop (lg+) layout
 
 At `≥1024px` the FAB is hidden via
-`.home-map-toggle { display: none }` and the entire pin state
+`.pinned-map-toggle { display: none }` and the entire pin state
 machine becomes irrelevant. The grid is a simple two-column layout:
 the sidebar column stacks the dashboard (season, regions, stats) and
-the event log; the map column is a single sticky cell. Defined in
-[`HomeClient.css`](https://github.com/elfensky/helldivers.bot/blob/main/src/features/dashboard/HomeClient.css):
+the event log; the map column is a single sticky cell. `/archives` uses the
+same grid, with only the event log on the left. Defined in
+[`PinnedMap.css`](https://github.com/elfensky/helldivers.bot/blob/main/src/features/galaxy/PinnedMap.css):
 
 ```css
-.home-grid {
+.map-split {
+    --map-ratio: 806.93 / 868.81; /* declared once, for every width */
     display: grid;
-    grid-template-columns: minmax(260px, 1fr) minmax(
+    grid-template-columns: minmax(24rem, 1fr) minmax(
             0,
-            calc((100dvh - 80px) * 806.93 / 868.81)
+            calc((100dvh - 80px - 2rem) * var(--map-ratio))
         );
-    column-gap: 6rem;
+    column-gap: clamp(1.5rem, 100% - 78rem, 6rem);
     row-gap: 0;
 }
 
-.home-sidebar {
-    grid-column: 1;
+.pinned-map {
     order: 0; /* reset mobile order so grid auto-places in DOM order */
-}
-
-.home-map {
-    grid-column: 2;
-    order: 0;
     position: sticky;
     top: 80px;
-    /* flex chain so the inner Galaxy SVG has a concrete sizing context */
+    /* flex chain so the inner map SVG has a concrete sizing context */
     display: flex;
     flex-direction: column;
     max-height: calc(100dvh - 80px - 2rem);
+    min-width: 0;
     min-height: 0;
 }
 ```
 
-The right column's width is computed from the viewport height and the
-galaxy's intrinsic aspect ratio (`806.93 / 868.81 ≈ 0.928`), so the
+The right column's width is computed from the map's `max-height` and the
+galaxy's intrinsic aspect ratio (`--map-ratio`, about `0.928`), so the
 SVG fills the cell exactly without any overflow. A `minmax(0, …)`
-wrapper prevents grid blowout. The mobile `order` values (set so the
-map renders first in the flex column) are explicitly reset to `0` at
-lg+ — otherwise the grid auto-placement visits `.home-map` first, its
-`grid-column: 2` moves the cursor past column 1, and the sidebar
-wraps to a second row.
+wrapper prevents grid blowout. The sidebar gets at least `24rem`, because
+the longest card title needs 382px. The column gap follows the page margin
+rule: it shrinks from `6rem` to `1.5rem` before the columns do.
+
+The mobile `order: -1` (the map renders first in the flex column) is
+reset to `0` at lg+. Otherwise the map takes the left column.
 
 Stale mobile modifier classes (from a viewport resize between
 breakpoints) are explicitly reset inside the lg+ media block:
 
 ```css
 @media (min-width: 1024px) {
-    .home-map--sticky {
+    .pinned-map--sticky {
         top: 80px;
         z-index: auto;
         background: transparent;
@@ -353,7 +387,7 @@ breakpoints) are explicitly reset inside the lg+ media block:
         padding-bottom: 0;
         transform: none;
     }
-    .home-map--pinning {
+    .pinned-map--pinning {
         z-index: auto;
         animation: none;
     }
@@ -363,19 +397,72 @@ breakpoints) are explicitly reset inside the lg+ media block:
 So even if the user pins on mobile and then resizes to desktop, the
 grid cell behaves exactly as if the modifier classes weren't there.
 
+## Phone on its side
+
+A landscape phone is too low for a pinned map above the event log: at
+667 × 375 the log kept 9px. So the desktop grid also applies to a low
+landscape window. The second half of this media query is the only difference
+from the lg+ block above:
+
+```css
+@media (min-width: 1024px),
+    (min-width: 640px) and (orientation: landscape) and (max-height: 500px) {
+    /* the lg+ rules */
+}
+```
+
+A second block, for the low window only, sizes the map to fit between the
+80px header and the 48px bottom bar, and gives the log the rest:
+
+```css
+.map-split {
+    grid-template-columns: minmax(0, 1fr) calc(
+            (100dvh - 80px - 48px - 1rem) * var(--map-ratio)
+        );
+}
+.pinned-map {
+    max-height: calc(100dvh - 80px - 48px - 1rem);
+}
+```
+
+`orientation: landscape` keeps a small upright phone on the mobile layout
+when its browser bars make the window low. `pageWidths.visual.test.jsx`
+checks that the log keeps at least 200px of height on three phone sizes.
+
+## Links from the map to the cards
+
+On the homepage, each enemy territory is a link to the card of that enemy.
+Super Earth is a link only while it is under attack. `mapLinks` in
+`factionCards.mjs` gives the target and the text of each link, for example
+"Cyborgs: 4 of 10 sectors captured". An enemy without a card has no link.
+
+The links follow the live data, as the cards do. They do not change when
+the map shows a past event of the log.
+
+`goToCard` in `sectorLink.mjs` moves the page and the keyboard focus to the
+card. It measures the header, the pinned map, the bottom bar and the pin
+button, and stops the card in the free space between them. A card that is
+larger than that space starts at its top. A card that is already fully
+visible does not move the page. With reduced motion the page jumps and does
+not slide.
+
+The map on `/archives` has no cards to link to. It is one picture with a
+text for screen readers.
+
 ## Reference: source files
 
-| File                                        | Role                                                                     |
-| ------------------------------------------- | ------------------------------------------------------------------------ |
-| `src/features/dashboard/HomeClient.jsx`     | Homepage grid + FAB toggle + pin state machine                           |
-| `src/features/dashboard/HomeClient.css`     | `.home-map` / `.home-map--sticky` / `.home-map--pinning` / keyframes     |
-| `src/features/archives/ArchivesClient.jsx`  | Archives version (default-pinned, otherwise identical)                   |
-| `src/features/archives/ArchivesLayout.css`  | Archives CSS mirror                                                      |
-| `src/features/galaxy/Map.jsx`               | `<svg>` element with `preserveAspectRatio="xMaxYMid meet"`               |
-| `public/scripts/headerGPU.js`               | Scroll-hiding header + publishes the three CSS vars                      |
-| `src/shared/components/Header/Header.jsx`   | Header JSX (`z-40` at md+)                                               |
-| `src/shared/hooks/useHeaderGlassFilter.mjs` | React hook that mirrors `--header-glass-filter` into inline `style={{}}` |
-| `src/app/layout.css`                        | `header { }` base rules, `.gutters` + `.p-gutters` tokens                |
+| File                                        | Role                                                                      |
+| ------------------------------------------- | ------------------------------------------------------------------------- |
+| `src/features/galaxy/PinnedMap.css`         | The grid, the map column, the pin states and the pin button of both pages |
+| `src/shared/hooks/useMapPin.mjs`            | Pin state machine                                                         |
+| `src/features/dashboard/HomeClient.jsx`     | Homepage grid + FAB toggle                                                |
+| `src/features/archives/ArchivesClient.jsx`  | Archives version (default-pinned, otherwise identical)                    |
+| `src/features/galaxy/Map.jsx`               | `<svg>` element with `preserveAspectRatio="xMaxYMid meet"`                |
+| `src/features/galaxy/sectorLink.mjs`        | Highlight between map and cards, and the move to a card                   |
+| `public/scripts/headerGPU.js`               | Scroll-hiding header + publishes the three CSS vars                       |
+| `src/shared/components/Header/Header.jsx`   | Header JSX (`z-40` at md+)                                                |
+| `src/shared/hooks/useHeaderGlassFilter.mjs` | React hook that mirrors `--header-glass-filter` into inline `style={{}}`  |
+| `src/app/layout.css`                        | `header { }` base rules, `gutters` utility (page margin)                  |
 
 ## Related changelog entries
 

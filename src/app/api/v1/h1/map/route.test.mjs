@@ -265,6 +265,50 @@ describe('GET /api/v1/h1/map — happy path', () => {
     });
 });
 
+describe('GET /api/v1/h1/map — Super Earth after the war', () => {
+    const superEarthDefend = (event_id, end_time, status) => ({
+        type: 'defend',
+        event_id,
+        status,
+        enemy: 1,
+        region: 0,
+        points: 20,
+        points_max: 200,
+        start_time: end_time - 100,
+        end_time,
+    });
+    const superEarthStatus = async (query, events) => {
+        givenPopulatedSeason({ events });
+        const { data } = await (await GET(req(query))).json();
+        return data.fronts.superEarth[0].status;
+    };
+
+    test.each(['', '?events=none', '?enemy=bugs'])(
+        'is lost when its last defend failed (query "%s")',
+        async (query) => {
+            const events = [
+                superEarthDefend(1, 1000, 'success'),
+                superEarthDefend(2, 2000, 'fail'),
+            ];
+            expect(await superEarthStatus(query, events)).toBe('lost');
+        },
+    );
+
+    test('is captured when its last defend was won', async () => {
+        const events = [superEarthDefend(1, 1000, 'success')];
+        expect(await superEarthStatus('', events)).toBe('captured');
+    });
+
+    test('is captured in a lost war where Super Earth did not fall', async () => {
+        expect(await superEarthStatus('', [])).toBe('captured');
+    });
+
+    test('is active while it is attacked', async () => {
+        const events = [superEarthDefend(1, 2000, 'active')];
+        expect(await superEarthStatus('', events)).toBe('active');
+    });
+});
+
 describe('GET /api/v1/h1/map — rate limiting', () => {
     test('429 with Retry-After once the public_read window is exceeded', async () => {
         givenPopulatedSeason();

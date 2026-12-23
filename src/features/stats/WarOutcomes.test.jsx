@@ -37,6 +37,23 @@ describe('WarOutcomes', () => {
         expect(screen.getByText('60%')).toBeDefined();
     });
 
+    it('leaves the running war out of the total and the win rate', () => {
+        const { container } = render(
+            <WarOutcomes
+                perSeason={[
+                    { season: 1, outcome: 'victory' },
+                    { season: 2, outcome: 'defeat' },
+                    { season: 3, outcome: 'running' },
+                ]}
+            />,
+        );
+        expect(screen.getByText('TOTAL_WARS').parentElement?.textContent).toContain('2');
+        expect(screen.getByText('50%')).toBeDefined();
+        // The timeline still shows it, as neither a win nor a loss.
+        const pill = container.querySelector('[title="Season 3 — running"]');
+        expect(pill?.className).toContain('bg-text-muted');
+    });
+
     it('finds the longest win and loss streaks with their season ranges', () => {
         render(<WarOutcomes perSeason={mockPerSeason} />);
         expect(screen.getByText('5')).toBeDefined();

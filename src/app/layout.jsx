@@ -16,7 +16,7 @@ import MinistryTriggerWidget from '@/features/admin/MinistryTriggerWidget';
 import { SITE_URL } from '@/config/site.mjs';
 import { auth } from '@/auth';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
-import { getCampaign } from '@/db/queries/getCampaign.mjs';
+import { getLiveCampaign } from '@/db/queries/getLiveCampaign.mjs';
 import { computeLiveMapState } from '@/shared/utils/game/computeMapState.mjs';
 import { getWarTone } from '@/features/ministry/warTone.mjs';
 import { ROLE } from '@/shared/enums/roles.mjs';
@@ -87,7 +87,7 @@ export default async function RootLayout({ children }) {
 
     // Fetch campaign data for LiveDataProvider — failure yields null,
     // handled gracefully by useLiveData's fallback chain.
-    const { data } = await tryCatch(getCampaign());
+    const { data } = await tryCatch(getLiveCampaign());
     const initialMapState = data ? computeLiveMapState(data) : null;
     const warTone = await getWarTone();
 
@@ -232,6 +232,7 @@ export default async function RootLayout({ children }) {
                 <LiveDataProvider
                     initialData={data ?? null}
                     initialMapState={initialMapState}
+                    initialNow={Math.floor(Date.now() / 1000)}
                 >
                     <MinistryProvider warTone={warTone}>
                         <PreferenceTracker />

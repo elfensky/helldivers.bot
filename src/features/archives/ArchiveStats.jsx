@@ -2,7 +2,6 @@ import { StatCard } from '@/features/stats/StatGrid';
 import '@/features/stats/StatGrid.css';
 import { formatCompactDuration } from '@/shared/utils/format/formatCompactDuration.mjs';
 import { formatRatio } from '@/shared/utils/format/formatRatio.mjs';
-import { getWarOutcome } from '@/shared/utils/game/getWarOutcome.mjs';
 import Hijackable from '@/features/ministry/Hijackable';
 import factions, { FACTION_INDEX } from '@/shared/enums/factions.mjs';
 import { EVENT_TYPE, EVENT_STATUS } from '@/shared/enums/events.mjs';
@@ -49,17 +48,16 @@ function rateCards(events) {
     );
 }
 
-/**
- * AVG_DIFFICULTY card — mean difficulty of successful missions on a 1-15
- * scale. Telemetry-derived, so it renders nothing for seasons that predate
- * stat collection (no successful missions on record).
- */
-function difficultyCard(totalDifficulty, successfulMissions) {
-    if (!(Number(successfulMissions) > 0)) return null;
+/** AVG_DIFFICULTY card, 1-15. Hidden without statistics or without a won mission. */
+function difficultyCard(telemetry) {
+    if (!telemetry?.successful_missions) return null;
     return (
         <StatCard
             label="AVG_DIFFICULTY"
-            value={formatRatio(totalDifficulty, successfulMissions)}
+            value={formatRatio(
+                telemetry.total_mission_difficulty,
+                telemetry.successful_missions,
+            )}
             subtitle="of 15"
         />
     );
@@ -70,29 +68,19 @@ function difficultyCard(totalDifficulty, successfulMissions) {
  * outcome, defend/attack rates and mission difficulty on the global tab, plus
  * a faction's hotspot, conquest and average battle length on a faction tab.
  * Handles both views in one component, mirroring how `StatGrid` branches on
- * `faction`.
+ * `faction`. `telemetry` holds the statistics of the open tab, or nothing.
  */
-export default function ArchiveStats({ faction, events, data, live }) {
+export default function ArchiveStats({ faction, events, record, telemetry }) {
     if (!events?.length) return null;
 
     if (faction === 'global') {
-        const result = getWarOutcome(data);
-        const outcome = result?.outcome ?? 'unknown';
+        const outcome = record?.outcome ?? 'unknown';
         const outcomeColor =
             outcome === 'victory' ? 'success'
             : outcome === 'defeat' ? 'danger'
             : undefined;
         const outcomeFaction =
-            result?.faction != null ? factions[result.faction]?.name : null;
-        // Per-faction stats are disjoint, so summing the three rows gives the
-        // war-wide totals for the average-difficulty ratio.
-        const diff = (live ?? []).reduce(
-            (acc, s) => ({
-                difficulty: acc.difficulty + Number(s.total_mission_difficulty || 0),
-                successful: acc.successful + Number(s.successful_missions || 0),
-            }),
-            { difficulty: 0, successful: 0 },
-        );
+            record?.faction != null ? factions[record.faction]?.name : null;
 
         // The defends that came within a hair of holding — narrowest losses
         // first. Hidden entirely when the war had no genuine nail-biters.
@@ -132,7 +120,7 @@ export default function ArchiveStats({ faction, events, data, live }) {
                         }
                     />
                     {rateCards(events)}
-                    {difficultyCard(diff.difficulty, diff.successful)}
+                    {difficultyCard(telemetry)}
                 </div>
                 {closestCalls.length > 0 && (
                     <div className="flex flex-col gap-2">
@@ -183,18 +171,8 @@ export default function ArchiveStats({ faction, events, data, live }) {
         topRegion ? (map[factionIndex]?.[Number(topRegion[0])]?.region ?? '—') : '—';
 
     // Final conquest share from the last snapshot.
-    let conquest = '—';
-    const snapshots = data?.snapshots;
-    const pointsMax = data?.points_max;
-    if (snapshots?.length && pointsMax?.points) {
-        const factionData = snapshots[snapshots.length - 1].data?.[factionIndex];
-        const maxPoints = pointsMax.points[factionIndex];
-        if (maxPoints > 0 && factionData?.points != null) {
-            conquest = ((Number(factionData.points) / maxPoints) * 100).toFixed(1) + '%';
-        }
-    }
-
-    const factionLive = live?.find((r) => r.enemy === factionIndex);
+    const share = record?.conquest?.[factionIndex];
+    const conquest = share != null ? `${share.toFixed(1)}%` : '—';
 
     return (
         <div className="stat-grid">
@@ -205,10 +183,7 @@ export default function ArchiveStats({ faction, events, data, live }) {
             />
             <StatCard label="HOTSPOT" value={hotspotName} />
             <StatCard label="CONQUEST" value={conquest} />
-            {difficultyCard(
-                factionLive?.total_mission_difficulty,
-                factionLive?.successful_missions,
-            )}
+            {difficultyCard(telemetry)}
         </div>
     );
 }

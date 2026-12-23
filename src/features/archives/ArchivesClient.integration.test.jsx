@@ -65,7 +65,6 @@ vi.mock('@/features/archives/RefreshSeasonButton', () => ({
 const mockUsePersistedState = vi.hoisted(() => vi.fn());
 const mockUseScrollEvent = vi.hoisted(() => vi.fn());
 const mockUseHeaderGlassFilter = vi.hoisted(() => vi.fn());
-const mockGetWarOutcome = vi.hoisted(() => vi.fn());
 
 vi.mock('@/shared/hooks/usePersistedState.mjs', () => ({
     usePersistedState: mockUsePersistedState,
@@ -77,10 +76,6 @@ vi.mock('@/shared/hooks/useScrollEvent.mjs', () => ({
 
 vi.mock('@/shared/hooks/useHeaderGlassFilter.mjs', () => ({
     useHeaderGlassFilter: mockUseHeaderGlassFilter,
-}));
-
-vi.mock('@/shared/utils/game/getWarOutcome.mjs', () => ({
-    getWarOutcome: mockGetWarOutcome,
 }));
 
 vi.mock('@/shared/utils/game/eventKey.mjs', () => ({
@@ -156,19 +151,6 @@ beforeEach(() => {
         railRef: { current: null },
     });
     mockUseHeaderGlassFilter.mockReturnValue('');
-    mockGetWarOutcome.mockImplementation((data) => {
-        if (!data || !data.events || data.events.length === 0) {
-            return { outcome: 'unknown' };
-        }
-
-        const successCount = data.events.filter((e) => e.status === 'success').length;
-        const failCount = data.events.filter(
-            (e) => e.status === 'fail' || e.status === 'failed',
-        ).length;
-
-        return successCount > failCount ? { outcome: 'victory' } : { outcome: 'defeat' };
-    });
-
     // Mock navigation
     vi.mocked(useRouter).mockReturnValue({
         push: vi.fn(),
@@ -199,10 +181,22 @@ describe('Archive Components Integration Tests', () => {
             expect(screen.getByTestId('archives-header-mock')).toBeInTheDocument();
         });
 
-        test('ArchiveStats receives correct props', () => {
+        test('ArchiveStats and StatGrid take their numbers from the record and the telemetry', () => {
+            const record = {
+                outcome: 'victory',
+                faction: 2,
+                conquest: [100, 100, 100],
+                durationSec: 432000,
+            };
+            const telemetry = {
+                global: { peak_players: 707 },
+                factions: [null, null, null],
+            };
             render(
                 <ArchivesClient
                     data={data}
+                    record={record}
+                    telemetry={telemetry}
                     seasons={[season]}
                     currentSeason={season}
                     initialFaction="global"
@@ -213,8 +207,15 @@ describe('Archive Components Integration Tests', () => {
             const props = JSON.parse(statsElement.getAttribute('data-props') || '{}');
 
             expect(props).toHaveProperty('events', data.events);
-            expect(props.live).toBe(data.status);
-            expect(props).toHaveProperty('data', data);
+            expect(props.telemetry).toEqual(telemetry.global);
+            expect(props.record).toEqual(record);
+
+            const grid = JSON.parse(
+                screen.getByTestId('stat-grid-mock').getAttribute('data-props') || '{}',
+            );
+            expect(grid.seasonDuration).toBe(432000);
+            expect(grid.peakPlayers).toBe(707);
+            expect(grid.redacted).toBe(false);
         });
 
         // `findBy`, not `getBy`: ArchivesClient reaches the chart through
@@ -434,6 +435,8 @@ describe('Archive Components Integration Tests', () => {
             const warStart = 1700000000;
             const introData = {
                 ...allSeeds[0].data,
+                // Without the Cyborgs battle of day 1: nobody fights before they arrive.
+                events: allSeeds[0].data.events.filter((e) => e.enemy === 0),
                 war_start: warStart,
                 introduction_order: { order: [0, 1, 255] }, // illuminate not introduced
                 status: [

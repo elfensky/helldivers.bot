@@ -1,5 +1,5 @@
 'use client';
-import './ArchivesLayout.css';
+import '@/features/galaxy/PinnedMap.css';
 import { useMapPin } from '@/shared/hooks/useMapPin.mjs';
 import { warDaySpan } from '@/shared/utils/game/warClock.mjs';
 import ArchiveStats from '@/features/archives/ArchiveStats';
@@ -21,6 +21,7 @@ import { useScrollEvent } from '@/shared/hooks/useScrollEvent.mjs';
 import { useCascadeHighlight } from '@/shared/hooks/useCascadeHighlight.mjs';
 import { useHeaderGlassFilter } from '@/shared/hooks/useHeaderGlassFilter.mjs';
 import { usePersistedState } from '@/shared/hooks/usePersistedState.mjs';
+import { FACTION_INDEX } from '@/shared/enums/factions.mjs';
 import { FACTION_KEY } from '@/shared/preferences/faction.mjs';
 
 /**
@@ -49,11 +50,11 @@ import { FACTION_KEY } from '@/shared/preferences/faction.mjs';
  *
  * Mirrors `HomeClient`'s two-state pattern with the same semantics:
  *
- *   `isMapSticky` default **true** → the `.archives-map-col--sticky`
+ *   `isMapSticky` default **true** → the `.pinned-map--sticky`
  *     class is applied from first paint, but the slide animation
  *     is NOT triggered on mount because...
  *
- *   `isAnimating` default **false** → the `.archives-map-col--pinning`
+ *   `isAnimating` default **false** → the `.pinned-map--pinning`
  *     class is only added inside `togglePin`'s `false → true` branch,
  *     so a user-initiated re-pin plays the animation, but the initial
  *     render does not.
@@ -69,10 +70,13 @@ import { FACTION_KEY } from '@/shared/preferences/faction.mjs';
  * `railRef` the caller attaches to the log's container. The selected
  * event is passed into `ArchiveMap` which rebuilds the galaxy state
  * via `computeMapStateAtEvent` — clicking or scrolling to an event
- * rewinds the map to that historical moment.
+ * rewinds the map to that historical moment. A cascade link shows its
+ * own event until the user scrolls (`useCascadeHighlight`).
  */
 export default function ArchivesClient({
     data,
+    record,
+    telemetry,
     narrativeBeats,
     seasons,
     currentSeason,
@@ -82,11 +86,7 @@ export default function ArchivesClient({
     initialCascadeSort,
 }) {
     const events = data?.events ?? [];
-    // Per-bucket player counts (telemetry-only). Seasons predating stat
-    // collection have no timeseries, so the "Players over time" section hides
-    // entirely rather than showing an empty chart.
     const playerTimeseries = data?.playerTimeseries ?? [];
-    const hasPlayerData = playerTimeseries.length > 0;
     // Shared day-domain so Conquest Progress and Players Over Time use the SAME
     // x-scale and line up day-for-day. Span = the latest data point of either
     // series, in whole days since war start.
@@ -114,6 +114,11 @@ export default function ArchivesClient({
     // StatGrid plus the archives-only ArchiveStats extras. Persisted via
     // cookies and shared with the dashboard; SSR-read in the archives page.
     const [faction, setFaction] = usePersistedState(FACTION_KEY, initialFaction);
+    // The statistics of the open tab. Without them, a view hides or redacts, never shows 0.
+    const tabTelemetry =
+        faction === 'global' ?
+            telemetry?.global
+        :   telemetry?.factions[FACTION_INDEX[faction]];
     // Mobile-only: toggle whether the archives map column is sticky
     // (pinned at the top as the user scrolls). Default ON here (unlike
     // the homepage) so the archives map is pinned from first paint —
@@ -127,13 +132,17 @@ export default function ArchivesClient({
     // `useHeaderGlassFilter` hook for the reasoning (Lightning CSS
     // strips `backdrop-filter` from the built CSS).
     const glassFilter = useHeaderGlassFilter();
-    const { selectedEvent, railRef } = useScrollEvent(events);
-    const { highlightedKeys, pinCascade } = useCascadeHighlight(cascades, railRef);
+    const { selectedEvent, railRef, showEvent, release } = useScrollEvent(events);
+    const { highlightedKeys, pinCascade } = useCascadeHighlight(
+        cascades,
+        showEvent,
+        release,
+    );
 
     return (
         <>
             {/* Full-width stats section */}
-            <div className="archives-stats-section">
+            <div className="flex flex-col">
                 <ArchivesHeader />
 
                 <section className="mt-4 flex flex-col gap-2">
@@ -155,17 +164,19 @@ export default function ArchivesClient({
                     </div>
                     <StatGrid
                         archived
+                        redacted={!tabTelemetry}
                         live={data?.status}
                         faction={faction}
                         events={events}
-                        seasonDuration={data?.season_duration}
+                        seasonDuration={record?.durationSec}
+                        peakPlayers={tabTelemetry?.peak_players}
                         warStart={data?.war_start}
                     />
                     <ArchiveStats
                         faction={faction}
                         events={events}
-                        data={data}
-                        live={data?.status}
+                        record={record}
+                        telemetry={tabTelemetry}
                     />
                 </section>
 
@@ -179,7 +190,7 @@ export default function ArchivesClient({
                     />
                 </section>
 
-                {hasPlayerData && (
+                {telemetry && (
                     <section className="mt-4 flex flex-col gap-2">
                         <h2>Players Over Time</h2>
                         <p className="text-small text-text-muted">
@@ -209,7 +220,7 @@ export default function ArchivesClient({
             )}
 
             {/* Two-column scrollytelling: event log + sticky map */}
-            <div className="archives-scrollytelling">
+            <div className="map-split">
                 <div className="archives-event-col">
                     <EventLog
                         events={events}
@@ -228,9 +239,9 @@ export default function ArchivesClient({
 
                 <div
                     className={[
-                        'archives-map-col',
-                        isMapSticky && 'archives-map-col--sticky',
-                        isAnimating && 'archives-map-col--pinning',
+                        'pinned-map',
+                        isMapSticky && 'pinned-map--sticky',
+                        isAnimating && 'pinned-map--pinning',
                     ]
                         .filter(Boolean)
                         .join(' ')}
@@ -245,7 +256,7 @@ export default function ArchivesClient({
 
             {/* Mobile FAB to toggle sticky pinning — hidden at lg: */}
             <button
-                className="archives-map-toggle"
+                className="pinned-map-toggle"
                 onClick={togglePin}
                 aria-label={isMapSticky ? 'Unpin map' : 'Pin map to top'}
                 title={isMapSticky ? 'Unpin map' : 'Pin map to top'}

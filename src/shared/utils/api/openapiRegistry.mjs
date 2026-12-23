@@ -367,9 +367,10 @@ const MapRegionSchema = z
         points: z.number(),
         pointsMax: z.number(),
         percent: z.number().openapi({ description: 'Sector progress, 0–100.' }),
-        status: z
-            .string()
-            .openapi({ description: 'captured | in_progress | lost | active.' }),
+        status: z.string().openapi({
+            description:
+                'captured | in_progress | lost | active. Super Earth is `lost` when the war ended with its fall.',
+        }),
         event: z.string().openapi({ description: 'Active event marker, or empty.' }),
     })
     .openapi('MapRegion');

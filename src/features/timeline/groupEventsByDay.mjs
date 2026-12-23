@@ -4,11 +4,12 @@ import { groupBy } from '@/shared/utils/groupBy.mjs';
  * Group events by calendar day (UTC).
  *
  * @param {Array<{ start_time: number }>} events - Events with Unix timestamps (seconds)
+ * @param {number} now - Unix seconds; decides which day is TODAY
  * @param {object} [opts] - Optional grouping options
  * @param {'desc' | 'asc'} [opts.sortOrder='desc'] - `'desc'` = newest first (days and events-within-day). `'asc'` = oldest first.
  * @returns {Array<{ date: string, label: string, events: Array }>}
  */
-export function groupEventsByDay(events, { sortOrder = 'desc' } = {}) {
+export function groupEventsByDay(events, now, { sortOrder = 'desc' } = {}) {
     if (!events || events.length === 0) return [];
 
     const groups = groupBy(events, (event) =>
@@ -29,16 +30,21 @@ export function groupEventsByDay(events, { sortOrder = 'desc' } = {}) {
         .sort(cmpDate)
         .map(([date, dayEvents]) => ({
             date,
-            label: formatDayLabel(date),
+            label: formatDayLabel(date, now),
             events: dayEvents.sort(cmpEvent),
         }));
 
     return sorted;
 }
 
-export function formatDayLabel(dateStr) {
-    const today = new Date().toISOString().slice(0, 10);
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+/**
+ * @param {string} dateStr - UTC day, `YYYY-MM-DD`
+ * @param {number} now - Unix seconds
+ * @returns {string} `TODAY`, `YESTERDAY` or e.g. `MARCH 15`
+ */
+export function formatDayLabel(dateStr, now) {
+    const today = new Date(now * 1000).toISOString().slice(0, 10);
+    const yesterday = new Date((now - 86400) * 1000).toISOString().slice(0, 10);
 
     if (dateStr === today) return 'TODAY';
     if (dateStr === yesterday) return 'YESTERDAY';

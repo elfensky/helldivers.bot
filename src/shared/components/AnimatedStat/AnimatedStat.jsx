@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import SlotCounter from 'react-slot-counter';
 import { formatNumber } from '@/shared/utils/format/formatNumber.mjs';
+import { prefersReducedMotion } from '@/shared/utils/prefersReducedMotion.mjs';
 
 // Treat every non-digit character (letters, punctuation, whitespace, symbols) as
 // a static separator so that outputs like "14.3M", "20.6%", "7/11", and
@@ -19,11 +20,6 @@ function directionForDelta(prev, next, fallback) {
     if (b > a) return 'bottom-up';
     if (b < a) return 'top-down';
     return fallback;
-}
-
-function prefersReducedMotion() {
-    if (typeof window === 'undefined') return false;
-    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
 
 /**

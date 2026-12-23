@@ -87,6 +87,24 @@ describe('computeFrontier', () => {
         expect(result.event).toBe('active');
     });
 
+    test('exactly on a border, the attacked sector below it is the front', () => {
+        const factionMap = makeFactionMap({ 5: { event: 'active' } });
+        expect(computeFrontier(makeCampaign(50000, 100000), factionMap)).toEqual({
+            sector: 5,
+            region: 'Region 5',
+            percent: 100,
+            points: 10000,
+            pointsMax: 10000,
+            event: 'active',
+        });
+    });
+
+    test('exactly on a border, an attack on another sector does not move the front', () => {
+        const factionMap = makeFactionMap({ 4: { event: 'active' } });
+        const result = computeFrontier(makeCampaign(50000, 100000), factionMap);
+        expect(result).toMatchObject({ sector: 6, percent: 0 });
+    });
+
     test('partial progress within a sector computes correct percent', () => {
         // 55000/100000: 5.5 sectors earned, frontier = 6, 50% into sector
         const result = computeFrontier(makeCampaign(55000, 100000), makeFactionMap());

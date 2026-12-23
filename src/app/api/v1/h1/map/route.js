@@ -11,6 +11,8 @@ import { backfillAndRetry } from '@/shared/utils/api/backfillSeason.mjs';
 import { getCacheControl } from '@/config/policy.mjs';
 import { getCampaign } from '@/db/queries/getCampaign.mjs';
 import { computeLiveMap, computeMapState } from '@/shared/utils/game/computeMapState.mjs';
+import { getWarOutcome } from '@/shared/utils/game/getWarOutcome.mjs';
+import { MAP_STATUS } from '@/shared/enums/events.mjs';
 import { umamiTrackEvent } from '@/shared/utils/umami.mjs';
 import { parseMapQuery, projectMap } from './mapProjection.mjs';
 import { enemyIdFromSlug } from '@/shared/enums/factions.mjs';
@@ -78,6 +80,12 @@ export async function GET(request) {
         query.events === 'none' ?
             { activeEvents: [], mapState: computeMapState(data.status ?? [], []) }
         :   computeLiveMap(data);
+    // Super Earth fell: no event is active after the war, so the map cannot show it. A
+    // defeat without a faction is a war that ended in another way.
+    const outcome = getWarOutcome(data);
+    if (outcome?.outcome === 'defeat' && outcome.faction !== null)
+        mapState[3][0].status = MAP_STATUS.LOST;
+
     const bucket = (data.status ?? []).reduce(
         (max, r) => Math.max(max, r.bucket ?? 0),
         0,

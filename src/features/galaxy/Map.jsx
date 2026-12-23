@@ -7,7 +7,14 @@ import {
     superEarthCircle,
     factionIcons,
 } from '@/features/galaxy/mapPaths.mjs';
-import { highlightCard, clearCardHighlight } from '@/features/galaxy/sectorLink.mjs';
+import { sectorLook } from '@/features/galaxy/sectorLook.mjs';
+import { describeFront } from '@/features/galaxy/describeFront.mjs';
+import {
+    goToCard,
+    highlightCard,
+    clearCardHighlight,
+} from '@/features/galaxy/sectorLink.mjs';
+import { pulseDelay, SUPER_EARTH_SLOT } from '@/shared/utils/game/pulseDelays.mjs';
 
 /**
  * Renders the galaxy map SVG. The root `<svg>` uses
@@ -16,13 +23,13 @@ import { highlightCard, clearCardHighlight } from '@/features/galaxy/sectorLink.
  * This choice matters in two places:
  *
  *   - **Desktop (lg+)**: the grid column's width is sized from
- *     viewport height via `minmax(0, calc((100dvh - 80px) * 806.93 /
- *     868.81))`, so the SVG box matches the content's aspect ratio
- *     exactly and `xMax` is a no-op — content fills the cell.
+ *     viewport height and `--map-ratio` (PinnedMap.css), so the SVG
+ *     box matches the content's aspect ratio exactly and `xMax` is a
+ *     no-op — content fills the cell.
  *
- *   - **Mobile/tablet when pinned**: `.home-map--sticky` /
- *     `.archives-map-col--sticky` caps the SVG's `max-height: 55dvh`
- *     and `max-width: calc(55dvh * 806.93 / 868.81)` so the box
+ *   - **Mobile/tablet when pinned**: `.pinned-map--sticky` in
+ *     PinnedMap.css caps the SVG's `max-height: 55dvh`
+ *     and `max-width: calc(55dvh * var(--map-ratio))` so the box
  *     matches the intrinsic aspect ratio. Again `xMax` alignment is
  *     a no-op because there's no leftover horizontal space inside
  *     the SVG. `margin-inline: auto` on the SVG then centers the
@@ -43,52 +50,101 @@ const factions = [
 ];
 
 /**
- * @param {Map<string, number> | undefined} delays - Per-key pulse delays in seconds, keyed by region.
- * @param {string} key - The region key to look up a pulse delay for.
- * @returns {React.CSSProperties | undefined}
+ * Set on the group: the animated sector inherits it.
+ *
+ * @param {number} slot - Faction index, or `SUPER_EARTH_SLOT`.
+ * @returns {React.CSSProperties}
  */
-function pulseStyle(delays, key) {
-    const delay = delays?.get(key);
-    return delay != null ?
-            /** @type {React.CSSProperties} */ ({ '--pulse-delay': `${delay}s` })
-        :   undefined;
+function pulseStyle(slot) {
+    return /** @type {React.CSSProperties} */ ({
+        '--pulse-delay': `${pulseDelay(slot)}s`,
+    });
 }
 
-export default function Map({ map, pulseDelays }) {
+/**
+ * Colours are SVG attributes, so the hover and pulse rules in Map.css win over them.
+ */
+function lookProps(map, faction, sector) {
+    const { name, hasEvent, fill, stroke, dash } = sectorLook(map, faction, sector);
+    return {
+        className: `sector ${name}${hasEvent ? ' active' : ''}`,
+        fill,
+        stroke,
+        strokeDasharray: dash,
+    };
+}
+
+/**
+ * One faction's territory. With a card on the page it is a link to that card, so keyboard,
+ * touch and screen readers get what a mouse gets from hover (#185).
+ *
+ * @param {object} props - Component props.
+ * @param {string} props.id - DOM id, the key of the card → map hover link.
+ * @param {number} props.index - Faction index, 3 for Super Earth.
+ * @param {{ cardId: string, label: string } | null} [props.link] - Card of this territory.
+ * @param {React.CSSProperties} props.style - Style of the group.
+ * @param {React.ReactNode} props.children - The shapes.
+ */
+function Territory({ id, index, link, style, children }) {
+    if (!link) {
+        return (
+            <g id={id} style={style}>
+                {children}
+            </g>
+        );
+    }
+    const highlight = () => highlightCard(index);
+    return (
+        <a
+            id={id}
+            style={style}
+            href={`#${link.cardId}`}
+            aria-label={link.label}
+            data-umami-event="map-territory-open"
+            data-umami-event-territory={id}
+            // Mouse events on the shapes bubble to this element, so one
+            // handler covers the whole faction.
+            onMouseEnter={highlight}
+            onMouseLeave={clearCardHighlight}
+            onFocus={highlight}
+            onBlur={clearCardHighlight}
+            onClick={(e) => {
+                // Leave "open in a new tab" to the browser.
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                if (goToCard(link.cardId, index)) e.preventDefault();
+            }}
+        >
+            {children}
+        </a>
+    );
+}
+
+/**
+ * @param {object} props - Component props.
+ * @param {object} props.map - Map state from `computeMapState`.
+ * @param {Array<{ cardId: string, label: string } | null> | null} [props.links] - Links to the
+ *   cards from `mapLinks`. Without them the map is one picture with a text.
+ */
+export default function Map({ map, links = null }) {
     const superearth = 3;
+    const a11y =
+        links ?
+            { role: 'group', 'aria-label': 'Galaxy map, current fronts' }
+        :   {
+                role: 'img',
+                'aria-label': `Galaxy map. ${factions.map((f) => describeFront(map, f.index)).join('. ')}`,
+            };
 
     return (
-        <div id="map" className="flex min-h-0 w-full flex-1 flex-col">
+        <div id="map" className="flex h-full min-h-0 w-full flex-col">
             <svg
-                id="Layer_2"
-                data-name="Layer 2"
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox={viewBox}
+                {...a11y}
                 preserveAspectRatio="xMaxYMid meet"
                 className="min-h-0 w-full min-w-0 flex-1"
             >
                 <defs>
-                    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
-                        <feDropShadow
-                            dx="5"
-                            dy="5"
-                            stdDeviation="2"
-                            floodColor="rgba(255,255,0, 1.0)"
-                        />
-                    </filter>
-                    <filter id="glow">
-                        <feGaussianBlur
-                            className="blur"
-                            result="coloredBlur"
-                            stdDeviation="4"
-                        ></feGaussianBlur>
-                        <feMerge>
-                            <feMergeNode in="coloredBlur"></feMergeNode>
-                            <feMergeNode in="coloredBlur"></feMergeNode>
-                            <feMergeNode in="coloredBlur"></feMergeNode>
-                            <feMergeNode in="SourceGraphic"></feMergeNode>
-                        </feMerge>
-                    </filter>
                     <filter id="glow-red" x="-50%" y="-50%" width="200%" height="200%">
                         <feGaussianBlur
                             in="SourceGraphic"
@@ -109,15 +165,12 @@ export default function Map({ map, pulseDelays }) {
                     </filter>
                 </defs>
                 {factions.map(({ id, index, paths }) => (
-                    // Hovering anywhere in a faction's territory highlights
-                    // its dashboard card(s) — mouse events on the child
-                    // paths bubble to this <g>, so one handler covers the
-                    // whole faction (#185 map → card direction).
-                    <g
+                    <Territory
                         key={id}
                         id={id}
-                        onMouseEnter={() => highlightCard(index)}
-                        onMouseLeave={clearCardHighlight}
+                        index={index}
+                        link={links?.[index]}
+                        style={pulseStyle(index)}
                     >
                         {paths.map((path) => (
                             <path
@@ -125,19 +178,12 @@ export default function Map({ map, pulseDelays }) {
                                 id={path.id}
                                 data-name={String(path.sector)}
                                 data-faction={id}
-                                className={
-                                    path.sector === 11 ?
-                                        'sector ' + map[index][11].status
-                                    :   'sector ' +
-                                        map[index][path.sector].status +
-                                        ' ' +
-                                        map[index][path.sector].event
-                                }
-                                style={pulseStyle(pulseDelays, `${index}-${path.sector}`)}
+                                {...lookProps(map, index, path.sector)}
                                 d={path.d}
                             />
                         ))}
                         <image
+                            aria-hidden="true"
                             href={factionIcons[index].href}
                             className="pointer-events-none"
                             x={factionIcons[index].x}
@@ -145,28 +191,24 @@ export default function Map({ map, pulseDelays }) {
                             width={factionIcons[index].width}
                             height={factionIcons[index].height}
                         />
-                    </g>
+                    </Territory>
                 ))}
-                <g
+                <Territory
                     id="superearth"
-                    onMouseEnter={() => highlightCard(superearth)}
-                    onMouseLeave={clearCardHighlight}
+                    index={superearth}
+                    link={links?.[superearth]}
+                    style={pulseStyle(SUPER_EARTH_SLOT)}
                 >
                     <circle
                         id={superEarthCircle.id}
                         data-name="0"
-                        className={
-                            'sector ' +
-                            map[superearth][0].status +
-                            ' ' +
-                            map[superearth][0].event
-                        }
-                        style={pulseStyle(pulseDelays, `${superearth}-0`)}
+                        {...lookProps(map, superearth, 0)}
                         cx={superEarthCircle.cx}
                         cy={superEarthCircle.cy}
                         r={superEarthCircle.r}
                     />
                     <image
+                        aria-hidden="true"
                         className="pointer-events-none"
                         href={factionIcons[3].href}
                         x={factionIcons[3].x}
@@ -174,7 +216,7 @@ export default function Map({ map, pulseDelays }) {
                         width={factionIcons[3].width}
                         height={factionIcons[3].height}
                     />
-                </g>
+                </Territory>
             </svg>
         </div>
     );

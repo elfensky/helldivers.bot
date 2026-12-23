@@ -28,9 +28,14 @@ The live home page: galaxy map, stat grid, event cards, event log, connection st
   filter shared by `/api/h1/live` and `/api/v1/h1/map`; `computeLiveMapState(data)` is the
   map-only wrapper, used by `/api/h1/live`, `layout.jsx` and `opengraph-image.jsx`. Sectors 1–10
   derive from campaign `points`/`points_max`; region 11 (homeworld) from attack events only.
-- Key components: `HomeClient` (page shell), `DashboardClient`, `Galaxy`/`Map`, `StatGrid`,
+- Key components: `HomeClient` (page shell), `DashboardClient`, `Map`, `StatGrid`,
   `EventCard`, `EventLog`, `NextWaveCard`, `StatusDot`, `LiveToasts`, `FactionTabs`,
   `HeaderNav`/`BottomNav`.
+- `factionCards(data, mapState, view, now)` decides which card each enemy shows and all its values;
+  `DashboardClient` only renders the list. The order is: Super Earth's defense, the homeworld assault,
+  the defense at the front, the quiet front.
+- `mapLinks(data, mapState, now)` uses the same cards to give each map territory its link and its text
+  for screen readers. `Map` without `links` (the archives) is one picture with a text.
 - Layout: mobile-first single column, map above the sidebar. At `lg:` a two-column grid, sidebar
   left and map right. The map column is sticky at `top: 80px`, and its width follows the viewport
   height. Grid columns wrap `1fr` in `minmax()`, never bare `1fr`.
@@ -40,6 +45,8 @@ The live home page: galaxy map, stat grid, event cards, event log, connection st
 - All dates render with `timeZone: 'UTC'` (the #418/#496 hydration class came from locale
   divergence); server components stay free of render-time locale reads. One exception:
   `NextWaveCard` shows forecast times in the visitor's local time, under `suppressHydrationWarning`.
+- Render code reads the time from `now` of `useLiveDataContext()`, never from `Date.now()`: the server
+  sends its render time (`initialNow` in `layout.jsx`), so the first client render gives the same text.
 - Every interactive element carries a `data-umami-event` (or `useTrack()` for dynamic events).
 - Tailwind-first styling; tokens in `src/app/layout.css` `@theme`; border radius 0 everywhere,
   except round status dots and avatars; right-side accent line on cards via CSS Grid.
@@ -51,7 +58,7 @@ The live home page: galaxy map, stat grid, event cards, event log, connection st
 - `src/shared/hooks/useLiveData.mjs`: `useLiveData`.
 - `src/shared/providers/LiveDataProvider.jsx`, `src/shared/providers/LiveDataContext.mjs`: the live data for the whole tree.
 - `src/shared/utils/game/computeMapState.mjs`: `computeLiveMap` and `computeLiveMapState`.
-- `src/features/galaxy/`: `Galaxy`, `Map`, `EventCard`, `DefeatedCard`.
+- `src/features/galaxy/`: `Map`, `EventCard`, `DefeatedCard`.
 - `src/features/timeline/`: `EventLog`.
 - `src/features/stats/StatGrid.jsx`: the stat grid.
 

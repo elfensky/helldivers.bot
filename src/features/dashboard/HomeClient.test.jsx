@@ -13,7 +13,6 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 
 const mocks = vi.hoisted(() => ({
     computeMapStateAtEventMock: vi.fn(() => ({ fromCompute: true })),
-    computePulseDelaysMock: vi.fn(() => new Map([['0-1', 0.5]])),
     useScrollEventMock: vi.fn(() => ({
         selectedEvent: null,
         railRef: { current: null },
@@ -53,21 +52,14 @@ vi.mock('@/features/timeline/EventLog', () => ({
         </div>
     ),
 }));
-vi.mock('@/features/galaxy/Galaxy', () => ({
-    default: ({ mapState, pulseDelays }) => (
-        <div
-            data-testid="galaxy-stub"
-            data-map-state={JSON.stringify(mapState)}
-            data-has-pulse-delays={pulseDelays ? 'true' : 'false'}
-        />
+vi.mock('@/features/galaxy/Map', () => ({
+    default: ({ map: mapState }) => (
+        <div data-testid="galaxy-stub" data-map-state={JSON.stringify(mapState)} />
     ),
 }));
 
 vi.mock('@/shared/utils/game/computeMapStateAtEvent.mjs', () => ({
     computeMapStateAtEvent: mocks.computeMapStateAtEventMock,
-}));
-vi.mock('@/shared/utils/game/pulseDelays.mjs', () => ({
-    computePulseDelays: mocks.computePulseDelaysMock,
 }));
 vi.mock('@/shared/hooks/useScrollEvent.mjs', () => ({
     useScrollEvent: mocks.useScrollEventMock,
@@ -79,12 +71,8 @@ vi.mock('@/shared/utils/game/eventKey.mjs', () => ({
     eventKey: (e) => `evt-${e.event_id}`,
 }));
 
-const {
-    computeMapStateAtEventMock,
-    computePulseDelaysMock,
-    useScrollEventMock,
-    useHeaderGlassFilterMock,
-} = mocks;
+const { computeMapStateAtEventMock, useScrollEventMock, useHeaderGlassFilterMock } =
+    mocks;
 
 // useLiveDataContext is mocked globally in vitest.setup.mjs; override
 // per-test to drive the data + mapState the orchestrator sees.
@@ -105,7 +93,6 @@ beforeEach(() => {
         isLeader: false,
     });
     computeMapStateAtEventMock.mockClear().mockReturnValue({ fromCompute: true });
-    computePulseDelaysMock.mockClear().mockReturnValue(new Map([['0-1', 0.5]]));
     useScrollEventMock
         .mockClear()
         .mockReturnValue({ selectedEvent: null, railRef: { current: null } });
@@ -207,13 +194,6 @@ describe('HomeClient — mapState source selection', () => {
         render(<HomeClient />);
         expect(screen.queryByTestId('galaxy-stub')).not.toBeInTheDocument();
     });
-
-    test('pulseDelays from computePulseDelays(events) is passed to Galaxy', () => {
-        render(<HomeClient />);
-        expect(computePulseDelaysMock).toHaveBeenCalledWith(defaultEvents);
-        const galaxy = screen.getByTestId('galaxy-stub');
-        expect(galaxy.getAttribute('data-has-pulse-delays')).toBe('true');
-    });
 });
 
 describe('HomeClient — pin/unpin state machine', () => {
@@ -224,9 +204,9 @@ describe('HomeClient — pin/unpin state machine', () => {
         expect(fab.getAttribute('title')).toBe('Pin map to top');
         expect(fab.getAttribute('data-umami-event')).toBe('home-map-toggle');
 
-        const homeMap = container.querySelector('.home-map');
-        expect(homeMap.className).not.toContain('home-map--sticky');
-        expect(homeMap.className).not.toContain('home-map--pinning');
+        const homeMap = container.querySelector('.pinned-map');
+        expect(homeMap.className).not.toContain('pinned-map--sticky');
+        expect(homeMap.className).not.toContain('pinned-map--pinning');
     });
 
     test('clicking the FAB pins the map: sticky AND pinning classes, ✕ label flips', () => {
@@ -238,10 +218,10 @@ describe('HomeClient — pin/unpin state machine', () => {
             fireEvent.click(fab);
         });
 
-        const homeMap = container.querySelector('.home-map');
-        expect(homeMap.className).toContain('home-map--sticky');
+        const homeMap = container.querySelector('.pinned-map');
+        expect(homeMap.className).toContain('pinned-map--sticky');
         // Animation class is on immediately after the pin click.
-        expect(homeMap.className).toContain('home-map--pinning');
+        expect(homeMap.className).toContain('pinned-map--pinning');
 
         // Label flipped.
         const unpinFab = screen.getByLabelText('Unpin map');
@@ -249,7 +229,7 @@ describe('HomeClient — pin/unpin state machine', () => {
         expect(unpinFab.getAttribute('title')).toBe('Unpin map');
     });
 
-    test('after 400ms, the .home-map--pinning class is removed but --sticky stays', () => {
+    test('after 400ms, the .pinned-map--pinning class is removed but --sticky stays', () => {
         vi.useFakeTimers();
         const { container } = render(<HomeClient />);
         const fab = screen.getByLabelText('Pin map to top');
@@ -258,23 +238,23 @@ describe('HomeClient — pin/unpin state machine', () => {
             fireEvent.click(fab);
         });
         // Immediately after click, both classes present.
-        let homeMap = container.querySelector('.home-map');
-        expect(homeMap.className).toContain('home-map--pinning');
+        let homeMap = container.querySelector('.pinned-map');
+        expect(homeMap.className).toContain('pinned-map--pinning');
 
         // Just under 400ms — still pinning.
         act(() => {
             vi.advanceTimersByTime(399);
         });
-        homeMap = container.querySelector('.home-map');
-        expect(homeMap.className).toContain('home-map--pinning');
+        homeMap = container.querySelector('.pinned-map');
+        expect(homeMap.className).toContain('pinned-map--pinning');
 
         // Cross 400ms — pinning class drops, sticky remains.
         act(() => {
             vi.advanceTimersByTime(2);
         });
-        homeMap = container.querySelector('.home-map');
-        expect(homeMap.className).not.toContain('home-map--pinning');
-        expect(homeMap.className).toContain('home-map--sticky');
+        homeMap = container.querySelector('.pinned-map');
+        expect(homeMap.className).not.toContain('pinned-map--pinning');
+        expect(homeMap.className).toContain('pinned-map--sticky');
     });
 
     test('unpinning (sticky=true → false) does NOT add the pinning animation class', () => {
@@ -295,11 +275,11 @@ describe('HomeClient — pin/unpin state machine', () => {
             fireEvent.click(screen.getByLabelText('Unpin map'));
         });
 
-        const homeMap = container.querySelector('.home-map');
+        const homeMap = container.querySelector('.pinned-map');
         // Sticky class gone.
-        expect(homeMap.className).not.toContain('home-map--sticky');
+        expect(homeMap.className).not.toContain('pinned-map--sticky');
         // Pinning animation NOT triggered on unpin.
-        expect(homeMap.className).not.toContain('home-map--pinning');
+        expect(homeMap.className).not.toContain('pinned-map--pinning');
         // FAB shows pin icon again.
         expect(screen.getByLabelText('Pin map to top').textContent).toBe('📌');
     });
@@ -320,16 +300,16 @@ describe('HomeClient — pin/unpin state machine', () => {
 
         // Pinning class cleared synchronously on unpin (the setState in the
         // toggle path's `else` runs setIsAnimating(false)).
-        let homeMap = container.querySelector('.home-map');
-        expect(homeMap.className).not.toContain('home-map--pinning');
+        let homeMap = container.querySelector('.pinned-map');
+        expect(homeMap.className).not.toContain('pinned-map--pinning');
 
         // Run the rest of what would have been the pin-animation duration —
         // no stale callback should re-apply the class.
         act(() => {
             vi.advanceTimersByTime(500);
         });
-        homeMap = container.querySelector('.home-map');
-        expect(homeMap.className).not.toContain('home-map--pinning');
+        homeMap = container.querySelector('.pinned-map');
+        expect(homeMap.className).not.toContain('pinned-map--pinning');
     });
 
     test('unmount calls clearTimeout on the pending animation timer (verifies the cleanup effect runs)', () => {
@@ -364,7 +344,7 @@ describe('HomeClient — header glass filter wiring', () => {
         useHeaderGlassFilterMock.mockReturnValue('blur(8.8px)');
 
         const { container } = render(<HomeClient />);
-        const homeMap = container.querySelector('.home-map');
+        const homeMap = container.querySelector('.pinned-map');
         expect(homeMap.style.backdropFilter).toBe('blur(8.8px)');
         expect(homeMap.style.WebkitBackdropFilter).toBe('blur(8.8px)');
     });
@@ -373,7 +353,7 @@ describe('HomeClient — header glass filter wiring', () => {
         useHeaderGlassFilterMock.mockReturnValue('');
 
         const { container } = render(<HomeClient />);
-        const homeMap = container.querySelector('.home-map');
+        const homeMap = container.querySelector('.pinned-map');
         expect(homeMap.style.backdropFilter).toBe('');
     });
 });
@@ -410,6 +390,7 @@ describe('HomeClient — next-wave forecast wiring', () => {
                 ],
                 war_start: now - 100 * 24 * 3600,
             },
+            now,
             mapState: { fromLive: true },
             status: 'live',
             prevData: null,
@@ -469,6 +450,7 @@ describe('HomeClient — next-wave forecast wiring', () => {
                 ],
                 war_start: now - 100 * 24 * 3600,
             },
+            now,
             mapState: { fromLive: true },
             status: 'live',
             prevData: null,

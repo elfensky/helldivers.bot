@@ -1,23 +1,26 @@
-import { EVENT_STATUS } from '@/shared/enums/events.mjs';
+/** One pulse cycle in seconds. Equals `--duration-pulse-fast` in layout.css. */
+export const PULSE_CYCLE_S = 1.5;
+/** Bugs, Cyborgs, Illuminate, Super Earth. */
+const SLOTS = 4;
+export const SUPER_EARTH_SLOT = 3;
 
 /**
- * Compute per-event animation delay offsets so that simultaneous events
- * pulse out of phase with each other, while all UI elements for the
- * same event stay in lockstep.
+ * Offset of a slot in the pulse cycle, as a negative animation delay. Each enemy
+ * has its own slot, so its offset does not depend on which other events run.
  *
- * Returns a Map of `"enemy-region"` → negative delay in seconds.
- * Components apply this as `--pulse-delay` on animated elements.
- *
- * @param {Array} events - Live events array from the API
- * @param {number} [cycleDuration=1.5] - Animation cycle length in seconds
- * @returns {Map<string, number>}
+ * @param {number} slot - Faction index 0-2, or `SUPER_EARTH_SLOT`.
+ * @returns {number} Seconds
  */
-export function computePulseDelays(events, cycleDuration = 1.5) {
-    const active = events?.filter((e) => e.status === EVENT_STATUS.ACTIVE) ?? [];
-    const delays = new Map();
-    for (let i = 0; i < active.length; i++) {
-        const key = `${active[i].enemy}-${active[i].region}`;
-        delays.set(key, -((i * cycleDuration) / active.length));
-    }
-    return delays;
+export function pulseDelay(slot) {
+    return -(slot * PULSE_CYCLE_S) / SLOTS;
+}
+
+/**
+ * Offset for a card or a toast of one event: the same as its area on the map.
+ *
+ * @param {{ enemy: number, region: number }} event - Live event. Region 0 is Super Earth.
+ * @returns {number} Seconds
+ */
+export function eventPulseDelay({ enemy, region }) {
+    return pulseDelay(region === 0 ? SUPER_EARTH_SLOT : enemy);
 }

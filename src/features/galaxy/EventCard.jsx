@@ -4,11 +4,13 @@ import './EventCard.css';
 import { formatNumber } from '@/shared/utils/format/formatNumber.mjs';
 import { PACE_COLORS, FACTION_COLORS } from '@/shared/enums/colors.mjs';
 import { SECTOR_COUNT } from '@/shared/enums/worlds.mjs';
+import { campaignFront } from '@/shared/utils/game/campaignFront.mjs';
 import { countCapturedRegions } from '@/shared/utils/game/countCapturedRegions.mjs';
 import AnimatedStat from '@/shared/components/AnimatedStat/AnimatedStat';
 import { CAMPAIGN_STATUS, EVENT_STATUS, MAP_STATUS } from '@/shared/enums/events.mjs';
 import factions from '@/shared/enums/factions.mjs';
 import { formatCompactDuration } from '@/shared/utils/format/formatCompactDuration.mjs';
+import { formatEtaHours, formatEtaRange } from '@/shared/utils/format/formatEta.mjs';
 
 const passThrough = (v) => (v == null ? '—' : String(v));
 const formatSectorPct = (v) =>
@@ -26,32 +28,27 @@ export function computeFrontier(campaignData, factionMap) {
     if (!campaignData || !factionMap || campaignData.status !== CAMPAIGN_STATUS.ACTIVE)
         return null;
 
-    const pointsMax = campaignData.points_max > 0 ? campaignData.points_max : 1;
-    const points = campaignData.points;
-    const pointsPerSector = pointsMax / SECTOR_COUNT;
-    const sectorsEarned = Math.trunc(points / pointsPerSector);
-    const frontier = sectorsEarned + 1;
+    const front = campaignFront(
+        campaignData.points,
+        campaignData.points_max,
+        (sector) => factionMap[sector]?.event === EVENT_STATUS.ACTIVE,
+    );
+    if (front.sector > SECTOR_COUNT) return null; // all sectors captured
 
-    if (frontier > SECTOR_COUNT) return null; // all sectors captured
-
-    const pointsIntoFrontier = points - sectorsEarned * pointsPerSector;
-    const percent = (pointsIntoFrontier / pointsPerSector) * 100;
-    const sectorData = factionMap[frontier];
+    const sectorData = factionMap[front.sector];
 
     return {
-        sector: frontier,
-        region: sectorData?.region || `Sector ${frontier}`,
-        percent,
-        points: Math.round(pointsIntoFrontier),
-        pointsMax: Math.round(pointsPerSector),
+        sector: front.sector,
+        region: sectorData?.region || `Sector ${front.sector}`,
+        percent: front.percent,
+        points: Math.round(front.sectorPoints),
+        pointsMax: Math.round(front.sectorSize),
         event: sectorData?.event || '',
     };
 }
 
-function EventCountdown({ endTime }) {
-    const [remaining, setRemaining] = useState(
-        () => endTime - Math.floor(Date.now() / 1000),
-    );
+function EventCountdown({ endTime, now }) {
+    const [remaining, setRemaining] = useState(() => endTime - now);
 
     useEffect(() => {
         setRemaining(endTime - Math.floor(Date.now() / 1000));
@@ -156,32 +153,6 @@ function PaceIndicator({ pace }) {
  */
 
 /**
- * @param {number} h hours
- * @returns {string} whole days at >=48h ("5d"), whole hours at >=1h, whole
- *   minutes below ("40m")
- */
-function formatEtaHours(h) {
-    const clamped = Math.max(0, h);
-    if (clamped < 1) return `${Math.round(clamped * 60)}m`;
-    if (clamped < 48) return `${Math.round(clamped)}h`;
-    return `${Math.round(clamped / 24)}d`;
-}
-
-/**
- * Range with the unit written once when both bounds share it: `4-16h`,
- * `30-55m` — and per-bound only when mixed: `30m-2h`.
- *
- * @param {number} lo hours
- * @param {number} hi hours
- * @returns {string}
- */
-function formatEtaRange(lo, hi) {
-    const a = formatEtaHours(lo);
-    const b = formatEtaHours(hi);
-    return a.slice(-1) === b.slice(-1) ? `${a.slice(0, -1)}-${b}` : `${a}-${b}`;
-}
-
-/**
  * ETA line, rendered as one more middot-separated item in the meta row.
  *
  * Median-first with the range in parens for window forecasts: `~9h (4-16h)`.
@@ -282,6 +253,7 @@ export default function EventCard({
     factionIndex,
     pace,
     endTime,
+    now,
     barLabel,
     pulseDelay,
     view = 'sector',
@@ -428,7 +400,7 @@ export default function EventCard({
                     <span className="sector-card-points">
                         <AnimatedStat value={points} /> / {formatNumber(pointsMax)}
                     </span>
-                    {endTime && <EventCountdown endTime={endTime} />}
+                    {endTime && <EventCountdown endTime={endTime} now={now} />}
                     {!barLabel && pace && (
                         <>
                             <span className="sector-card-sep">&middot;</span>

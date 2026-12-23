@@ -440,9 +440,30 @@ describe('useLiveData — singleton & cleanup', () => {
 });
 
 describe('useLiveData — localStorage cache fallback', () => {
+    test.each([
+        ['older', '2026-12-14T00:00:00Z', 163],
+        ['newer', '2026-12-23T00:00:00Z', 162],
+    ])('an %s cache never makes the page show older data', async (_, ts, expected) => {
+        localStorage.setItem(
+            'hd1-live-cache-v2',
+            JSON.stringify({ data: { season: 162, last_updated: ts }, mapState: {} }),
+        );
+        globalThis.fetch = vi.fn(() => Promise.reject(new Error('offline')));
+        const { useLiveData } = await loadHookFresh();
+        const server = { season: 163, last_updated: '2026-12-22T00:00:00Z' };
+
+        const { result } = renderHook(() => useLiveData(server, {}));
+        await act(async () => {
+            await flushAll();
+        });
+
+        expect(result.current.status).toBe('offline');
+        expect(result.current.data.season).toBe(expected);
+    });
+
     test('seeds data + mapState from localStorage on mount (before first poll resolves)', async () => {
         localStorage.setItem(
-            'hd1-live-cache-v1',
+            'hd1-live-cache-v2',
             JSON.stringify({
                 data: { cached: true },
                 mapState: { 0: 'illuminate' },
@@ -487,7 +508,7 @@ describe('useLiveData — localStorage cache fallback', () => {
             await flushAll();
         });
 
-        const raw = localStorage.getItem('hd1-live-cache-v1');
+        const raw = localStorage.getItem('hd1-live-cache-v2');
         expect(raw).toBeTruthy();
         const parsed = JSON.parse(raw);
         expect(parsed.data).toEqual({ fresh: 1 });
@@ -496,7 +517,7 @@ describe('useLiveData — localStorage cache fallback', () => {
     });
 
     test('malformed cache JSON is ignored (does not crash; falls back to null)', async () => {
-        localStorage.setItem('hd1-live-cache-v1', '{ not valid json');
+        localStorage.setItem('hd1-live-cache-v2', '{ not valid json');
         let resolveFetch;
         globalThis.fetch = vi.fn(
             () =>

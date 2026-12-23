@@ -5,7 +5,8 @@ import {
     CAMPAIGN_STATUS,
     MAP_STATUS,
 } from '@/shared/enums/events.mjs';
-import { SECTOR_COUNT } from '@/shared/enums/worlds.mjs';
+import { HOMEWORLD_REGION } from '@/shared/enums/worlds.mjs';
+import { campaignFront } from '@/shared/utils/game/campaignFront.mjs';
 
 /**
  * Compute map state from faction data and events at a point in time.
@@ -14,14 +15,12 @@ import { SECTOR_COUNT } from '@/shared/enums/worlds.mjs';
  * Sectors 1-10 are determined by campaign score (points / points_max).
  * Region 11 (homeworld) is only affected by attack events.
  *
- * IMPORTANT: For live views, only pass events with status === 'active'.
- * Completed events (success/fail) are already reflected in campaign scores.
- * Passing completed defend events will incorrectly overwrite score-based
- * sector ownership. The timeline component handles its own time-based
- * event filtering and may pass completed events for historical accuracy.
+ * Only active events are drawn. A finished event changes nothing, because the campaign
+ * score already contains its result. For a past event, `computeMapStateAtEvent` first moves
+ * the score to that moment.
  *
  * @param {Array} factionStates - Array of 3 objects: { enemy, points, points_taken, points_max, status }
- * @param {Array} events - Pre-filtered events (caller handles filtering — see note above)
+ * @param {Array} events - Campaign events; the finished ones are ignored
  * @returns {object} Deep clone of map template with computed state
  */
 export function computeMapState(factionStates, events = []) {
@@ -30,11 +29,17 @@ export function computeMapState(factionStates, events = []) {
     // Process campaigns
     for (const campaign of factionStates) {
         const faction = campaign.enemy;
-        const pointsMax = campaign.points_max > 0 ? campaign.points_max : 1;
         const points = campaign.points;
-        const pointsPerSector = pointsMax / SECTOR_COUNT;
-        const sectorsEarned = Math.trunc(points / pointsPerSector);
-        const sectorsInProgress = sectorsEarned + 1;
+        const front = campaignFront(points, campaign.points_max, (sector) =>
+            events.some(
+                (e) =>
+                    e.type === EVENT_TYPE.DEFEND &&
+                    e.status === EVENT_STATUS.ACTIVE &&
+                    e.enemy === faction &&
+                    e.region === sector,
+            ),
+        );
+        const pointsPerSector = front.sectorSize;
 
         if (campaign.status === CAMPAIGN_STATUS.ACTIVE) {
             for (const regionKey of Object.keys(map[faction])) {
@@ -45,17 +50,14 @@ export function computeMapState(factionStates, events = []) {
                     // Homeworld — default to lost, overwritten by attack events below
                     map[faction][region].status = MAP_STATUS.LOST;
                     map[faction][region].percent = 0;
-                } else if (region === sectorsInProgress) {
-                    const remainingPoints =
-                        points - (totalPointsForSector - pointsPerSector);
+                } else if (region === front.sector) {
                     map[faction][region].status = MAP_STATUS.IN_PROGRESS;
                     map[faction][region].points = points;
                     map[faction][region].points_max = totalPointsForSector;
-                    map[faction][region].points_sector = remainingPoints;
+                    map[faction][region].points_sector = front.sectorPoints;
                     map[faction][region].points_sector_max = pointsPerSector;
-                    map[faction][region].percent =
-                        (remainingPoints / pointsPerSector) * 100;
-                } else if (region <= sectorsEarned) {
+                    map[faction][region].percent = front.percent;
+                } else if (region <= front.held) {
                     map[faction][region].status = MAP_STATUS.CAPTURED;
                     map[faction][region].points = totalPointsForSector;
                     map[faction][region].points_max = totalPointsForSector;
@@ -85,72 +87,28 @@ export function computeMapState(factionStates, events = []) {
         }
     }
 
-    // Process defend events (sorted by end_time so most recent outcome wins)
-    const defendEvents = events
-        .filter((e) => e.type === EVENT_TYPE.DEFEND)
-        .sort((a, b) => a.end_time - b.end_time);
-    for (const event of defendEvents) {
-        if (event.region === 0) {
-            if (event.status === EVENT_STATUS.ACTIVE) {
-                map[3][0].event = EVENT_STATUS.ACTIVE;
-                map[3][0].status = EVENT_STATUS.ACTIVE;
-            }
-        } else if (event.region !== undefined && event.region !== null) {
-            if (event.status === EVENT_STATUS.ACTIVE) {
-                map[event.enemy][event.region].event = EVENT_STATUS.ACTIVE;
-            } else if (event.status === EVENT_STATUS.FAIL) {
-                // Failed defend: sector and all beyond it revert to lost
-                for (let r = event.region; r <= 10; r++) {
-                    if (map[event.enemy][r]) {
-                        map[event.enemy][r].status = MAP_STATUS.LOST;
-                        map[event.enemy][r].event = MAP_STATUS.IDLE;
-                        map[event.enemy][r].percent = 0;
-                    }
-                }
-            } else {
-                map[event.enemy][event.region].event = MAP_STATUS.IDLE;
-            }
-        }
-    }
+    for (const event of events) {
+        if (event.status !== EVENT_STATUS.ACTIVE) continue;
 
-    // Process attack events (sorted by end_time so most recent outcome wins)
-    const attackEvents = events
-        .filter((e) => e.type === EVENT_TYPE.ATTACK)
-        .sort((a, b) => a.end_time - b.end_time);
-    for (const event of attackEvents) {
-        if (event.status === EVENT_STATUS.ACTIVE) {
-            map[event.enemy][11].percent = (event.points / event.points_max) * 100;
-            map[event.enemy][11].points = event.points;
-            map[event.enemy][11].points_max = event.points_max;
-            map[event.enemy][11].status = EVENT_STATUS.ACTIVE;
-            map[event.enemy][11].event = EVENT_STATUS.ACTIVE;
-        } else if (event.status === EVENT_STATUS.SUCCESS) {
-            map[event.enemy][11].percent = (event.points / event.points_max) * 100;
-            map[event.enemy][11].points = event.points;
-            map[event.enemy][11].points_max = event.points_max;
-            map[event.enemy][11].status = MAP_STATUS.CAPTURED;
-            map[event.enemy][11].event = MAP_STATUS.IDLE;
-        } else if (event.status === EVENT_STATUS.FAIL) {
-            map[event.enemy][11].status = MAP_STATUS.LOST;
-            map[event.enemy][11].event = MAP_STATUS.IDLE;
-        }
-    }
-
-    // Super Earth defense freezes the attacker's campaign — in-game, no
-    // progression on their sectors is possible while the defend is active.
-    // Reset them to the default 'lost' state so the map reflects that.
-    // Super Earth itself (map[3][0]) is already set to 'active' above.
-    const activeSuperEarthDefend = events.find(
-        (e) =>
-            e.type === EVENT_TYPE.DEFEND &&
-            e.region === 0 &&
-            e.status === EVENT_STATUS.ACTIVE,
-    );
-    if (activeSuperEarthDefend && map[activeSuperEarthDefend.enemy]) {
-        for (const regionKey of Object.keys(map[activeSuperEarthDefend.enemy])) {
-            map[activeSuperEarthDefend.enemy][regionKey].status = MAP_STATUS.LOST;
-            map[activeSuperEarthDefend.enemy][regionKey].event = MAP_STATUS.IDLE;
-            map[activeSuperEarthDefend.enemy][regionKey].percent = 0;
+        if (event.type === EVENT_TYPE.ATTACK) {
+            const homeworld = map[event.enemy][HOMEWORLD_REGION];
+            homeworld.percent = (event.points / event.points_max) * 100;
+            homeworld.points = event.points;
+            homeworld.points_max = event.points_max;
+            homeworld.status = EVENT_STATUS.ACTIVE;
+            homeworld.event = EVENT_STATUS.ACTIVE;
+        } else if (event.region === 0) {
+            map[3][0].status = EVENT_STATUS.ACTIVE;
+            map[3][0].event = EVENT_STATUS.ACTIVE;
+            // A Super Earth defense freezes the attacker's campaign: no progress on its
+            // sectors is possible in the game, so all of them are lost.
+            for (const region of Object.values(map[event.enemy])) {
+                region.status = MAP_STATUS.LOST;
+                region.event = MAP_STATUS.IDLE;
+                region.percent = 0;
+            }
+        } else if (event.region != null) {
+            map[event.enemy][event.region].event = EVENT_STATUS.ACTIVE;
         }
     }
 
