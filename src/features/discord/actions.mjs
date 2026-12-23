@@ -6,7 +6,7 @@ import { parsePing } from '@/features/discord/parsePing.mjs';
 import { TOGGLES } from '@/features/discord/toggles.mjs';
 import { requireSession } from '@/shared/utils/api/authGuards.mjs';
 import { checkRateLimit } from '@/shared/utils/api/rateLimit.mjs';
-import { deleteWebhook, postWebhook } from '@/shared/utils/discordApi.mjs';
+import { deleteWebhook, getGuildRoles, postWebhook } from '@/shared/utils/discordApi.mjs';
 import { discordBody } from '@/update/discordNotifier.mjs';
 
 /**
@@ -40,7 +40,24 @@ async function getOwnDiscordId(userId) {
 const own = (formData, userId) => ({ id: String(formData.get('id')), user_id: userId });
 
 /**
- * The connected channels of the user, without the token.
+ * The roles of each server. Discord blocks an IP address after too many refused calls, so
+ * each user has a limit.
+ *
+ * @param {string} userId - The user of the session.
+ * @param {string[]} guildIds - Servers, with duplicates.
+ * @returns {Promise<Map<string, import('@/shared/utils/discordApi.mjs').Role[] | null>>}
+ */
+async function getRoles(userId, guildIds) {
+    if (guildIds.length === 0 || !(await checkRateLimit('discord_roles', userId)).ok)
+        return new Map();
+    const guilds = [...new Set(guildIds)];
+    const roles = await Promise.all(guilds.map((guildId) => getGuildRoles(guildId)));
+    return new Map(guilds.map((guildId, index) => [guildId, roles[index]]));
+}
+
+/**
+ * The connected channels of the user, without the token. `roles` is null if Discord does
+ * not give the roles of the server.
  */
 export async function getDiscordChannels() {
     const { user, error } = await requireSession();
@@ -67,14 +84,26 @@ export async function getDiscordChannels() {
         }),
         getOwnDiscordId(user.id),
     ]);
-    return { data: { channels, ownDiscordId } };
+    const roles = await getRoles(
+        user.id,
+        channels.map(({ guild_id }) => guild_id),
+    );
+    return {
+        data: {
+            channels: channels.map((channel) => ({
+                ...channel,
+                roles: roles.get(channel.guild_id) ?? null,
+            })),
+            ownDiscordId,
+        },
+    };
 }
 
 /**
  * Save the label, the ping and the toggles of a channel.
  *
  * @param {unknown} _ - Previous state.
- * @param {FormData} formData - id, label, pingChoice, pingValue and the toggles.
+ * @param {FormData} formData - id, label, pingChoice and the toggles.
  * @returns {Promise<DiscordActionState>}
  */
 export async function saveDiscordChannel(_, formData) {
@@ -83,11 +112,7 @@ export async function saveDiscordChannel(_, formData) {
 
     const label = labelSchema.safeParse(formData.get('label'));
     if (!label.success) return { errors: { label: 'Use 1 to 80 characters.' } };
-    const ping = parsePing(
-        formData.get('pingChoice'),
-        formData.get('pingValue'),
-        await getOwnDiscordId(user.id),
-    );
+    const ping = parsePing(formData.get('pingChoice'), await getOwnDiscordId(user.id));
     if ('error' in ping) return { errors: { ping: ping.error } };
 
     const where = own(formData, user.id);
@@ -98,11 +123,7 @@ export async function saveDiscordChannel(_, formData) {
     if (!channel) return NOT_CONNECTED;
     // The role @everyone has the ID of the server.
     if (ping.ping_id === channel.guild_id)
-        return {
-            errors: {
-                ping: 'This is the ID of the server, which pings @everyone. Paste the ID of a role or a user.',
-            },
-        };
+        return { errors: { ping: 'Hellbot does not ping @everyone.' } };
 
     const toggles = Object.fromEntries(
         TOGGLES.map(({ name }) => [name, formData.has(name)]),

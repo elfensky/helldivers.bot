@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import db from '@/db/db';
 import { requireSession } from '@/shared/utils/api/authGuards.mjs';
 import { checkRateLimit } from '@/shared/utils/api/rateLimit.mjs';
-import { deleteWebhook, postWebhook } from '@/shared/utils/discordApi.mjs';
+import { deleteWebhook, getGuildRoles, postWebhook } from '@/shared/utils/discordApi.mjs';
 import {
     getDiscordChannels,
     removeDiscordChannel,
@@ -16,6 +16,7 @@ vi.mock('@/shared/utils/api/rateLimit.mjs', () => ({ checkRateLimit: vi.fn() }))
 vi.mock('@/shared/utils/discordApi.mjs', async (importOriginal) => ({
     ...(await importOriginal()),
     deleteWebhook: vi.fn(),
+    getGuildRoles: vi.fn(),
     postWebhook: vi.fn(),
 }));
 
@@ -40,6 +41,7 @@ beforeEach(() => {
     vi.mocked(checkRateLimit).mockResolvedValue({ ok: true });
     vi.mocked(postWebhook).mockResolvedValue(200);
     vi.mocked(deleteWebhook).mockResolvedValue(204);
+    vi.mocked(getGuildRoles).mockResolvedValue(null);
     vi.mocked(db.account.findFirst).mockResolvedValue({ accountId: OWN });
     vi.mocked(db.discord_webhook.updateMany).mockResolvedValue({ count: 1 });
     vi.mocked(db.discord_webhook.findFirst).mockResolvedValue({
@@ -80,11 +82,12 @@ test.each([
 });
 
 describe('getDiscordChannels', () => {
+    const row = { id: ID, guild_id: 'g1', label: 'War room' };
+
     test('lists the own channels and never reads the token', async () => {
-        const row = { id: ID, label: 'War room' };
         vi.mocked(db.discord_webhook.findMany).mockResolvedValue([row]);
         expect(await getDiscordChannels()).toEqual({
-            data: { channels: [row], ownDiscordId: OWN },
+            data: { channels: [{ ...row, roles: null }], ownDiscordId: OWN },
         });
         const [{ where, select }] = vi.mocked(db.discord_webhook.findMany).mock.calls[0];
         expect(where).toEqual({ user_id: 'u1' });
@@ -92,7 +95,37 @@ describe('getDiscordChannels', () => {
         expect(select).not.toHaveProperty('token');
     });
 
+    test('gives each channel the roles of its server, with one call per server', async () => {
+        const roles = [{ id: ROLE, name: 'Mods' }];
+        vi.mocked(db.discord_webhook.findMany).mockResolvedValue([
+            row,
+            { ...row, id: '2' },
+            { ...row, id: '3', guild_id: 'g2' },
+        ]);
+        vi.mocked(getGuildRoles).mockImplementation(async (guild) =>
+            guild === 'g1' ? roles : null,
+        );
+        const { data } = await getDiscordChannels();
+        expect(data.channels.map((channel) => channel.roles)).toEqual([
+            roles,
+            roles,
+            null,
+        ]);
+        expect(getGuildRoles).toHaveBeenCalledTimes(2);
+    });
+
+    // Discord blocks an IP address after too many refused calls.
+    test('asks Discord for no roles above the limit of the user', async () => {
+        vi.mocked(db.discord_webhook.findMany).mockResolvedValue([row]);
+        vi.mocked(checkRateLimit).mockResolvedValue({ ok: false, retryAfter: 12 });
+        const { data } = await getDiscordChannels();
+        expect(data.channels).toEqual([{ ...row, roles: null }]);
+        expect(checkRateLimit).toHaveBeenCalledWith('discord_roles', 'u1');
+        expect(getGuildRoles).not.toHaveBeenCalled();
+    });
+
     test('a user without a Discord sign-in has no own ID', async () => {
+        vi.mocked(db.discord_webhook.findMany).mockResolvedValue([]);
         vi.mocked(db.account.findFirst).mockResolvedValue(null);
         expect((await getDiscordChannels()).data.ownDiscordId).toBeNull();
     });
@@ -104,8 +137,7 @@ describe('saveDiscordChannel', () => {
             null,
             form({
                 label: '  Mods  ',
-                pingChoice: 'role',
-                pingValue: ROLE,
+                pingChoice: ROLE,
                 war_won: 'on',
                 sectors: 'on',
             }),
@@ -130,7 +162,7 @@ describe('saveDiscordChannel', () => {
     });
 
     test('"me" is the Discord account of the session', async () => {
-        await saveDiscordChannel(null, form({ pingChoice: 'me', pingValue: ROLE }));
+        await saveDiscordChannel(null, form({ pingChoice: 'me' }));
         expect(db.discord_webhook.updateMany).toHaveBeenCalledWith(
             expect.objectContaining({
                 data: expect.objectContaining({ ping_type: 'user', ping_id: OWN }),
@@ -141,7 +173,7 @@ describe('saveDiscordChannel', () => {
     test.each([
         ['an empty label', { label: '   ' }, 'label'],
         ['a label of 81 characters', { label: 'x'.repeat(81) }, 'label'],
-        ['a role name', { pingChoice: 'role', pingValue: '@Mods' }, 'ping'],
+        ['a role name', { pingChoice: '@Mods' }, 'ping'],
     ])('%s changes nothing', async (_name, fields, field) => {
         const result = await saveDiscordChannel(null, form(fields));
         expect(result).toEqual({ errors: { [field]: expect.any(String) } });
@@ -149,20 +181,12 @@ describe('saveDiscordChannel', () => {
     });
 
     // The role @everyone has the ID of the server.
-    test.each([ROLE, `<@&${ROLE}>`])(
-        'refuses the @everyone role: %s',
-        async (pingValue) => {
-            vi.mocked(db.discord_webhook.findFirst).mockResolvedValue({ guild_id: ROLE });
-            const result = await saveDiscordChannel(
-                null,
-                form({ pingChoice: 'role', pingValue }),
-            );
-            expect(result).toEqual({
-                errors: { ping: expect.stringContaining('@everyone') },
-            });
-            expect(db.discord_webhook.updateMany).not.toHaveBeenCalled();
-        },
-    );
+    test('refuses the @everyone role', async () => {
+        vi.mocked(db.discord_webhook.findFirst).mockResolvedValue({ guild_id: ROLE });
+        const result = await saveDiscordChannel(null, form({ pingChoice: ROLE }));
+        expect(result).toEqual({ errors: { ping: expect.any(String) } });
+        expect(db.discord_webhook.updateMany).not.toHaveBeenCalled();
+    });
 });
 
 describe('testDiscordChannel', () => {

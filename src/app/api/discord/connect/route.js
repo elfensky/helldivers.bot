@@ -36,7 +36,9 @@ export async function GET() {
     const params = new URLSearchParams({
         response_type: 'code',
         client_id: clientId,
-        scope: 'webhook.incoming',
+        // The webhook posts. The bot joins without permissions, to read the role names.
+        scope: 'webhook.incoming bot',
+        permissions: '0',
         redirect_uri: callbackUrl(),
         state,
     });

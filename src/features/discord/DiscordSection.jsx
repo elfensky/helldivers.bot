@@ -26,9 +26,9 @@ export default async function DiscordSection({ result }) {
         <section className="flex flex-col gap-4" aria-labelledby="discord-heading">
             <h2 id="discord-heading">Discord announcements</h2>
             <p className="max-w-prose text-body text-text-muted">
-                Hellbot posts war news in a channel of your Discord server. You need the
-                permission Manage Webhooks on that server. Discord asks you for the server
-                and the channel.
+                Hellbot joins your Discord server and posts war news in one channel. You
+                need the permission Manage Server. Discord asks you for the server and the
+                channel.
             </p>
             {/* Not <Link>: Next.js would prefetch it, and each visit starts a sign-in. */}
             <a

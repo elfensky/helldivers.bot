@@ -1,5 +1,5 @@
 'use client';
-import { startTransition, useActionState, useId, useState } from 'react';
+import { startTransition, useActionState, useId } from 'react';
 import {
     removeDiscordChannel,
     saveDiscordChannel,
@@ -74,8 +74,8 @@ export default function DiscordChannelForm({ channel, ownDiscordId }) {
     return (
         <form onSubmit={submit} className="flex flex-col gap-4 bg-surface-1 p-4">
             <input type="hidden" name="id" value={channel.id} />
-            {/* The server can store another ping type than the selected one (a pasted
-                mention tells its own type), so new stored values restart these fields. */}
+            {/* A connection by another owner can change the stored values, so new values
+                restart these fields. */}
             <LabelAndPing
                 key={JSON.stringify([channel.label, channel.ping_type, channel.ping_id])}
                 channel={channel}
@@ -161,10 +161,11 @@ export default function DiscordChannelForm({ channel, ownDiscordId }) {
  */
 function LabelAndPing({ channel, ownDiscordId, errors }) {
     const id = useId();
-    const { label, guild_id, channel_id, ping_type, ping_id } = channel;
-    const isMe = ping_type === 'user' && ping_id === ownDiscordId;
-    const [choice, setChoice] = useState(isMe ? 'me' : (ping_type ?? 'none'));
-    const needsId = choice === 'role' || choice === 'user';
+    const { label, guild_id, channel_id, ping_type, ping_id, roles } = channel;
+    const isUser = ping_type === 'user';
+    const isUnnamed =
+        ping_type === 'role' &&
+        !roles?.some((/** @type {any} */ { id }) => id === ping_id);
 
     return (
         <div className="grid items-start gap-4 md:grid-cols-2">
@@ -210,46 +211,29 @@ function LabelAndPing({ channel, ownDiscordId, errors }) {
                 <select
                     id={`${id}-ping`}
                     name="pingChoice"
-                    value={choice}
-                    onChange={(event) => setChoice(event.target.value)}
+                    defaultValue={isUser ? 'me' : (ping_id ?? 'none')}
+                    aria-invalid={Boolean(errors?.ping)}
                     aria-describedby={`${id}-ping-help`}
                     data-umami-event="discord-ping"
                     className={FIELD}
                 >
                     <option value="none">Nobody</option>
-                    {ownDiscordId && <option value="me">Me</option>}
-                    <option value="role">A role</option>
-                    <option value="user">A user</option>
+                    {(ownDiscordId || isUser) && <option value="me">Me</option>}
+                    {isUnnamed && (
+                        <option value={ping_id}>Saved role (name unknown)</option>
+                    )}
+                    {roles?.map((/** @type {any} */ role) => (
+                        <option key={role.id} value={role.id}>
+                            @{role.name}
+                        </option>
+                    ))}
                 </select>
                 <p id={`${id}-ping-help`} className="text-small text-text-muted">
                     Only when a war is won or lost. Send test uses the saved ping, so save
                     a change first.
+                    {!roles &&
+                        ' Hellbot cannot read the roles of this server now. If a reload does not help, select Add to Discord again for this channel, so that Hellbot joins the server.'}
                 </p>
-                {needsId && (
-                    <>
-                        <label htmlFor={`${id}-value`} className="text-body text-text">
-                            ID
-                        </label>
-                        <input
-                            id={`${id}-value`}
-                            type="text"
-                            name="pingValue"
-                            defaultValue={isMe ? '' : (ping_id ?? '')}
-                            autoComplete="off"
-                            aria-invalid={Boolean(errors?.ping)}
-                            aria-describedby={`${id}-value-help`}
-                            data-umami-event="discord-ping-id"
-                            className={`${FIELD} font-mono`}
-                        />
-                        <p id={`${id}-value-help`} className="text-small text-text-muted">
-                            In Discord, turn on Developer Mode (User Settings {'>'}{' '}
-                            Advanced). Then right-click the {choice} and select{' '}
-                            {choice === 'role' ?
-                                'Copy Role ID. Any role works, also one that members cannot mention.'
-                            :   'Copy User ID.'}
-                        </p>
-                    </>
-                )}
                 {errors?.ping && (
                     <p role="alert" className="text-small text-danger">
                         {errors.ping}

@@ -48,7 +48,8 @@ describe('GET /api/discord/connect', () => {
         expect(params).toEqual({
             response_type: 'code',
             client_id: 'app-id',
-            scope: 'webhook.incoming',
+            scope: 'webhook.incoming bot',
+            permissions: '0',
             redirect_uri: 'https://helldivers.bot/api/discord/callback',
         });
 
