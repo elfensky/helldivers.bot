@@ -282,6 +282,20 @@ describe('sector changes', () => {
         expect(kinds(after.changes)).toEqual(['event_won']);
     });
 
+    // The points come from the first HD1 call of a poll, the result from the second.
+    test('a won defence with points from before its end loses no sector', () => {
+        const won = [defend('success')];
+        const first = detect(
+            war163(row(1, 'active', 480), won),
+            baseline({ status: 'active', held: 5 }),
+            [defend('active')],
+        );
+        expect(kinds(first.changes)).toEqual(['event_won']);
+        expect(
+            detect(war163(row(1, 'active', 500), won), first.fronts, won).changes,
+        ).toEqual([]);
+    });
+
     test('an attack on a half-full front sector does not capture it', () => {
         const { changes } = detect(
             war163(row(1, 'active', 460), [defend('active')]),
@@ -359,7 +373,14 @@ describe('sector changes', () => {
             [defend('active')],
         );
         expect(kinds(after.changes)).toEqual(['event_won']);
-        expect(after.fronts.factions[1].held).toBe(5);
+
+        const next = detect(
+            war163(row(1, 'active', 500), [defend('success')]),
+            after.fronts,
+            [defend('success')],
+        );
+        expect(next.changes).toEqual([]);
+        expect(next.fronts.factions[1].held).toBe(5);
     });
 });
 

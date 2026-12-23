@@ -222,7 +222,8 @@ function LabelAndPing({ channel, ownDiscordId, errors }) {
                     <option value="user">A user</option>
                 </select>
                 <p id={`${id}-ping-help`} className="text-small text-text-muted">
-                    Only when a war is won or lost.
+                    Only when a war is won or lost. Send test uses the saved ping, so save
+                    a change first.
                 </p>
                 {needsId && (
                     <>

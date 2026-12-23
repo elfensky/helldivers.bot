@@ -491,7 +491,7 @@ The season selector on `/archives` is derived from the active season number (`Ar
 
 When the HD1 API transitions from one season to the next, it writes one final "closing" snapshot to the old season's history a few minutes after the transition point. The route reads the season observed on the previous poll from the lease row (`lastSeasonObserved`) when it claims the lease. If the current season is higher, the route runs `updateSeason(lastSeasonObserved)` once, right after `updateStatus()`, to capture the closing snapshot that would otherwise be missed as the worker's focus moves to the new season. Then it writes the new season number back with `persistPollerState()`.
 
-The closing pass is non-fatal on error (the current season's update is more critical): the failure is logged and reported at warning level. It is scoped to the single transition event; it does not re-run on subsequent polls. Because the value lives in the lease row, it survives restarts and handovers between replicas. A closing snapshot that still fails can be recovered with the admin refresh button on `/archives?season=N`.
+The closing pass is non-fatal on error (the current season's update is more critical): the failure is logged and reported at warning level. The route runs it once per transition. After that, `loadWars()` repeats it on each poll while the new war is less than 15 minutes old and the old war has no clear result, or a battle without a result. Because the value lives in the lease row, it survives restarts and handovers between replicas. A closing snapshot that still fails can be recovered with the admin refresh button on `/archives?season=N`.
 
 ---
 
