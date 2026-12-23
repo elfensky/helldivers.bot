@@ -17,12 +17,24 @@ export const MAX_CHANNELS = 10;
 export const callbackUrl = () => `${process.env.BETTER_AUTH_URL}/api/discord/callback`;
 
 /**
+ * The page that shows the result of a connection.
+ *
+ * @param {'connected' | 'cancelled' | 'limit' | 'failed'} result - What happened.
+ * @param {string} [channel] - ID of the connected channel, so that the page can open it.
+ * @returns {string}
+ */
+export const profileUrl = (result, channel) =>
+    `/profile/discord?discord=${result}${channel ? `&channel=${channel}` : ''}`;
+
+/**
  * @param {string} userId - Owner of the new connection.
  * @param {import('@/shared/utils/discordApi.mjs').NewWebhook} hook - The new webhook.
  * @returns {Promise<'connected' | 'limit'>}
  */
 async function store(userId, hook) {
-    const { id, token, guild_id, channel_id, name } = hook;
+    const { id, token, guild_id, channel_id, name, guildName } = hook;
+    // The name of the server tells the user more than the name of the webhook.
+    const label = (guildName || name || 'Hellbot').slice(0, 80);
     const others = await db.discord_webhook.count({
         where: { user_id: userId, channel_id: { not: channel_id } },
     });
@@ -36,7 +48,7 @@ async function store(userId, hook) {
     const connection = { id, token, guild_id, user_id: userId };
     const upsert = db.discord_webhook.upsert({
         where: { channel_id },
-        create: { ...connection, channel_id, label: name || 'Hellbot', last_war },
+        create: { ...connection, channel_id, label, last_war },
         update: connection,
     });
     if (!old || old.user_id === userId) await upsert;

@@ -19,19 +19,20 @@ vi.mock('@/auth-client', () => ({
 
 import { toast } from 'sonner';
 import { exportUserData, deleteUserAccount } from '@/features/account/actions';
-import { setGravatarOptIn } from '@/auth-client';
+import { linkSocial, setGravatarOptIn, unlinkAccount } from '@/auth-client';
 import AccountActions from '@/features/account/AccountActions';
 
 describe('AccountActions', () => {
-    const user = { id: 'user-123', name: 'Test User', email: 'test@example.com' };
-    const avatarUrls = ['https://example.com/avatar.jpg'];
-    const providers = ['discord'];
-    const props = { user, avatarUrls, providers };
+    const user = { id: 'user-123' };
+    const providers = [{ id: 'a1', providerId: 'discord' }];
+    const props = { user, providers };
 
     beforeEach(() => {
         vi.mocked(toast.error).mockClear();
         vi.mocked(exportUserData).mockReset();
         vi.mocked(deleteUserAccount).mockReset();
+        vi.mocked(linkSocial).mockReset();
+        vi.mocked(unlinkAccount).mockReset();
         vi.mocked(setGravatarOptIn)
             .mockReset()
             .mockResolvedValue({ data: { status: true } });
@@ -80,33 +81,60 @@ describe('AccountActions', () => {
         });
     });
 
-    test('renders profile info', () => {
-        render(<AccountActions {...props} />);
-        expect(screen.getByText('Test User')).toBeInTheDocument();
-        expect(screen.getByText('test@example.com')).toBeInTheDocument();
-        expect(screen.getByText('discord')).toBeInTheDocument();
+    describe('ways to sign in', () => {
+        const button = (name) => screen.getByRole('button', { name });
+        const TWO = [
+            { id: 'a1', providerId: 'discord' },
+            { id: 'a2', providerId: 'github' },
+        ];
+
+        test('the only way cannot be removed, the others can be added', () => {
+            render(<AccountActions {...props} />);
+            expect(screen.queryByRole('button', { name: 'Remove Discord' })).toBeNull();
+            expect(screen.getByText(/only way to sign in/)).toBeInTheDocument();
+            expect(button('Add GitHub')).toBeInTheDocument();
+            expect(button('Add Google')).toBeInTheDocument();
+        });
+
+        test('asks before it removes one', () => {
+            vi.spyOn(window, 'confirm').mockReturnValue(false);
+            render(<AccountActions {...props} providers={TWO} />);
+            fireEvent.click(button('Remove GitHub'));
+            expect(unlinkAccount).not.toHaveBeenCalled();
+        });
+
+        // better-auth answers `{ error }`; it does not throw.
+        test.each([
+            ['an old session', { code: 'SESSION_NOT_FRESH' }, /sign in again/],
+            ['another error', { status: 500 }, /Could not remove GitHub/],
+        ])('says why it was not removed: %s', async (_name, error, text) => {
+            vi.spyOn(window, 'confirm').mockReturnValue(true);
+            vi.mocked(unlinkAccount).mockResolvedValue({ error });
+            render(<AccountActions {...props} providers={TWO} />);
+            fireEvent.click(button('Remove GitHub'));
+            expect(await screen.findByRole('alert')).toHaveTextContent(text);
+            expect(unlinkAccount).toHaveBeenCalledWith('a2');
+        });
+
+        test('says that a service was not added', async () => {
+            vi.mocked(linkSocial).mockResolvedValue({ error: { status: 500 } });
+            render(<AccountActions {...props} />);
+            fireEvent.click(button('Add Google'));
+            expect(await screen.findByRole('alert')).toHaveTextContent(
+                'Could not add Google',
+            );
+        });
+
+        test('shows a message after a refused return', () => {
+            render(<AccountActions {...props} linkFailed />);
+            expect(screen.getByRole('alert')).toHaveTextContent('was not added');
+        });
     });
 
-    test('renders Download My Data button', () => {
-        render(<AccountActions {...props} />);
-        expect(screen.getByRole('button', { name: /download/i })).toBeInTheDocument();
-    });
-
-    test('renders Delete Account button', () => {
-        render(<AccountActions {...props} />);
-        expect(screen.getByRole('button', { name: /delete/i })).toBeInTheDocument();
-    });
-
-    test('renders Delete Account button next to Download', () => {
-        render(<AccountActions {...props} />);
-        const downloadBtn = screen.getByRole('button', { name: /download/i });
-        const deleteBtn = screen.getByRole('button', { name: /delete/i });
-        expect(downloadBtn.parentElement).toBe(deleteBtn.parentElement);
-    });
-
-    test('renders google provider', () => {
-        render(<AccountActions {...props} />);
-        expect(screen.getByText('google')).toBeInTheDocument();
+    test('each control is tracked', () => {
+        const { container } = render(<AccountActions {...props} />);
+        for (const control of container.querySelectorAll('a, button, input'))
+            expect(control.dataset.umamiEvent, control.outerHTML).toMatch(/^profile-/);
     });
 
     test('handleExport shows toast when action returns errors envelope', async () => {

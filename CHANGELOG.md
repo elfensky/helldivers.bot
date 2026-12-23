@@ -7,8 +7,17 @@ has no tag.
 
 ## 0.103.1 - 2026-12-23
 
+- **New:** Your profile has its own pages for your account, Discord and API keys, with a row of links between them.
+- **New:** On a phone, your profile picture in the top bar opens your profile.
+- **New:** Copy a new API key with one press.
+- **Better:** After you connect a Discord channel, the page shows that channel first with its settings open.
+- **Better:** A new Discord channel starts with the name of your server, if Discord gives it.
+- **Better:** The profile page warns you before you leave with Discord settings that you did not save.
 - **Better:** The profile page now says that the Discord announcements stop if you remove Hellbot from your server.
 - **Better:** The diagrams in the docs have bold titles and clearer line labels.
+- **Better:** The Discord settings open at once. Only the list of roles can come a moment later.
+- **Fixed:** With 10 Discord channels, you can connect one of them again. Before, the page refused it.
+- **Fixed:** If you cannot disconnect a way to sign in, the page now tells you why. Before, nothing happened.
 
 <details>
 <summary>Technical notes</summary>
@@ -25,6 +34,21 @@ has no tag.
   tests mock it.
 - `playwright` 1.66.1, together with the image of the visual tests. The Vitest configs set the JSX runtime,
   because Vite 8.4 follows `jsx: preserve` in `jsconfig.json`.
+- `/profile` is split into `/profile` (account), `/profile/discord`, `/profile/api-keys` and `/profile/admin`. Each
+  page calls `requireProfileUser()` or `requireProfileAdmin()`, because a layout does not run again between
+  sibling pages. A user who is not an admin is redirected before any admin data is read.
+- The Discord callback returns to `/profile/discord?discord=<result>&channel=<webhook id>`.
+- `/api/discord/connect?again=1` skips the early check of the 10-channel limit. The callback still checks the limit
+  when it stores the channel.
+- `getDiscordChannels()` returns the roles of each channel as a promise, so a slow answer of Discord holds only the
+  ping field.
+- `Button` has the variants `solid`, `outline` and `quiet`, and `buttonClass()` gives a link the same look. The new
+  `Card` holds the title row and the rows of a settings block.
+
+### Removed
+
+- The permanent redirect from `/profile/admin` to `/profile`. A browser that stored the old redirect can need an
+  empty cache to open the new page.
 
 </details>
 

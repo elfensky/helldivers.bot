@@ -11,6 +11,9 @@ export default function RefreshButton() {
         <Button
             onClick={() => startTransition(() => router.refresh())}
             disabled={isPending}
+            variant="outline"
+            size="touch"
+            data-umami-event="admin-refresh"
         >
             {isPending ? 'Refreshing...' : 'Refresh'}
         </Button>

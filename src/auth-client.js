@@ -44,7 +44,12 @@ export const signOut = () =>
  * @param {string} provider - OAuth provider name ('discord', 'github', or 'google')
  */
 export const linkSocial = (provider) =>
-    authClient.linkSocial({ provider, callbackURL: '/profile' });
+    // An error adds `?error=<code>`. Without `errorCallbackURL`, it ends on a page of better-auth.
+    authClient.linkSocial({
+        provider,
+        callbackURL: '/profile',
+        errorCallbackURL: '/profile',
+    });
 
 /**
  * Unlink a social provider from the current account.

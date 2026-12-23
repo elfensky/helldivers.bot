@@ -86,9 +86,12 @@ describe('getDiscordChannels', () => {
 
     test('lists the own channels and never reads the token', async () => {
         vi.mocked(db.discord_webhook.findMany).mockResolvedValue([row]);
-        expect(await getDiscordChannels()).toEqual({
-            data: { channels: [{ ...row, roles: null }], ownDiscordId: OWN },
+        const { data } = await getDiscordChannels();
+        expect(data).toEqual({
+            channels: [{ ...row, roles: expect.any(Promise) }],
+            ownDiscordId: OWN,
         });
+        expect(await data.channels[0].roles).toBeNull();
         const [{ where, select }] = vi.mocked(db.discord_webhook.findMany).mock.calls[0];
         expect(where).toEqual({ user_id: 'u1' });
         expect(select).toMatchObject({ id: true, label: true, channel_id: true });
@@ -106,7 +109,7 @@ describe('getDiscordChannels', () => {
             guild === 'g1' ? roles : null,
         );
         const { data } = await getDiscordChannels();
-        expect(data.channels.map((channel) => channel.roles)).toEqual([
+        expect(await Promise.all(data.channels.map((c) => c.roles))).toEqual([
             roles,
             roles,
             null,
@@ -121,9 +124,20 @@ describe('getDiscordChannels', () => {
         vi.mocked(db.discord_webhook.findMany).mockResolvedValue([row]);
         vi.mocked(checkRateLimit).mockResolvedValue({ ok: false, retryAfter: 12 });
         const { data } = await getDiscordChannels();
-        expect(data.channels).toEqual([{ ...row, roles: null }]);
+        expect(await data.channels[0].roles).toBeNull();
         expect(checkRateLimit).toHaveBeenCalledWith('discord_roles', 'u1');
         expect(getGuildRoles).not.toHaveBeenCalled();
+    });
+
+    test('a slow or broken role list does not hold the channels', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.mocked(db.discord_webhook.findMany).mockResolvedValue([row, row]);
+        vi.mocked(getGuildRoles).mockReturnValueOnce(new Promise(() => {}));
+        expect((await getDiscordChannels()).data.channels).toHaveLength(2);
+
+        vi.mocked(getGuildRoles).mockRejectedValueOnce(new Error('broken'));
+        const { data } = await getDiscordChannels();
+        expect(await data.channels[0].roles).toBeNull();
     });
 
     test('a user without a Discord sign-in has no own ID', async () => {

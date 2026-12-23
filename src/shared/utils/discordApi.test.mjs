@@ -122,6 +122,22 @@ describe('discordApi', () => {
     });
 
     test.each([
+        [
+            'gives the name of the server',
+            { id: '1', name: 'Night Divers' },
+            'Night Divers',
+        ],
+        ['ignores a server without a name', { id: '1' }, undefined],
+        ['ignores a strange server', 'x', undefined],
+    ])('%s', async (_name, guild, guildName) => {
+        fetchMock.mockResolvedValue(json({ webhook: WEBHOOK, guild }));
+        expect(await exchangeCode('code', 'http://localhost:3000/cb')).toEqual({
+            ...WEBHOOK,
+            guildName,
+        });
+    });
+
+    test.each([
         ['a refused code', () => json({ error: 'invalid_grant' }, 400)],
         ['an answer without a webhook', () => json({ access_token: 'secret' })],
         [

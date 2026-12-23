@@ -6,6 +6,7 @@ import { sendTestNotification } from '@/features/admin/actions.mjs';
 import { showEventToast } from '@/features/notifications/EventToast';
 import { addDismissedEvent } from '@/features/notifications/dismissedEvents.mjs';
 import Button from '@/shared/components/Button/Button';
+import Card, { CardBody } from '@/shared/components/Card';
 
 /** @type {import('@/shared/enums/events.mjs').EventChangeKind[]} */
 const PUSH_KINDS = ['event_started', 'event_won', 'event_lost'];
@@ -55,7 +56,7 @@ function freshTestEvent(kind) {
     return { event_id, enemy, region, type, status: statusForKind(kind) };
 }
 
-const LABEL = 'font-mono text-small text-text-muted uppercase';
+const LABEL = 'font-mono text-small text-text/75 uppercase';
 
 export default function DebugTools() {
     /** @type {[Record<string, string>, import('react').Dispatch<import('react').SetStateAction<Record<string, string>>>]} */
@@ -141,14 +142,16 @@ export default function DebugTools() {
     );
 
     return (
-        <section>
-            <h3 className="mb-2 font-mono text-small text-text-muted uppercase">Debug</h3>
-            <div className="flex flex-col gap-2">
+        <Card title="Debug tools">
+            <CardBody>
                 <div className="flex flex-wrap items-center gap-2">
                     <span className={LABEL}>Toasts</span>
                     {TOAST_KINDS.map((kind) => (
                         <Button
                             key={kind}
+                            variant="outline"
+                            size="touch"
+                            data-umami-event={`debug-toast-${kind}`}
                             onClick={() => {
                                 const event = buildOrUpdateTestEvent(kind);
                                 const alertColor =
@@ -174,6 +177,9 @@ export default function DebugTools() {
                         return (
                             <Button
                                 key={kind}
+                                variant="outline"
+                                size="touch"
+                                data-umami-event={`debug-push-${kind}`}
                                 onClick={() => handleTestPush(kind)}
                                 disabled={s !== 'idle'}
                             >
@@ -187,7 +193,7 @@ export default function DebugTools() {
                     })}
                     {pushMessage && (
                         <span
-                            className={`text-small ${pushMessage.isError ? 'text-danger' : 'text-text-muted'}`}
+                            className={`text-small ${pushMessage.isError ? 'text-danger' : 'text-text/75'}`}
                         >
                             {pushMessage.text}
                         </span>
@@ -196,6 +202,8 @@ export default function DebugTools() {
                 <div className="flex flex-wrap items-center gap-2">
                     <span className={LABEL}>Error</span>
                     <Button
+                        variant="outline"
+                        size="touch"
                         onClick={() => {
                             const err = new Error(
                                 'Admin test error — verifying GlitchTip integration',
@@ -208,7 +216,7 @@ export default function DebugTools() {
                         Trigger
                     </Button>
                 </div>
-            </div>
-        </section>
+            </CardBody>
+        </Card>
     );
 }

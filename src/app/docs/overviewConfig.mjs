@@ -45,7 +45,7 @@ export const overviewConfig = createFlowConfig({
                 {
                     type: 'text',
                     content:
-                        'Account management page with API key generation, session management, and linked OAuth accounts. Requires authentication — redirects home when auth is disabled.',
+                        'Account pages: ways to sign in, picture and personal data on /profile, Discord channels on /profile/discord, API keys on /profile/api-keys, and the admin tools on /profile/admin. Requires authentication — redirects home when auth is disabled.',
                 },
             ],
         },

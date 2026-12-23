@@ -3,22 +3,23 @@ import { useActionState } from 'react';
 import { updateUserRole, toggleUserBan } from '@/features/admin/actions.mjs';
 import Avatar from '@/shared/components/Avatar/Avatar';
 import Button from '@/shared/components/Button/Button';
+import Card from '@/shared/components/Card';
+
+// The last column stays in view when a phone scrolls the table sideways.
+const ACTION_CELL = 'sticky right-0 bg-surface-1 p-3 text-right';
 
 export default function UserTableClient({ users, adminCount, currentUserId }) {
     return (
-        <section>
-            <h3 className="mb-2 font-mono text-small text-text-muted uppercase">
-                User Management
-            </h3>
-            <div className="overflow-x-auto border border-ghost bg-surface-1">
+        <Card title="Users" aside={users.length}>
+            <div className="overflow-x-auto">
                 <table className="w-full text-body">
                     <thead>
-                        <tr className="text-left font-mono text-small text-text-muted uppercase">
+                        <tr className="text-left font-mono text-small text-text/75 uppercase">
                             <th className="p-3 pb-2">User</th>
                             <th className="p-3 pb-2">Providers</th>
                             <th className="p-3 pb-2">Keys</th>
                             <th className="p-3 pb-2">Role</th>
-                            <th className="p-3 pb-2">
+                            <th className={ACTION_CELL}>
                                 <span className="sr-only">Actions</span>
                             </th>
                         </tr>
@@ -35,7 +36,7 @@ export default function UserTableClient({ users, adminCount, currentUserId }) {
                     </tbody>
                 </table>
             </div>
-        </section>
+        </Card>
     );
 }
 
@@ -71,7 +72,7 @@ function UserRow({ user, adminCount, currentUserId }) {
                         >
                             {user.name ?? 'Anonymous'}
                         </div>
-                        <div className="text-small text-text-muted">{user.email}</div>
+                        <div className="text-small text-text/75">{user.email}</div>
                     </div>
                 </div>
             </td>
@@ -80,14 +81,14 @@ function UserRow({ user, adminCount, currentUserId }) {
                     {providers.map((p) => (
                         <span
                             key={p}
-                            className="border border-ghost px-1.5 py-0.5 font-mono text-small text-text-muted capitalize"
+                            className="border border-ghost px-1.5 py-0.5 font-mono text-small text-text/75 capitalize"
                         >
                             {p}
                         </span>
                     ))}
                 </div>
             </td>
-            <td className="p-3 font-mono text-small text-text-muted">
+            <td className="p-3 font-mono text-small text-text/75">
                 {user._count.apiKeys}
             </td>
             <td className="p-3">
@@ -95,6 +96,8 @@ function UserRow({ user, adminCount, currentUserId }) {
                     <input type="hidden" name="userId" value={user.id} />
                     <select
                         name="newRole"
+                        aria-label={`Role of ${user.name ?? user.email}`}
+                        data-umami-event="admin-user-role"
                         defaultValue={user.role}
                         onChange={(e) => e.target.form?.requestSubmit()}
                         disabled={roleDisabled}
@@ -105,9 +108,7 @@ function UserRow({ user, adminCount, currentUserId }) {
                             :   undefined
                         }
                         className={`bg-surface-2 px-2 py-0.5 font-mono text-small ${
-                            roleDisabled ?
-                                'cursor-not-allowed text-text-muted'
-                            :   'text-text'
+                            roleDisabled ? 'cursor-not-allowed text-text/75' : 'text-text'
                         }`}
                     >
                         <option value="user">user</option>
@@ -115,7 +116,7 @@ function UserRow({ user, adminCount, currentUserId }) {
                     </select>
                 </form>
             </td>
-            <td className="p-3">
+            <td className={ACTION_CELL}>
                 {isSelf ? null : (
                     <form action={banAction}>
                         <input type="hidden" name="userId" value={user.id} />
@@ -128,6 +129,9 @@ function UserRow({ user, adminCount, currentUserId }) {
                             type="submit"
                             variant={isBanned ? 'success' : 'danger'}
                             disabled={banDisabled}
+                            data-umami-event={
+                                isBanned ? 'admin-user-unban' : 'admin-user-ban'
+                            }
                             {...banButtonProps}
                         >
                             {isBanned ? 'Unban' : 'Ban'}
