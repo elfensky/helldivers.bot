@@ -53,7 +53,7 @@ export function warResult({ season, status, events }) {
 /**
  * @param {WarState['status'][number] | undefined} row - Latest status of the faction.
  * @param {Front | undefined} prev - Its baseline in the same war.
- * @param {Event | undefined} attack - Active defend event against the faction.
+ * @param {Event | undefined} attack - Defend event that runs, or that was won in this poll.
  * @returns {Front}
  */
 function nextFront(row, prev, attack) {
@@ -140,6 +140,17 @@ export function detectWarChanges({ prevEvents, prevFronts, wars }) {
     const sameWar = prevFronts?.season === current.season;
     const prev = sameWar ? prevFronts?.factions : undefined;
 
+    // The points come from the first HD1 call of a poll and the results from the second. The
+    // points of a defence that was just won can thus be older than its result.
+    /** @param {Event} event - Battle of the current war. */
+    const justWon = (event) =>
+        event.status === EVENT_STATUS.SUCCESS &&
+        prevEvents?.some(
+            (e) =>
+                e.type === event.type &&
+                e.event_id === event.event_id &&
+                e.status === EVENT_STATUS.ACTIVE,
+        );
     const next = [0, 1, 2].map((enemy) =>
         nextFront(
             current.status.find((row) => row.enemy === enemy),
@@ -147,8 +158,8 @@ export function detectWarChanges({ prevEvents, prevFronts, wars }) {
             current.events.find(
                 (e) =>
                     e.type === EVENT_TYPE.DEFEND &&
-                    e.status === EVENT_STATUS.ACTIVE &&
-                    e.enemy === enemy,
+                    e.enemy === enemy &&
+                    (e.status === EVENT_STATUS.ACTIVE || justWon(e)),
             ),
         ),
     );
