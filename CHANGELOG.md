@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.100.0
+
 ### Changed
 
 - A smaller window takes space from the page margin first, and from the content only when the
