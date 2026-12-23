@@ -9,13 +9,14 @@ import { ROLE } from '@/shared/enums/roles.mjs';
  */
 
 /**
- * Verify the request has an authenticated session.
+ * Verify the request has an authenticated session of a user who is not banned.
  * @returns {Promise<AuthGuardResult>}
  */
 export async function requireSession() {
     if (!auth) return { user: null, error: 'Auth not configured' };
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session?.user) return { user: null, error: 'Not authenticated' };
+    if (session.user.banned) return { user: null, error: 'Not authorized' };
     return { user: session.user, error: null };
 }
 

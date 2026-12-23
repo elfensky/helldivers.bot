@@ -130,7 +130,7 @@ function MyComponent() {
 await auth.api.revokeSession({ headers: await headers() });
 ```
 
-Used in the profile layout to revoke sessions for banned users.
+Used in `requireProfileUser()` to revoke the sessions of banned users.
 
 ---
 

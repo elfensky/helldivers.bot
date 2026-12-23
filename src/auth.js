@@ -58,6 +58,13 @@ export const auth =
                         defaultValue: ROLE.USER,
                         input: false,
                     },
+                    // better-auth drops a column that is not declared here, so without this
+                    // the guards never see a ban.
+                    banned: {
+                        type: 'boolean',
+                        defaultValue: false,
+                        input: false,
+                    },
                     // Consent to fetch the user's Gravatar (#706). Off by default;
                     // the profile page switch sets it through updateUser.
                     gravatarOptIn: {
