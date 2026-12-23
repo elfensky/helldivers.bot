@@ -12,7 +12,7 @@ has no tag.
 - **New:** Copy a new API key with one press.
 - **Better:** After you connect a Discord channel, the page shows that channel first with its settings open.
 - **Better:** A new Discord channel starts with the name of your server, if Discord gives it.
-- **Better:** The profile page warns you before you leave with Discord settings that you did not save.
+- **Better:** The profile page asks you first when you open a link or reload with Discord settings that you did not save.
 - **Better:** The profile page now says that the Discord announcements stop if you remove Hellbot from your server.
 - **Better:** The diagrams in the docs have bold titles and clearer line labels.
 - **Better:** The Discord settings open at once. Only the list of roles can come a moment later.
@@ -41,6 +41,10 @@ has no tag.
 - The Discord callback returns to `/profile/discord?discord=<result>&channel=<webhook id>`.
 - `/api/discord/connect?again=1` skips the early check of the 10-channel limit. The callback still checks the limit
   when it stores the channel.
+- When a second user connects a known channel, the channel gets a new name. Before, the new owner saw the name that
+  the old owner typed.
+- `ProfileNav` asks about unsaved changes with a click listener on `window`, because the Umami script stops tracked
+  links before React sees the click. The Back button between pages of the site does not ask.
 - `getDiscordChannels()` returns the roles of each channel as a promise, so a slow answer of Discord holds only the
   ping field.
 - `Button` has the variants `solid`, `outline` and `quiet`, and `buttonClass()` gives a link the same look. The new

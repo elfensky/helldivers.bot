@@ -22,13 +22,19 @@ const answer = (state) =>
 
 describe('GenerateApiKeyForm', () => {
     test('asks what the key is for', () => {
-        render(<GenerateApiKeyForm userId="u1" />);
+        render(<GenerateApiKeyForm userId="u1" keyIds={['k1']} />);
         expect(screen.getByLabelText('What is the key for?')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Create key' })).toBeInTheDocument();
     });
 
+    test('hides a new key after the user deleted it', () => {
+        answer({ data: { id: 'k1', key: KEY } });
+        render(<GenerateApiKeyForm userId="u1" keyIds={['k2']} />);
+        expect(screen.queryByText(KEY)).toBeNull();
+    });
+
     test('counts the characters, and starts again when React empties the form', () => {
-        render(<GenerateApiKeyForm userId="u1" />);
+        render(<GenerateApiKeyForm userId="u1" keyIds={['k1']} />);
         const field = screen.getByLabelText('What is the key for?');
         fireEvent.change(field, { target: { value: 'Clan' } });
         expect(screen.getByText(/4\/32/)).toBeInTheDocument();
@@ -39,8 +45,8 @@ describe('GenerateApiKeyForm', () => {
     test('shows a new key once, with a way to copy it', async () => {
         const writeText = vi.fn().mockResolvedValue(undefined);
         vi.stubGlobal('navigator', { clipboard: { writeText } });
-        answer({ data: { key: KEY } });
-        render(<GenerateApiKeyForm userId="u1" />);
+        answer({ data: { id: 'k1', key: KEY } });
+        render(<GenerateApiKeyForm userId="u1" keyIds={['k1']} />);
         expect(screen.getByText(KEY)).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Copy key' }));
         expect(await screen.findByText('Copied.')).toBeInTheDocument();
@@ -51,8 +57,8 @@ describe('GenerateApiKeyForm', () => {
     test('says so when the browser does not copy', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         vi.stubGlobal('navigator', {});
-        answer({ data: { key: KEY } });
-        render(<GenerateApiKeyForm userId="u1" />);
+        answer({ data: { id: 'k1', key: KEY } });
+        render(<GenerateApiKeyForm userId="u1" keyIds={['k1']} />);
         fireEvent.click(screen.getByRole('button', { name: 'Copy key' }));
         expect(await screen.findByText(/copy it yourself/)).toBeInTheDocument();
         vi.unstubAllGlobals();
@@ -60,8 +66,8 @@ describe('GenerateApiKeyForm', () => {
 
     // The user sees the fifth key only here.
     test('the last possible key stays visible when the form goes away', () => {
-        answer({ data: { key: KEY } });
-        render(<GenerateApiKeyForm userId="u1" isFull />);
+        answer({ data: { id: 'k1', key: KEY } });
+        render(<GenerateApiKeyForm userId="u1" keyIds={['k1']} isFull />);
         expect(screen.getByText(KEY)).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Create key' })).toBeNull();
         expect(screen.getByText(/the maximum/)).toBeInTheDocument();

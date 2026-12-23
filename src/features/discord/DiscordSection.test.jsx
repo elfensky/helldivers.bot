@@ -59,6 +59,7 @@ describe('DiscordSection', () => {
         });
         expect(names()).toEqual(['Channel 1', 'Channel 2']);
         expect(openCards(container)).toBe(0);
+        expect(screen.queryByText('Connected.')).toBeNull();
     });
 
     test.each(['cancelled', 'limit', 'failed'])('says that it %s', async (result) => {

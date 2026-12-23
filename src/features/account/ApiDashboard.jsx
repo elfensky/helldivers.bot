@@ -19,7 +19,11 @@ export default async function ApiDashboard({ userId }) {
     return (
         <Card title="Your keys" aside={`${keys.length} of ${MAX_KEYS}`}>
             <CardBody>
-                <GenerateApiKeyForm userId={userId} isFull={keys.length >= MAX_KEYS} />
+                <GenerateApiKeyForm
+                    userId={userId}
+                    keyIds={keys.map(({ id }) => id)}
+                    isFull={keys.length >= MAX_KEYS}
+                />
             </CardBody>
             {keys.length === 0 && <CardRow label="No keys yet." />}
             {keys.map((key) => (
