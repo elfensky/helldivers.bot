@@ -26,6 +26,19 @@ describe('Footer', () => {
         expect(link.closest('a')).toHaveAttribute('href', 'https://lav.ren');
     });
 
+    test('labels the build with its deploy environment, else NODE_ENV', () => {
+        vi.stubEnv('NODE_ENV', 'production');
+        vi.stubEnv('NEXT_PUBLIC_DEPLOY_ENV', 'staging');
+        const { unmount } = render(<Footer />);
+        expect(screen.getByText(/– staging$/)).toBeInTheDocument();
+        unmount();
+
+        vi.stubEnv('NEXT_PUBLIC_DEPLOY_ENV', '');
+        render(<Footer />);
+        expect(screen.getByText(/– production$/)).toBeInTheDocument();
+        vi.unstubAllEnvs();
+    });
+
     test('renders feature links', () => {
         render(<Footer />);
         expect(screen.getByText('Campaign')).toBeInTheDocument();
