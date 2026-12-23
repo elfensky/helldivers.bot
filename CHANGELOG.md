@@ -7,11 +7,18 @@ has no tag.
 
 ## Unreleased
 
+- **Fixed:** Your profile picture shows again. If it cannot load, you see your initials, and the Gravatar
+  switch now works when you signed in with Discord, GitHub or Google.
+
 <details>
 <summary>Technical notes</summary>
 
 ### Fixed
 
+- An avatar stayed broken when the stored Discord address was dead (404), because it also won over the
+  Gravatar switch. `getAvatarUrl` now takes the Gravatar first when the switch is on. The new `Avatar`
+  component shows the initials when there is no picture or it does not load. Gravatar addresses carry
+  `d=404`, and `public/images/avatar-default.svg` is gone.
 - Production reads the Discord client secret from the Swarm secret `helldiversbot_auth_discord_secret_v2`. The
   old value stopped working when the secret was reset, so sign-in with Discord failed with `invalid_code`.
 
