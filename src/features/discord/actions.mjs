@@ -1,0 +1,189 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+import db from '@/db/db';
+import { parsePing } from '@/features/discord/parsePing.mjs';
+import { TOGGLES } from '@/features/discord/toggles.mjs';
+import { requireSession } from '@/shared/utils/api/authGuards.mjs';
+import { checkRateLimit } from '@/shared/utils/api/rateLimit.mjs';
+import { deleteWebhook, postWebhook } from '@/shared/utils/discordApi.mjs';
+import { discordBody } from '@/update/discordNotifier.mjs';
+
+/**
+ * @typedef {object} DiscordActionState
+ * @property {{ auth?: string, general?: string, label?: string, ping?: string }} [errors] - What went wrong.
+ * @property {{ saved?: boolean, sent?: boolean, removed?: boolean }} [data] - What was done.
+ * @property {boolean} [removed] - The channel is not connected any more.
+ */
+
+const labelSchema = z.string().trim().min(1).max(80);
+const NOT_CONNECTED = { errors: { general: 'This channel is not connected.' } };
+
+/**
+ * @param {string} userId - The user of the session.
+ * @returns {Promise<string | null>} Their Discord ID, if they signed in with Discord.
+ */
+async function getOwnDiscordId(userId) {
+    const account = await db.account.findFirst({
+        where: { userId, providerId: 'discord' },
+        select: { accountId: true },
+    });
+    return account?.accountId ?? null;
+}
+
+/**
+ * The filter for one channel of the user. The user comes from the session, never the form.
+ *
+ * @param {FormData} formData - Has `id`.
+ * @param {string} userId - The user of the session.
+ */
+const own = (formData, userId) => ({ id: String(formData.get('id')), user_id: userId });
+
+/**
+ * The connected channels of the user, without the token.
+ */
+export async function getDiscordChannels() {
+    const { user, error } = await requireSession();
+    if (error || !user) return { errors: { auth: error } };
+
+    const [channels, ownDiscordId] = await Promise.all([
+        db.discord_webhook.findMany({
+            where: { user_id: user.id },
+            orderBy: { created_at: 'asc' },
+            select: {
+                id: true,
+                guild_id: true,
+                channel_id: true,
+                label: true,
+                ping_type: true,
+                ping_id: true,
+                war_won: true,
+                war_lost: true,
+                war_started: true,
+                factions: true,
+                battles: true,
+                sectors: true,
+            },
+        }),
+        getOwnDiscordId(user.id),
+    ]);
+    return { data: { channels, ownDiscordId } };
+}
+
+/**
+ * Save the label, the ping and the toggles of a channel.
+ *
+ * @param {unknown} _ - Previous state.
+ * @param {FormData} formData - id, label, pingChoice, pingValue and the toggles.
+ * @returns {Promise<DiscordActionState>}
+ */
+export async function saveDiscordChannel(_, formData) {
+    const { user, error } = await requireSession();
+    if (error || !user) return { errors: { auth: error ?? undefined } };
+
+    const label = labelSchema.safeParse(formData.get('label'));
+    if (!label.success) return { errors: { label: 'Use 1 to 80 characters.' } };
+    const ping = parsePing(
+        formData.get('pingChoice'),
+        formData.get('pingValue'),
+        await getOwnDiscordId(user.id),
+    );
+    if ('error' in ping) return { errors: { ping: ping.error } };
+
+    const toggles = Object.fromEntries(
+        TOGGLES.map(({ name }) => [name, formData.has(name)]),
+    );
+    const { count } = await db.discord_webhook.updateMany({
+        where: own(formData, user.id),
+        data: { label: label.data, ...ping, ...toggles },
+    });
+    if (count === 0) return NOT_CONNECTED;
+    revalidatePath('/profile', 'layout');
+    return { data: { saved: true } };
+}
+
+/**
+ * Post a test message with the saved ping.
+ *
+ * @param {unknown} _ - Previous state.
+ * @param {FormData} formData - id.
+ * @returns {Promise<DiscordActionState>}
+ */
+export async function testDiscordChannel(_, formData) {
+    const { user, error } = await requireSession();
+    if (error || !user) return { errors: { auth: error ?? undefined } };
+
+    const limit = await checkRateLimit('push', user.id);
+    if (!limit.ok)
+        return {
+            errors: {
+                general: `Too many tests. Try again in ${limit.retryAfter} seconds.`,
+            },
+        };
+
+    const where = own(formData, user.id);
+    const channel = await db.discord_webhook.findFirst({
+        where,
+        select: { id: true, token: true, ping_type: true, ping_id: true },
+    });
+    if (!channel) return NOT_CONNECTED;
+
+    const { ping_type: type, ping_id: id } = channel;
+    const status = await postWebhook(
+        channel,
+        discordBody(
+            ['**Test message** Hellbot is on duty in this channel.'],
+            type && id ? { type, id } : null,
+        ),
+    );
+    if (status >= 200 && status < 300) return { data: { sent: true } };
+    if (status === 401 || status === 404) {
+        await db.discord_webhook.deleteMany({ where });
+        // No refresh: it would remove the form together with this message.
+        return {
+            errors: {
+                general:
+                    'This webhook no longer exists in Discord, so the channel is disconnected. Add it again to get messages.',
+            },
+            removed: true,
+        };
+    }
+    return {
+        errors: {
+            general: `Discord did not accept the message (${status || 'no answer'}). Try again later.`,
+        },
+    };
+}
+
+/**
+ * Delete the webhook in Discord and the channel here.
+ *
+ * @param {unknown} _ - Previous state.
+ * @param {FormData} formData - id.
+ * @returns {Promise<DiscordActionState>}
+ */
+export async function removeDiscordChannel(_, formData) {
+    const { user, error } = await requireSession();
+    if (error || !user) return { errors: { auth: error ?? undefined } };
+
+    const where = own(formData, user.id);
+    const channel = await db.discord_webhook.findFirst({
+        where,
+        select: { id: true, token: true },
+    });
+    if (!channel) return NOT_CONNECTED;
+
+    const status = await deleteWebhook(channel);
+    await db.discord_webhook.deleteMany({ where });
+    const gone = (status >= 200 && status < 300) || status === 401 || status === 404;
+    if (!gone)
+        return {
+            errors: {
+                general:
+                    'Disconnected here, but Discord did not answer. Also delete the webhook in Discord: Server Settings > Integrations > Webhooks.',
+            },
+            removed: true,
+        };
+    revalidatePath('/profile', 'layout');
+    return { data: { removed: true }, removed: true };
+}
