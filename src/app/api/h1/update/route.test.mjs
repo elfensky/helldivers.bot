@@ -250,7 +250,8 @@ describe('GET /api/h1/update — war changes', () => {
                 headers: { Authorization: 'Bearer test-secret-key' },
             }),
         );
-        await Promise.all(deferred);
+        // Deferred work can defer more work.
+        for (const work of deferred) await work;
         return res;
     }
     /** The write that holds the baselines of the detector. */
@@ -356,6 +357,35 @@ describe('GET /api/h1/update — war changes', () => {
 
         await poll({ loaded: wars(WON), lastWarPushed: 162 });
         expect(notifyPush).toHaveBeenCalledTimes(2);
+    });
+
+    test('slow push services do not hold the Discord messages of the next poll', async () => {
+        let finish;
+        vi.mocked(notifyPush).mockReturnValue(
+            new Promise((resolve) => (finish = resolve)),
+        );
+        const first = poll({ loaded: wars(WON), lastWarPushed: 161 });
+        await vi.waitFor(() => expect(notifyDiscord).toHaveBeenCalledTimes(1));
+
+        const second = poll({ loaded: wars(WON), lastWarPushed: 162 });
+        await vi.waitFor(() => expect(notifyDiscord).toHaveBeenCalledTimes(2));
+
+        finish();
+        await Promise.all([first, second]);
+    });
+
+    test('a slow Discord pass holds the next one', async () => {
+        let finish;
+        vi.mocked(notifyDiscord).mockReturnValue(
+            new Promise((resolve) => (finish = resolve)),
+        );
+        const first = poll({ loaded: wars(WON), lastWarPushed: 161 });
+        await vi.waitFor(() => expect(notifyDiscord).toHaveBeenCalledTimes(1));
+        await poll({ loaded: wars(WON), lastWarPushed: 162 });
+        expect(notifyDiscord).toHaveBeenCalledTimes(1);
+
+        finish();
+        await first;
     });
 
     test('uses the baselines from the start of the pass, not of the poll', async () => {

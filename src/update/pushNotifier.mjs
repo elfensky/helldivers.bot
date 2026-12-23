@@ -48,7 +48,7 @@ export function buildPayload(change) {
     });
 }
 
-// The next pass waits for this one, so a push service must not hold it.
+// The other subscribers wait for the batch, so a push service must not hold it.
 const SEND_TIMEOUT_MS = 10_000;
 
 /**

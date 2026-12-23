@@ -47,7 +47,7 @@ const RATE_LIMIT_CLEANUP_INTERVAL_MS = 3_600_000;
 
 // A slow pass can still run when the next poll ends. That poll then leaves its changes to the
 // poll after it: two passes with the same baselines would send the same message twice.
-// Every network call in a pass has a time limit, so a pass always ends.
+// Every call to Discord has a time limit, so a pass always ends.
 let announcing = false;
 
 /**
@@ -81,18 +81,22 @@ async function announceChanges() {
     // Another replica took the lease during this poll. It finds the same changes.
     if (!saved) return;
 
-    /** @type {Array<[string, Promise<void>]>} */
-    const senders = [
-        ['push-notify', notifyPush(changes, lastWar)],
-        ['discord-notify', notifyDiscord(changes)],
-    ];
-    const sent = await Promise.allSettled(senders.map(([, promise]) => promise));
-    sent.forEach((result, i) => {
-        if (result.status === 'fulfilled') return;
-        const [stage] = senders[i];
-        console.error(`${stage} error:`, result.reason?.message);
-        reportError(result.reason, { route: '/api/h1/update', stage });
-    });
+    // Not part of the pass: anyone can register a slow push endpoint, and it must not hold Discord.
+    after(() => runSender('push-notify', notifyPush(changes, lastWar)));
+    await runSender('discord-notify', notifyDiscord(changes));
+}
+
+/**
+ * Wait for a sender and report its error, so one sender never stops the other.
+ *
+ * @param {string} stage - Name of the sender in the error report.
+ * @param {Promise<void>} sending - The running sender.
+ */
+async function runSender(stage, sending) {
+    const { error } = await tryCatch(sending);
+    if (!error) return;
+    console.error(`${stage} error:`, error.message);
+    reportError(error, { route: '/api/h1/update', stage });
 }
 
 /**

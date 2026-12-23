@@ -33,8 +33,9 @@ has no tag.
 ### Changed
 
 - `notifyPush` replaces `checkAndNotify`. The update route saves the baselines before it sends, and a
-  replica that lost the lease during the poll sends nothing. One pass runs at a time, and calls to HD1 and
-  to push services have a total time limit.
+  replica that lost the lease during the poll sends nothing. One pass runs at a time, but the push sends are
+  not part of it, so slow push endpoints do not delay Discord. Calls to HD1 and to push services have a
+  total time limit.
 
 </details>
 
