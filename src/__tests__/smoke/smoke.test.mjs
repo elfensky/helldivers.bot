@@ -31,6 +31,7 @@ describe.runIf(serverAvailable)('Smoke tests', () => {
     const pages = [
         ['/', 'Homepage'],
         ['/archives', 'Archives page'],
+        ['/changelog', 'Changelog page'],
         ['/docs', 'Docs page'],
         ['/docs/about', 'Docs About page'],
         ['/docs/faq', 'Docs FAQ page'],

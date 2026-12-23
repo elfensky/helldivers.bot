@@ -28,7 +28,7 @@ prettier.config.*
 # design originals, not needed in the image
 @references/
 
-# docs and changelog (also covered by *.md but explicit is better)
+# docs. CHANGELOG.md stays: the /changelog page reads it.
 *.md
+!CHANGELOG.md
 docs
-CHANGELOG.md

@@ -6,6 +6,7 @@ import { getCampaignOrSeed } from '@/db/queries/getCampaignOrSeed.mjs';
 import { seasonRecord } from '@/shared/utils/game/seasonRecord.mjs';
 import { seasonTelemetry } from '@/shared/utils/game/seasonTelemetry.mjs';
 import { buildWarNarrative } from '@/features/archives/buildWarNarrative.mjs';
+import { warOutlook } from '@/features/archives/warOutlook.mjs';
 //auth
 import { auth } from '@/auth';
 import { headers as nextHeaders, cookies } from 'next/headers';
@@ -98,6 +99,11 @@ export default async function WarHistoryPage({ searchParams }) {
     // War Narrative is computed server-side so no narrative logic ships to the client.
     const narrativeBeats = buildWarNarrative(data, telemetry?.global ?? null, record);
 
+    const outlook =
+        record.outcome === 'running' ?
+            warOutlook({ ...record, events }, currentSeason)
+        :   null;
+
     // Admin-gated controls (e.g. RefreshSeasonButton) require a session check.
     // When auth is disabled (no BETTER_AUTH_SECRET), `auth` is null and isAdmin
     // stays false — the button is simply hidden.
@@ -119,6 +125,7 @@ export default async function WarHistoryPage({ searchParams }) {
             <ArchivesClient
                 data={data}
                 record={record}
+                outlook={outlook}
                 telemetry={telemetry}
                 narrativeBeats={narrativeBeats}
                 seasons={seasons}

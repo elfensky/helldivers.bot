@@ -15,6 +15,12 @@ export default async function sitemap() {
             priority: 0.9,
         },
         {
+            url: `${SITE_URL}/changelog`,
+            lastModified: new Date(),
+            changeFrequency: 'weekly',
+            priority: 0.5,
+        },
+        {
             url: `${SITE_URL}/docs`,
             lastModified: new Date(),
             changeFrequency: 'monthly',
