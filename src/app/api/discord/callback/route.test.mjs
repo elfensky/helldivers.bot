@@ -118,6 +118,24 @@ describe('GET /api/discord/callback', () => {
         expect(deleteWebhook).toHaveBeenCalledExactlyOnceWith(OLD);
     });
 
+    test.each([
+        ['a new owner clears the ping of a person', 'u2', 'user', true],
+        ['a new owner keeps the ping of a role', 'u2', 'role', false],
+        ['the same owner keeps the ping', 'u1', 'user', false],
+    ])('%s', async (_name, user_id, ping_type, cleared) => {
+        vi.mocked(db.discord_webhook.findUnique).mockResolvedValue({
+            ...OLD,
+            user_id,
+            ping_type,
+        });
+        await callback();
+        const [{ update }] = vi.mocked(db.discord_webhook.upsert).mock.calls[0];
+        const connection = { ...REF, guild_id: HOOK.guild_id, user_id: 'u1' };
+        expect(update).toEqual(
+            cleared ? { ...connection, ping_type: null, ping_id: null } : connection,
+        );
+    });
+
     test('the limit counts the other channels of the user only', async () => {
         vi.mocked(db.discord_webhook.count).mockResolvedValue(10);
         expect(await callback()).toBe('/profile?discord=limit');

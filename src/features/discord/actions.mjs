@@ -90,11 +90,25 @@ export async function saveDiscordChannel(_, formData) {
     );
     if ('error' in ping) return { errors: { ping: ping.error } };
 
+    const where = own(formData, user.id);
+    const channel = await db.discord_webhook.findFirst({
+        where,
+        select: { guild_id: true },
+    });
+    if (!channel) return NOT_CONNECTED;
+    // The role @everyone has the ID of the server.
+    if (ping.ping_id === channel.guild_id)
+        return {
+            errors: {
+                ping: 'This is the ID of the server, which pings @everyone. Paste the ID of a role or a user.',
+            },
+        };
+
     const toggles = Object.fromEntries(
         TOGGLES.map(({ name }) => [name, formData.has(name)]),
     );
     const { count } = await db.discord_webhook.updateMany({
-        where: own(formData, user.id),
+        where,
         data: { label: label.data, ...ping, ...toggles },
     });
     if (count === 0) return NOT_CONNECTED;

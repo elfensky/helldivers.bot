@@ -152,8 +152,10 @@ export default function LegalPage() {
                         network. Unlike certain hostile civilizations, Super Earth
                         respects the digital autonomy of its citizens. All monitoring
                         infrastructure is self-hosted on Ministry-controlled servers. No
-                        intelligence is sold, traded, or shared with third parties,
-                        advertising networks, or data brokers.
+                        intelligence is sold, traded, or given to advertising networks or
+                        data brokers. A third party receives data only for a function that
+                        you use yourself: signing in, a Gravatar picture, push alerts or
+                        Discord announcements.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
@@ -255,13 +257,19 @@ export default function LegalPage() {
                         stores the server ID, the channel ID, the webhook credentials that
                         Discord issues for that channel, your label, your alert choices
                         and, if you enter one, the ID of the role or user to ping. It uses
-                        them only to post war news in the channel you selected. The
-                        messages, with the ID to ping, go to Discord (Discord Inc., United
-                        States), which states that it complies with the EU-U.S. Data
-                        Privacy Framework. If you enter the ID of another citizen, make
-                        sure they agree. To end the connection, press Remove on the
-                        profile page, delete the webhook in Discord, or delete your
-                        account.
+                        them only to post war news, and the test messages you send, in the
+                        channel you selected. The lawful basis is the service you request
+                        (Article 6(1)(b)). The messages, with the ID to ping, go to
+                        Discord (Discord Inc., United States). Discord states that it
+                        complies with the EU-U.S. Data Privacy Framework, for which the
+                        European Commission has an adequacy decision. If you enter the ID
+                        of another citizen, make sure they agree.
+                    </p>
+                    <p>
+                        To end the connection, press Remove on the profile page, delete
+                        the webhook in Discord, or delete your account. If another citizen
+                        connects the same channel, the connection passes to them without
+                        the ID of a person to ping.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">

@@ -147,6 +147,22 @@ describe('saveDiscordChannel', () => {
         expect(result).toEqual({ errors: { [field]: expect.any(String) } });
         expect(db.discord_webhook.updateMany).not.toHaveBeenCalled();
     });
+
+    // The role @everyone has the ID of the server.
+    test.each([ROLE, `<@&${ROLE}>`])(
+        'refuses the @everyone role: %s',
+        async (pingValue) => {
+            vi.mocked(db.discord_webhook.findFirst).mockResolvedValue({ guild_id: ROLE });
+            const result = await saveDiscordChannel(
+                null,
+                form({ pingChoice: 'role', pingValue }),
+            );
+            expect(result).toEqual({
+                errors: { ping: expect.stringContaining('@everyone') },
+            });
+            expect(db.discord_webhook.updateMany).not.toHaveBeenCalled();
+        },
+    );
 });
 
 describe('testDiscordChannel', () => {

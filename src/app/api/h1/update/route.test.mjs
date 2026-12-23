@@ -342,6 +342,31 @@ describe('GET /api/h1/update — war changes', () => {
         expect(notifyPush).not.toHaveBeenCalled();
     });
 
+    test('a poll during a running pass leaves the changes to that pass', async () => {
+        let finish;
+        const slow = new Promise((resolve) => (finish = resolve));
+        const first = poll({ loaded: slow, lastWarPushed: 161 });
+        await vi.waitFor(() => expect(loadWars).toHaveBeenCalledTimes(1));
+        await poll({ loaded: wars(WON), lastWarPushed: 161 });
+        expect(notifyPush).not.toHaveBeenCalled();
+
+        finish(wars(WON));
+        await first;
+        expect(notifyPush).toHaveBeenCalledTimes(1);
+
+        await poll({ loaded: wars(WON), lastWarPushed: 162 });
+        expect(notifyPush).toHaveBeenCalledTimes(2);
+    });
+
+    test('uses the baselines from the start of the pass, not of the poll', async () => {
+        const row = { prevEvents: null, prevFronts: null, lastSeasonObserved: 163 };
+        const pending = poll({ loaded: wars(WON), lastWarPushed: 161 });
+        // Another pass ends while this poll still reads the API.
+        vi.mocked(claimLease).mockResolvedValue({ ...row, lastWarPushed: 162 });
+        await pending;
+        expect(vi.mocked(notifyPush).mock.calls[0][1]).toBe(162);
+    });
+
     test('push and Discord get the same list', async () => {
         await poll({ loaded: wars(WON), lastWarPushed: 161 });
         const [changes] = vi.mocked(notifyPush).mock.calls[0];

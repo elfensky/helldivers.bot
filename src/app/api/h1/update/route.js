@@ -45,14 +45,22 @@ export const WORKER_STARTUP_HEADER = 'x-worker-startup';
 let lastRateLimitCleanup = 0;
 const RATE_LIMIT_CLEANUP_INTERVAL_MS = 3_600_000;
 
+// A slow pass can still run when the next poll ends. That poll then leaves its changes to the
+// poll after it: two passes with the same baselines would send the same message twice.
+// Every network call in a pass has a time limit, so a pass always ends.
+let announcing = false;
+
 /**
  * Find what changed since the last poll and hand the list to each sender.
  *
- * The baselines are saved before anything is sent: a crash in between loses one message,
+ * The baselines come from a new claim, not from the start of the poll: another pass can have
+ * moved them since. They are saved before anything is sent: a crash in between loses one message,
  * and the other order would send it twice.
- * @param {NonNullable<Awaited<ReturnType<typeof claimLease>>>} lease - Baselines from the lease row.
  */
-async function announceChanges({ prevEvents, prevFronts, lastWarPushed }) {
+async function announceChanges() {
+    const lease = await claimLease();
+    if (!lease) return;
+    const { prevEvents, prevFronts, lastWarPushed } = lease;
     const wars = await loadWars();
     if (wars.length === 0) return;
 
@@ -250,7 +258,10 @@ export async function GET(request) {
     // Deferred via after(): find the war changes and send them without blocking the
     // response, with error reporting tied to the request lifecycle.
     after(async () => {
-        const { error } = await tryCatch(announceChanges(lease));
+        if (announcing) return;
+        announcing = true;
+        const { error } = await tryCatch(announceChanges());
+        announcing = false;
         if (!error) return;
         console.error('War changes error:', error.message);
         reportError(error, { route: '/api/h1/update', stage: 'war-changes' });

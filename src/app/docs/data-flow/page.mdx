@@ -160,6 +160,7 @@ Every replica runs the cron thread, but only one replica polls the official API 
 - A holder that stops renewing loses the lease after at most 60 s. The next replica to poll takes it over. There is no election and no manual step.
 - The poller state lives in the same row: `prev_events` and `prev_fronts` (the baselines of the change detector), `last_war_pushed` (the newest war whose result went to web push) and `last_season_observed` (for the closing pass). A new holder inherits them, so a handover does not start blind.
 - `persistPollerState()` writes them back only while the caller is still the holder, so a replica whose lease expired mid-poll cannot overwrite the new holder.
+- After the response, `detectWarChanges()` finds what changed, and web push and Discord send it. A replica runs one such pass at a time. The pass claims the lease again to read the newest baselines, so a slow pass and the next poll cannot send the same change twice.
 - A replica with `WORKER_ENABLED=false` never spawns the thread, and its update route answers 403.
 - Replica topology: see [Infrastructure](/docs/infrastructure).
 
@@ -348,10 +349,10 @@ return { ms, season, time, confirmSeason, warnings };
 
 `upsertSeason` is called twice in every pipeline run:
 
-| Call                           | Parameter | Effect                                                             |
-| ------------------------------ | --------- | ------------------------------------------------------------------ |
-| `upsertSeason(season, false)`  | `false`   | Creates the season row with `last_updated` as `null`; an existing row keeps its `last_updated` |
-| `upsertSeason(season, true)`   | `true`    | Sets `last_updated` to the current timestamp                       |
+| Call                          | Parameter | Effect                                                                                         |
+| ----------------------------- | --------- | ---------------------------------------------------------------------------------------------- |
+| `upsertSeason(season, false)` | `false`   | Creates the season row with `last_updated` as `null`; an existing row keeps its `last_updated` |
+| `upsertSeason(season, true)`  | `true`    | Sets `last_updated` to the current timestamp                                                   |
 
 The invariant this enforces: a season row with `last_updated !== null` has a complete, consistent set of child records. A season row where `last_updated` is `null` was either just created and is mid-pipeline, or a previous pipeline run failed partway through before it was ever confirmed. Consumers of the `h1_*` tables can filter on `last_updated IS NOT NULL` to read only confirmed seasons.
 
@@ -542,8 +543,8 @@ Each query function (`upsertStatus`, `upsertStatistic`, `upsertEventProgress`) c
 
 ### Configuration
 
-| Setting       | Default | Env var       | Notes                                                                  |
-| ------------- | ------- | ------------- | ---------------------------------------------------------------------- |
+| Setting       | Default | Env var       | Notes                                                                                                   |
+| ------------- | ------- | ------------- | ------------------------------------------------------------------------------------------------------- |
 | `BUCKET_SIZE` | `900`   | `BUCKET_SIZE` | Seconds per bucket window. Parsed once at module load; invalid or non-positive values fall back to 900. |
 
 ### Properties

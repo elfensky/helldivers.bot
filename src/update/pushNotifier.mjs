@@ -47,6 +47,9 @@ export function buildPayload(change) {
     });
 }
 
+// The next pass waits for this one, so a push service must not hold it.
+const SEND_TIMEOUT_MS = 10_000;
+
 export async function sendWithConcurrencyLimit(subscriptions, payload) {
     const staleEndpoints = [];
     let sentCount = 0;
@@ -61,6 +64,7 @@ export async function sendWithConcurrencyLimit(subscriptions, payload) {
                         keys: { p256dh: sub.keys_p256dh, auth: sub.keys_auth },
                     },
                     payload,
+                    { timeout: SEND_TIMEOUT_MS },
                 ),
             ),
         );

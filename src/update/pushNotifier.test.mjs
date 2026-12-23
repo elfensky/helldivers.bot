@@ -389,6 +389,7 @@ describe('sendWithConcurrencyLimit', () => {
                 keys: { p256dh: sub1.keys_p256dh, auth: sub1.keys_auth },
             },
             'payload-bytes',
+            { timeout: 10_000 },
         );
     });
 });
