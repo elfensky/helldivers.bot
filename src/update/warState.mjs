@@ -11,7 +11,7 @@ const CLOSING_PASS_WINDOW_S = 900;
  *
  * @returns {Promise<import('@/update/warChanges.mjs').WarState[]>} Newest first.
  */
-async function readWars() {
+export async function readWars() {
     const seasons = await db.h1_season.findMany({
         where: { last_updated: { not: null } },
         orderBy: { season: 'desc' },
