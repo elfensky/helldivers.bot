@@ -7,6 +7,7 @@ import {
 } from '@/features/discord/actions.mjs';
 import { TOGGLES } from '@/features/discord/toggles.mjs';
 import Button from '@/shared/components/Button/Button';
+import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 
 /** @typedef {import('@/features/discord/actions.mjs').DiscordActionState} DiscordActionState */
 
@@ -22,11 +23,18 @@ const FIELD = 'w-full border border-ghost bg-surface-2 px-3 py-2 text-body text-
  * @param {FormData} formData - `intent` is the button that was used.
  * @returns {Promise<DiscordActionState>}
  */
-const run = (state, formData) =>
-    ACTIONS[/** @type {keyof typeof ACTIONS} */ (formData.get('intent'))](
-        state,
-        formData,
-    );
+async function run(state, formData) {
+    const intent = /** @type {keyof typeof ACTIONS} */ (formData.get('intent'));
+    // Without this, a lost connection replaces the page with the error page.
+    const { data, error } = await tryCatch(ACTIONS[intent](state, formData));
+    if (!error) return data;
+    return {
+        errors: {
+            general:
+                'The page did not get an answer. Check your connection and try again.',
+        },
+    };
+}
 
 /**
  * The settings of one connected channel.
