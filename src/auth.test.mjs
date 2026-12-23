@@ -92,6 +92,14 @@ describe('auth privilege escalation guards', () => {
         expect(linking.allowDifferentEmails).toBe(true);
     });
 
+    test('a sign-in stores the picture only, never the name or the email of the provider', async () => {
+        const config = await loadAuthConfig();
+        expect(config.user.validateUserInfo.name).toBe('storeProviderPicture');
+        for (const provider of Object.values(config.socialProviders)) {
+            expect(provider.overrideUserInfoOnSignIn).toBeUndefined();
+        }
+    });
+
     test('exposes exactly the three expected social providers', async () => {
         const config = await loadAuthConfig();
 

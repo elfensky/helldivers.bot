@@ -9,6 +9,8 @@ has no tag.
 
 - **Fixed:** Your profile picture shows again. With the Gravatar switch on, you see your Gravatar. Else you
   see the picture of your sign-in provider, or your initials on a colour of your own.
+- **Better:** The site takes the current picture of Discord, GitHub or Google each time you sign in. The last
+  login wins.
 
 <details>
 <summary>Technical notes</summary>
@@ -19,6 +21,8 @@ has no tag.
   Gravatar switch. `getAvatarUrls` now lists the Gravatar (switch on), then the provider picture. The new
   `Avatar` component shows the first one that loads, else the initials, in the header, on the profile page
   and in the admin user list. Gravatar addresses carry `d=404`, and `public/images/avatar-default.svg` is gone.
+- `storeProviderPicture` (better-auth's `user.validateUserInfo` hook) writes `User.image` at each returning
+  sign-in, so a dead Discord address is repaired. It never changes the name or the email.
 - Production reads the Discord client secret from the Swarm secret `helldiversbot_auth_discord_secret_v2`. The
   old value stopped working when the secret was reset, so sign-in with Discord failed with `invalid_code`.
 
