@@ -110,7 +110,7 @@ Goal: rank highly for Helldivers 1 queries ("helldivers 1 galactic war status/ma
 
 ### Icebox Disposition (ICE)
 
-- [ ] **ICE-01**: #139 Discord bot — closed with reason (stale scope; re-file with concrete commands against the v1 API when wanted)
+- [ ] **ICE-01**: #139 Discord bot — closed with reason (stale scope; replaced by the Discord announcements design, 2026-12-23: `docs/superpowers/specs/2026-12-23-discord-announcements-design.md`)
 - [ ] **ICE-02**: #140 SwiftUI app — closed with reason (PWA is the mobile story)
 - [ ] **ICE-03**: #28 Reviews system — closed with reason (loadout favorites cover the want)
 - [ ] **ICE-04**: #141 Helmet avatar — closed with reason (ad-hoc asset, not a tracked feature)

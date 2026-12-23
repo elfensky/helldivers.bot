@@ -152,8 +152,10 @@ export default function LegalPage() {
                         network. Unlike certain hostile civilizations, Super Earth
                         respects the digital autonomy of its citizens. All monitoring
                         infrastructure is self-hosted on Ministry-controlled servers. No
-                        intelligence is sold, traded, or shared with third parties,
-                        advertising networks, or data brokers.
+                        intelligence is sold, traded, or given to advertising networks or
+                        data brokers. A third party receives data only for a function that
+                        you use yourself: signing in, a Gravatar picture, push alerts or
+                        Discord announcements.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
@@ -248,6 +250,29 @@ export default function LegalPage() {
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
+                        Discord Announcements
+                    </h3>
+                    <p>
+                        If you connect a Discord channel on the profile page, the terminal
+                        stores the server ID, the channel ID, the webhook credentials that
+                        Discord issues for that channel, your label, your alert choices
+                        and, if you enter one, the ID of the role or user to ping. It uses
+                        them only to post war news, and the test messages you send, in the
+                        channel you selected. The lawful basis is the service you request
+                        (Article 6(1)(b)). The messages, with the ID to ping, go to
+                        Discord (Discord Inc., United States). Discord states that it
+                        complies with the EU-U.S. Data Privacy Framework, for which the
+                        European Commission has an adequacy decision. If you enter the ID
+                        of another citizen, make sure they agree.
+                    </p>
+                    <p>
+                        To end the connection, press Remove on the profile page, delete
+                        the webhook in Discord, or delete your account. If another citizen
+                        connects the same channel, the connection passes to them without
+                        the ID of a person to ping.
+                    </p>
+
+                    <h3 className="text-h3 font-bold text-text uppercase">
                         Data Retention Protocols
                     </h3>
                     <p>
@@ -257,7 +282,9 @@ export default function LegalPage() {
                         recordings, is retained until deleted by the operator; no
                         automatic expiry is configured. Error reports are retained per
                         standard stability monitoring practices. Push notification
-                        subscriptions are deleted on unsubscribe.
+                        subscriptions are deleted on unsubscribe. A Discord connection is
+                        deleted when you remove it, or when Discord answers a message with
+                        the report that its webhook no longer exists.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
@@ -358,12 +385,24 @@ export default function LegalPage() {
                                     </td>
                                     <td className="py-2">Until expiry or logout</td>
                                 </tr>
+                                <tr className="border-b border-ghost/50">
+                                    <td className="py-2 pr-4 font-mono text-primary">
+                                        discord_oauth_state
+                                    </td>
+                                    <td className="py-2 pr-4">HttpOnly, Secure</td>
+                                    <td className="py-2 pr-4">
+                                        Confirms that you started the connection of a
+                                        Discord channel
+                                    </td>
+                                    <td className="py-2">10 minutes at most</td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
                     <p className="text-small text-text-muted">
-                        This cookie is set only when you sign in via Discord or GitHub. It
-                        is strictly necessary for authentication and requires no consent.
+                        The first cookie is set only when you sign in, the second only
+                        when you connect a Discord channel. Both are strictly necessary
+                        for what you asked for and require no consent.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">

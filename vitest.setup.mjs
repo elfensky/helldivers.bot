@@ -132,10 +132,14 @@ vi.mock('@/db/db', () => ({
         app_instance: createModelMock(),
         // Push subscriptions
         push_subscription: createModelMock(),
+        // Connected Discord channels
+        discord_webhook: createModelMock(),
         // Rate limiting
         api_rate_limit: createModelMock(),
         // Prisma utilities
-        $transaction: vi.fn((fn) => Promise.resolve(Array.isArray(fn) ? fn : fn())),
+        $transaction: vi.fn((fn) =>
+            Promise.resolve(Array.isArray(fn) ? Promise.all(fn) : fn()),
+        ),
         $connect: vi.fn(() => Promise.resolve()),
         $disconnect: vi.fn(() => Promise.resolve()),
         $queryRaw: vi.fn(() => Promise.resolve([])),

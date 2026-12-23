@@ -23,22 +23,23 @@ replicas.
 | Part | Role |
 |---|---|
 | Worker thread | `setTimeout` self-scheduling loop (never `setInterval`, so polls cannot overlap); calls `GET /api/h1/update` on its own host with a Bearer `UPDATE_KEY` |
-| Update route | Orchestrates one poll: lease claim, status + season update, season-transition closing pass, push check, heartbeat |
-| Poller lease | Atomic claim on the `worker_heartbeat` Postgres row (`claimLease()` with a conditional upsert — deliberately not `pg_advisory_lock`, which is session-bound while Prisma pools connections); `persistPollerState()` stores `prevEvents` / `lastSeasonObserved` holder-guarded |
+| Update route | Orchestrates one poll: lease claim, status + season update, season-transition closing pass, change check, heartbeat |
+| Poller lease | Atomic claim on the `worker_heartbeat` Postgres row (`claimLease()` with a conditional upsert — deliberately not `pg_advisory_lock`, which is session-bound while Prisma pools connections); `persistPollerState()` stores `prevEvents` / `prevFronts` / `lastWarPushed` / `lastSeasonObserved` holder-guarded |
 | HD1 client | Calls `get_campaign_status` and `get_snapshots` on the official API |
 | Status updater | Validates + bucket-upserts the `get_campaign_status` payload |
 | Season updater | Validates + bucket-upserts the `get_snapshots` payload; also used for the on-demand backfill of a missing season (`src/db/queries/getCampaignOrSeed.mjs`, `src/shared/utils/api/backfillSeason.mjs`) and for the admin refresh (`src/features/archives/reseedSeason.mjs`) |
 | Bucketing | Fixed-width `BUCKET_SIZE` (default 900 s) time buckets shared by both write paths; upsert key `season + enemy + bucket` (`h1_status`, `h1_statistic`) or `type + event_id + bucket` (`h1_event_progress`) |
-| Push check | After the poll, the update route calls `checkAndNotify` in `after()`; the notifier belongs to [Notifications and PWA](helldivers-bot-notifications-pwa.md) |
+| Change check | After the poll, in `after()`: `loadWars`, `detectWarChanges`, save the baselines, then `notifyPush`; the notifier belongs to [Notifications and PWA](helldivers-bot-notifications-pwa.md) |
 
 ## Rules it keeps
 
 - Only the lease holder polls; standbys answer `200 {role:'standby'}`. Failover hands over the
-  poller state inside the lease row. A holder that dies after a push but before `prevEvents` is
-  saved can make the next holder send that push again. The lease lasts 60 s (`LEASE_TTL_S`) and
-  the HD1 request has no timeout, so a poll slower than 60 s can overlap with the next holder's poll.
-- The season-transition closing pass runs once when the polled season advances, capturing the
-  outgoing season's delayed final snapshot. It reads `lastSeasonObserved` from the lease row
+  poller state inside the lease row. The baselines are saved before a
+  push goes out: a holder that dies between the two loses that push, and nobody sends it twice. The lease lasts 60 s (`LEASE_TTL_S`) and
+  each HD1 request stops after 30 s, so a poll slower than 60 s can still overlap with the next holder's poll.
+- The season-transition closing pass runs when the polled season advances, capturing the
+  outgoing season's delayed final snapshot. `loadWars` repeats it for 15 minutes while the old war has no
+  clear result or a battle without a result. It reads `lastSeasonObserved` from the lease row
   (`route.js` destructures it from `claimLease()`), so it survives restarts and failovers; a
   missed closing snapshot is still recoverable via the admin refresh button on `/archives`.
 - Zod validation (`src/validators/`) happens before any database write.

@@ -158,8 +158,9 @@ Every replica runs the cron thread, but only one replica polls the official API 
 - The claim succeeds when this replica already holds the row, or when `lease_until` is unset or has passed. A successful claim renews `lease_until` by 60 s (`LEASE_TTL_S`).
 - The holder does the work. Any other replica gets a `200` with `role: 'standby'` in the response data straight away and touches nothing.
 - A holder that stops renewing loses the lease after at most 60 s. The next replica to poll takes it over. There is no election and no manual step.
-- `prev_events` (the push-notification baseline) and `last_season_observed` (for the closing pass) live in the same row. A new holder inherits them, so a handover neither misses nor repeats a transition.
+- The poller state lives in the same row: `prev_events` and `prev_fronts` (the baselines of the change detector), `last_war_pushed` (the newest war whose result went to web push) and `last_season_observed` (for the closing pass). A new holder inherits them, so a handover does not start blind.
 - `persistPollerState()` writes them back only while the caller is still the holder, so a replica whose lease expired mid-poll cannot overwrite the new holder.
+- After the response, `detectWarChanges()` finds what changed, and web push and Discord send it. A replica runs one such pass at a time. The pass claims the lease again to read the newest baselines, so a slow pass and the next poll cannot send the same change twice.
 - A replica with `WORKER_ENABLED=false` never spawns the thread, and its update route answers 403.
 - Replica topology: see [Infrastructure](/docs/infrastructure).
 
@@ -235,7 +236,7 @@ Source: `src/update/status.mjs` — `updateStatus()`
 
 This function runs inside `GET /api/h1/update`, which the worker calls on every tick with an `Authorization: Bearer <key>` header. The route compares the key with a timing-safe check (401 on a mismatch) and answers 403 on a replica that opted out with `WORKER_ENABLED=false`. It then calls `claimLease()` and answers `200` with `role: 'standby'` early on a replica that does not hold the lease (see Poller lease in section 2). Only the holder reaches `updateStatus()`. The function fetches the current campaign state and persists it to the `h1_*` tables.
 
-After `updateStatus()` the route runs the season closing pass when the season changed (see Season transition closing pass in section 4), then `updateSeason()` for the active season, reports the non-fatal warnings both pipelines returned, and starts the push-notification check after the response. It records the poll in the heartbeat row last.
+After `updateStatus()` the route runs the season closing pass when the season changed (see Season transition closing pass in section 4), then `updateSeason()` for the active season, reports the non-fatal warnings both pipelines returned, and looks for war changes after the response (see [Notifications](/docs/notifications)). It records the poll in the heartbeat row last.
 
 ### Step-by-step
 
@@ -348,10 +349,10 @@ return { ms, season, time, confirmSeason, warnings };
 
 `upsertSeason` is called twice in every pipeline run:
 
-| Call                           | Parameter | Effect                                                             |
-| ------------------------------ | --------- | ------------------------------------------------------------------ |
-| `upsertSeason(season, false)`  | `false`   | Creates the season row with `last_updated` as `null`; an existing row keeps its `last_updated` |
-| `upsertSeason(season, true)`   | `true`    | Sets `last_updated` to the current timestamp                       |
+| Call                          | Parameter | Effect                                                                                         |
+| ----------------------------- | --------- | ---------------------------------------------------------------------------------------------- |
+| `upsertSeason(season, false)` | `false`   | Creates the season row with `last_updated` as `null`; an existing row keeps its `last_updated` |
+| `upsertSeason(season, true)`  | `true`    | Sets `last_updated` to the current timestamp                                                   |
 
 The invariant this enforces: a season row with `last_updated !== null` has a complete, consistent set of child records. A season row where `last_updated` is `null` was either just created and is mid-pipeline, or a previous pipeline run failed partway through before it was ever confirmed. Consumers of the `h1_*` tables can filter on `last_updated IS NOT NULL` to read only confirmed seasons.
 
@@ -490,7 +491,7 @@ The season selector on `/archives` is derived from the active season number (`Ar
 
 When the HD1 API transitions from one season to the next, it writes one final "closing" snapshot to the old season's history a few minutes after the transition point. The route reads the season observed on the previous poll from the lease row (`lastSeasonObserved`) when it claims the lease. If the current season is higher, the route runs `updateSeason(lastSeasonObserved)` once, right after `updateStatus()`, to capture the closing snapshot that would otherwise be missed as the worker's focus moves to the new season. Then it writes the new season number back with `persistPollerState()`.
 
-The closing pass is non-fatal on error (the current season's update is more critical): the failure is logged and reported at warning level. It is scoped to the single transition event; it does not re-run on subsequent polls. Because the value lives in the lease row, it survives restarts and handovers between replicas. A closing snapshot that still fails can be recovered with the admin refresh button on `/archives?season=N`.
+The closing pass is non-fatal on error (the current season's update is more critical): the failure is logged and reported at warning level. The route runs it once per transition. After that, `loadWars()` repeats it on each poll while the new war is less than 15 minutes old and the old war has no clear result, or a battle without a result. Because the value lives in the lease row, it survives restarts and handovers between replicas. A closing snapshot that still fails can be recovered with the admin refresh button on `/archives?season=N`.
 
 ---
 
@@ -542,8 +543,8 @@ Each query function (`upsertStatus`, `upsertStatistic`, `upsertEventProgress`) c
 
 ### Configuration
 
-| Setting       | Default | Env var       | Notes                                                                  |
-| ------------- | ------- | ------------- | ---------------------------------------------------------------------- |
+| Setting       | Default | Env var       | Notes                                                                                                   |
+| ------------- | ------- | ------------- | ------------------------------------------------------------------------------------------------------- |
 | `BUCKET_SIZE` | `900`   | `BUCKET_SIZE` | Seconds per bucket window. Parsed once at module load; invalid or non-positive values fall back to 900. |
 
 ### Properties

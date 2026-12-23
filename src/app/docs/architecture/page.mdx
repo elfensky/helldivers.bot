@@ -55,7 +55,9 @@ graph LR
 
     subgraph Server["SERVER"]
         LIVE["/api/h1/live<br/><small>getLiveCampaign + computeMapState</small>"]
-        PUSH["pushNotifier<br/><small>web-push library</small>"]
+        DET["detectWarChanges()<br/><small>after each poll</small>"]
+        PUSH["notifyPush()<br/><small>web-push library</small>"]
+        DISC["notifyDiscord()<br/><small>webhooks</small>"]
     end
 
     ULD -->|"fetch every 10s"| LIVE
@@ -63,6 +65,9 @@ graph LR
     ULD --> DC
     DC --> TOAST
     DC -->|"leader only"| WEB
+    DET --> PUSH
+    DET --> DISC
+    DISC -->|"message"| CH["Discord channels"]
     PUSH -->|"push event"| SW["Service Worker"]
 
     style Client fill:#1a1a2e,stroke:#a855f7,color:#c084fc

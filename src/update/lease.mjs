@@ -9,8 +9,8 @@ import db from '@/db/db';
  * holder simply stops renewing and the row is free once `lease_until` passes
  * — failover is bounded by LEASE_TTL_S, no election, no manual step.
  *
- * The poller's state (prev_events, last_season_observed) lives in the same
- * row: a new holder inherits the last snapshot instead of starting blind,
+ * The poller's state (prev_events, last_season_observed, prev_fronts,
+ * last_war_pushed) lives in the same row: a new holder inherits the last snapshot instead of starting blind,
  * so a transition across a handover is neither missed nor sent twice.
  *
  * Not pg_advisory_lock: those are bound to a session, and Prisma pools
@@ -40,7 +40,7 @@ export const HOLDER_ID = (globalThis.holderIdGlobal ??= makeHolderId());
  * instance holds it, or null when another live holder does.
  * @param {string} [holderId] - This process's identity; defaults to HOLDER_ID.
  * @param {number} [ttlSeconds] - How long a claim stays valid without renewal.
- * @returns {Promise<{ prevEvents: object[] | null, lastSeasonObserved: number | null } | null>}
+ * @returns {Promise<{ prevEvents: object[] | null, lastSeasonObserved: number | null, prevFronts: import('@/update/warChanges.mjs').Fronts | null, lastWarPushed: number | null } | null>}
  */
 export async function claimLease(holderId = HOLDER_ID, ttlSeconds = LEASE_TTL_S) {
     // In DO UPDATE, `worker_heartbeat.col` is the OLD row and EXCLUDED the
@@ -67,13 +67,15 @@ export async function claimLease(holderId = HOLDER_ID, ttlSeconds = LEASE_TTL_S)
         WHERE worker_heartbeat.holder_id = EXCLUDED.holder_id
            OR worker_heartbeat.lease_until IS NULL
            OR worker_heartbeat.lease_until < now() AT TIME ZONE 'UTC'
-        RETURNING holder_id, prev_events, last_season_observed
+        RETURNING holder_id, prev_events, last_season_observed, prev_fronts, last_war_pushed
     `;
     const row = rows[0];
     if (!row) return null;
     return {
         prevEvents: row.prev_events ?? null,
         lastSeasonObserved: row.last_season_observed ?? null,
+        prevFronts: row.prev_fronts ?? null,
+        lastWarPushed: row.last_war_pushed ?? null,
     };
 }
 
@@ -81,15 +83,19 @@ export async function claimLease(holderId = HOLDER_ID, ttlSeconds = LEASE_TTL_S)
  * Write poller state, but only while still the holder — a lease that expired
  * mid-poll must not let a stale instance clobber the new holder's snapshot.
  * @param {string} holderId - Only this holder's row is written.
- * @param {{ prevEvents?: object[] | null, lastSeasonObserved?: number | null }} state - Fields to persist; omitted ones are left alone.
+ * @param {{ prevEvents?: object[] | null, lastSeasonObserved?: number | null, prevFronts?: import('@/update/warChanges.mjs').Fronts, lastWarPushed?: number }} state - Fields to persist; omitted ones are left alone.
+ * @returns {Promise<boolean>} False when another holder has the lease now.
  */
 export async function persistPollerState(holderId, state) {
     const data = {};
     if ('prevEvents' in state) data.prev_events = state.prevEvents;
     if ('lastSeasonObserved' in state)
         data.last_season_observed = state.lastSeasonObserved;
-    await db.worker_heartbeat.updateMany({
+    if ('prevFronts' in state) data.prev_fronts = state.prevFronts;
+    if ('lastWarPushed' in state) data.last_war_pushed = state.lastWarPushed;
+    const { count } = await db.worker_heartbeat.updateMany({
         where: { worker_type: WORKER_TYPE, holder_id: holderId },
         data,
     });
+    return count > 0;
 }

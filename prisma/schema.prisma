@@ -85,6 +85,7 @@ model User {
     //custom relations
     settings Settings?
     apiKeys  ApiKey[]
+    discordWebhooks discord_webhook[]
 }
 
 // #endregion
@@ -235,6 +236,33 @@ model push_subscription {
 
 // #endregion
 
+// #region DISCORD ANNOUNCEMENTS
+// One row per connected channel. `id` and `token` are Discord's webhook credentials:
+// the token never goes to the browser, a log or an error report.
+model discord_webhook {
+    id          String   @id
+    token       String
+    user_id     String
+    guild_id    String
+    channel_id  String   @unique
+    label       String
+    ping_type   String?  // 'role' | 'user'
+    ping_id     String?
+    war_won     Boolean  @default(true)
+    war_lost    Boolean  @default(false)
+    war_started Boolean  @default(false)
+    factions    Boolean  @default(false)
+    battles     Boolean  @default(false)
+    sectors     Boolean  @default(false)
+    last_war    Int      // newest war result this channel handled
+    created_at  DateTime @default(now())
+    user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+    @@index([user_id])
+}
+
+// #endregion
+
 // #region WORKER HEALTH
 model worker_heartbeat {
     worker_type          String    @id
@@ -249,6 +277,10 @@ model worker_heartbeat {
     lease_until          DateTime?
     prev_events          Json?
     last_season_observed Int?
+    // Baselines of src/update/warChanges.mjs: status and held sectors per faction,
+    // and the newest war result that web push handled.
+    prev_fronts          Json?
+    last_war_pushed      Int?
 }
 
 // #endregion

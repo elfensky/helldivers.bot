@@ -10,7 +10,10 @@ import db from '@/db/db';
 //update
 import { updateStatus } from '@/update/status.mjs';
 import { updateSeason } from '@/update/season.mjs';
-import { checkAndNotify } from '@/update/pushNotifier.mjs';
+import { loadWars } from '@/update/warState.mjs';
+import { detectWarChanges, startMarker } from '@/update/warChanges.mjs';
+import { notifyPush } from '@/update/pushNotifier.mjs';
+import { notifyDiscord } from '@/update/discordNotifier.mjs';
 import { computeBucket } from '@/shared/utils/bucketing.mjs';
 import { cleanupRateLimitWindows } from '@/shared/utils/api/rateLimit.mjs';
 import { isWorkerEnabled } from '@/shared/utils/initializeWorker.mjs';
@@ -41,6 +44,60 @@ export const WORKER_STARTUP_HEADER = 'x-worker-startup';
 // that ended more than 90 days ago (#705).
 let lastRateLimitCleanup = 0;
 const RATE_LIMIT_CLEANUP_INTERVAL_MS = 3_600_000;
+
+// A slow pass can still run when the next poll ends. That poll then leaves its changes to the
+// poll after it: two passes with the same baselines would send the same message twice.
+// Every call to Discord has a time limit, so a pass always ends.
+let announcing = false;
+
+/**
+ * Find what changed since the last poll and hand the list to each sender.
+ *
+ * The baselines come from a new claim, not from the start of the poll: another pass can have
+ * moved them since. They are saved before anything is sent: a crash in between loses one message,
+ * and the other order would send it twice.
+ */
+async function announceChanges() {
+    const lease = await claimLease();
+    if (!lease) return;
+    const { prevEvents, prevFronts, lastWarPushed } = lease;
+    const wars = await loadWars();
+    if (wars.length === 0) return;
+
+    const { changes, events, fronts } = detectWarChanges({
+        prevEvents,
+        prevFronts,
+        wars,
+    });
+    const lastWar = lastWarPushed ?? startMarker(wars);
+    const results = changes.flatMap((c) =>
+        c.kind === 'war_won' || c.kind === 'war_lost' ? [c.season] : [],
+    );
+    const saved = await persistPollerState(HOLDER_ID, {
+        prevEvents: events,
+        prevFronts: fronts,
+        lastWarPushed: Math.max(lastWar, ...results),
+    });
+    // Another replica took the lease during this poll. It finds the same changes.
+    if (!saved) return;
+
+    // Not part of the pass: anyone can register a slow push endpoint, and it must not hold Discord.
+    after(() => runSender('push-notify', notifyPush(changes, lastWar)));
+    await runSender('discord-notify', notifyDiscord(changes));
+}
+
+/**
+ * Wait for a sender and report its error, so one sender never stops the other.
+ *
+ * @param {string} stage - Name of the sender in the error report.
+ * @param {Promise<void>} sending - The running sender.
+ */
+async function runSender(stage, sending) {
+    const { error } = await tryCatch(sending);
+    if (!error) return;
+    console.error(`${stage} error:`, error.message);
+    reportError(error, { route: '/api/h1/update', stage });
+}
 
 /**
  * Holder-guarded: the row is created by claimLease(), and started_at is
@@ -93,7 +150,7 @@ export async function GET(request) {
     }
     if (!lease)
         return successResponse(200, start, { role: 'standby', holder: HOLDER_ID });
-    const { prevEvents, lastSeasonObserved } = lease;
+    const { lastSeasonObserved } = lease;
 
     // Periodic rate-limit window cleanup (at most hourly), off the response path.
     const nowMs = Date.now();
@@ -202,18 +259,16 @@ export async function GET(request) {
         });
     }
 
-    // Deferred via after(): the event-transition check + push notifications
-    // run tied to the request lifecycle (proper error reporting + resource
-    // cleanup) without blocking the response — same pattern as the campaign
-    // and rebroadcast routes.
+    // Deferred via after(): find the war changes and send them without blocking the
+    // response, with error reporting tied to the request lifecycle.
     after(async () => {
-        const { data: snapshot, error } = await tryCatch(checkAndNotify(prevEvents));
-        if (error) {
-            console.error('Push notification error:', error.message);
-            reportError(error, { route: '/api/h1/update', stage: 'push-notify' });
-            return;
-        }
-        if (snapshot) await persistPollerState(HOLDER_ID, { prevEvents: snapshot });
+        if (announcing) return;
+        announcing = true;
+        const { error } = await tryCatch(announceChanges());
+        announcing = false;
+        if (!error) return;
+        console.error('War changes error:', error.message);
+        reportError(error, { route: '/api/h1/update', stage: 'war-changes' });
     });
 
     //RESPONSE

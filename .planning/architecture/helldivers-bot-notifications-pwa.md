@@ -19,14 +19,16 @@ Event-transition notifications (Sonner toasts + Web Notifications + web-push), t
 ### Moving parts
 
 - `detectChanges` detects event transitions (started/won/lost) on both client (toasts + Web
-  Notifications) and server (the push notifier, via `web-push`). `LiveToasts` also shows catch-up
+  Notifications) and server (inside `detectWarChanges`). `LiveToasts` also shows catch-up
   toasts for active events on load.
-- The push notifier runs after each poll (`checkAndNotify`, called by the update route in
-  `after()`). It diffs the latest season's `h1_event` rows against the lease-stored `prevEvents`,
-  sends web-push to each subscription's push service in batches of 50, and deletes subscriptions
+- `detectWarChanges` (`src/update/warChanges.mjs`) is the one server-side detector. After each poll
+  it compares the two newest wars with the lease-stored baselines and finds battle, war, faction and
+  sector changes.
+- The push notifier (`notifyPush`) filters that list. It drops sectors and war results that were
+  sent before (`last_war_pushed`), sends web-push to each subscription's push service in batches of 50, and deletes subscriptions
   that answer 404 or 410. Without VAPID keys it does nothing.
 - Push subscriptions live in the `push_subscription` table, upserted on a unique `endpoint`; one
-  "Enable notifications" button enables both web and push. A push carries the tag `event-<id>`, and
+  "Enable notifications" button enables both web and push. A push carries the tag `event-<id>`, `war-<number>` or `faction-<id>`, and
   only the leader tab shows Web Notifications.
 - PWA: `serwist build` generates `public/sw.js` (gitignored build artifact) from `src/sw.js` after
   `next build` (config: `serwist.config.js`, via `@serwist/next/config`), with a content-hash

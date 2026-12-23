@@ -9,6 +9,7 @@ import { performanceTime } from '@/shared/utils/time.mjs';
 import { randomUUID, createHash } from 'crypto';
 import { revalidatePath } from 'next/cache';
 import { requireSession, requireUser } from '@/shared/utils/api/authGuards.mjs';
+import { deleteWebhook } from '@/shared/utils/discordApi.mjs';
 
 /**
  * Result shape returned by the API-key server actions and threaded through
@@ -180,7 +181,8 @@ export async function deleteApiKey(_, formData) {
 // ─── User data lifecycle ────────────────────────────────────────────
 
 /**
- * Export all data for the authenticated user (profile, accounts, settings, API keys).
+ * Export all data for the authenticated user (profile, accounts, settings, API keys,
+ * Discord channels). Secrets stay out: the key hash and the webhook token.
  * Auth guard: session must exist and match the requested userId.
  * @param {string} userId - User ID to export data for
  */
@@ -206,6 +208,22 @@ export async function exportUserData(userId) {
                         enabled: true,
                     },
                 },
+                discordWebhooks: {
+                    select: {
+                        label: true,
+                        guild_id: true,
+                        channel_id: true,
+                        ping_type: true,
+                        ping_id: true,
+                        war_won: true,
+                        war_lost: true,
+                        war_started: true,
+                        factions: true,
+                        battles: true,
+                        sectors: true,
+                        created_at: true,
+                    },
+                },
             },
         }),
     );
@@ -215,8 +233,9 @@ export async function exportUserData(userId) {
 }
 
 /**
- * Delete the authenticated user's account. Cascade-deletes all user data,
- * then revokes the session cookie.
+ * Delete the authenticated user's account. Deletes the user's webhooks in Discord,
+ * cascade-deletes all user data, then revokes the session cookie. If Discord does not
+ * answer, the account is still deleted.
  * @param {unknown} _ - Unused (server action signature)
  * @param {FormData} formData - Must contain userId
  */
@@ -243,6 +262,15 @@ export async function deleteUserAccount(_, formData) {
             time: performanceTime(start),
         };
     }
+
+    const { data: webhooks, error: readError } = await tryCatch(
+        db.discord_webhook.findMany({
+            where: { user_id: check.data.userId },
+            select: { id: true, token: true },
+        }),
+    );
+    if (readError) throw readError;
+    await Promise.all(webhooks.map((hook) => deleteWebhook(hook)));
 
     const { error } = await tryCatch(
         db.user.delete({ where: { id: check.data.userId } }),
