@@ -2,29 +2,29 @@ import { buildMermaidDefinition } from '@/app/docs/_diagram.mjs';
 
 const BODY = `
     subgraph Sources["DATA SOURCES"]
-        api_status["get_campaign_status<br/><small>Live war state + stats</small>"]
-        api_snapshot["get_snapshots<br/><small>Historical snapshots (current + backfill)</small>"]
-        seed_files["prisma/seed/seasons/*.json<br/><small>Bootstrap (seed data)</small>"]
+        api_status["<b>get_campaign_status</b><br/>Live war state + stats"]
+        api_snapshot["<b>get_snapshots</b><br/>Historical snapshots (current + backfill)"]
+        seed_files["<b>prisma/seed/seasons/*.json</b><br/>Bootstrap (seed data)"]
     end
 
     subgraph Processing["PROCESSING"]
-        worker["Worker Thread<br/><small>cron.js — setTimeout loop<br/>poll > validate > bucket-upsert</small>"]
-        lease["Poller lease<br/><small>worker_heartbeat · one holder polls, others standby</small>"]
-        seed_script["Seed Script<br/><small>prisma/seed/seed.mjs<br/>on start, when seed data changed</small>"]
+        worker["<b>Worker Thread</b><br/>cron.js — setTimeout loop<br/>poll > validate > bucket-upsert"]
+        lease["<b>Poller lease</b><br/>worker_heartbeat · one holder polls, others standby"]
+        seed_script["<b>Seed Script</b><br/>prisma/seed/seed.mjs<br/>on start, when seed data changed"]
     end
 
     subgraph Normalized["NORMALIZED TABLES (5)"]
-        h1_season["h1_season<br/><small>per-season metadata + intro_order[] + points_max[]</small>"]
-        h1_status["h1_status<br/><small>bucketed campaign timeseries</small>"]
-        h1_statistic["h1_statistic<br/><small>bucketed stats timeseries</small>"]
-        h1_event["h1_event<br/><small>current event state (mutable)</small>"]
-        h1_event_progress["h1_event_progress<br/><small>bucketed event progression</small>"]
+        h1_season["<b>h1_season</b><br/>per-season metadata + intro_order[] + points_max[]"]
+        h1_status["<b>h1_status</b><br/>bucketed campaign timeseries"]
+        h1_statistic["<b>h1_statistic</b><br/>bucketed stats timeseries"]
+        h1_event["<b>h1_event</b><br/>current event state (mutable)"]
+        h1_event_progress["<b>h1_event_progress</b><br/>bucketed event progression"]
     end
 
     subgraph Frontend["FRONTEND"]
-        fe_live["Live Dashboard<br/><small>latest bucket per faction</small>"]
-        fe_archives["Archives<br/><small>full timeseries</small>"]
-        fe_rebroadcast["Rebroadcast API<br/><small>reconstructed wire format</small>"]
+        fe_live["<b>Live Dashboard</b><br/>latest bucket per faction"]
+        fe_archives["<b>Archives</b><br/>full timeseries"]
+        fe_rebroadcast["<b>Rebroadcast API</b><br/>reconstructed wire format"]
     end
 
     %% Sources → Processing

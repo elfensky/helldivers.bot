@@ -1,5 +1,5 @@
 import https from 'node:https';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 import factions from '@/shared/enums/factions.mjs';
 import { changeText, withoutRepeats } from '@/update/warChanges.mjs';

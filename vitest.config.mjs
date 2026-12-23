@@ -2,6 +2,8 @@ import { configDefaults, defineConfig } from 'vitest/config';
 import path from 'path';
 
 export default defineConfig({
+    // jsconfig.json says `jsx: preserve` for Next.js, and Vite 8.4 follows it.
+    oxc: { jsx: { runtime: 'automatic' } },
     test: {
         environment: 'node',
         globals: true,
