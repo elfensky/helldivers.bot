@@ -5,7 +5,7 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
-## Unreleased
+## 0.103.1 - 2026-12-23
 
 - **Better:** The profile page now says that the Discord announcements stop if you remove Hellbot from your server.
 - **Better:** The diagrams in the docs have bold titles and clearer line labels.
