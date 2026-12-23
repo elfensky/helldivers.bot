@@ -36,6 +36,11 @@ describe('MermaidDiagram', () => {
         );
     });
 
+    it('names every button, also one with a label of one line', () => {
+        for (const el of container.querySelectorAll('.node[role="button"]'))
+            expect(el.getAttribute('aria-label'), el.dataset.id).not.toBe('');
+    });
+
     it('opens the details of a clicked node', () => {
         fireEvent.click(node('worker').querySelector('text'));
         expect(container.querySelector('.diagram-detail-panel')).toHaveTextContent(

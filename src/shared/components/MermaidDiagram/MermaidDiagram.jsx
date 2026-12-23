@@ -162,8 +162,9 @@ export default function MermaidDiagram({
             if (config.details[nodeId]) {
                 node.setAttribute('tabindex', '0');
                 node.setAttribute('role', 'button');
-                // One <tspan> per line of the label.
-                const lines = [...node.querySelectorAll('text > tspan')];
+                // One <tspan> per line. A label of one line is plain text in <text>.
+                const spans = node.querySelectorAll('text > tspan');
+                const lines = [...(spans.length ? spans : node.querySelectorAll('text'))];
                 node.setAttribute(
                     'aria-label',
                     lines.map((line) => line.textContent.trim()).join(' '),
