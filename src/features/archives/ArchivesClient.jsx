@@ -76,6 +76,7 @@ import { FACTION_KEY } from '@/shared/preferences/faction.mjs';
 export default function ArchivesClient({
     data,
     record,
+    outlook,
     telemetry,
     narrativeBeats,
     seasons,
@@ -176,6 +177,7 @@ export default function ArchivesClient({
                         faction={faction}
                         events={events}
                         record={record}
+                        outlook={outlook}
                         telemetry={tabTelemetry}
                     />
                 </section>

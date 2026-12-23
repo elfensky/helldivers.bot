@@ -510,6 +510,25 @@ The one source for the numbers of a war on `/archives`: the cards, the chart, th
 
 **Tests:** `src/shared/utils/game/seasonRecord.test.mjs`
 
+### `warOutlook`
+
+`src/features/archives/warOutlook.mjs`
+
+```ts
+warOutlook(record: seasonRecord, season: number): string
+```
+
+The Ministry's line under `TBD` on the OUTCOME card, for a war that is not decided. `warMood` picks one of four groups of lines:
+
+- `siege`: an enemy attacks Super Earth.
+- `winning`: the average `conquest` of the factions in the war is 65% or more.
+- `even`: the average is from 50% to 65%.
+- `losing`: the average is below 50%.
+
+The line changes with each battle and is never random, so the server and the browser render the same text.
+
+**Tests:** `src/features/archives/warOutlook.test.mjs`
+
 ### `seasonTelemetry`
 
 `src/shared/utils/game/seasonTelemetry.mjs`
