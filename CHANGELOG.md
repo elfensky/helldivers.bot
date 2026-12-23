@@ -34,7 +34,7 @@ has no tag.
 
 - `notifyPush` replaces `checkAndNotify`. The update route saves the baselines before it sends, and a
   replica that lost the lease during the poll sends nothing. One pass runs at a time, and calls to HD1 and
-  to push services have a time limit.
+  to push services have a total time limit.
 
 </details>
 
