@@ -34,7 +34,8 @@ async function run(state, formData) {
     return {
         errors: {
             general:
-                'The page did not get an answer. Check your connection and try again.',
+                // After a deploy, the server does not know the actions of an old page.
+                'The page did not get an answer. Check your connection and try again. If that does not help, reload the page and make your changes again.',
         },
     };
 }
