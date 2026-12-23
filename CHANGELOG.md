@@ -17,12 +17,19 @@
   and the public answer of `/api/h1/campaign` do not change, and a contract test holds the bytes of that
   answer. `/docs/utilities` says so.
 - **Phone on its side:** the homepage and `/archives` show the event log beside the map. Before, the pinned map covered almost the whole log.
+- The galaxy map code has no unused parts: the `Galaxy` wrapper, two SVG filters and the
+  `sectorCentroids` table are gone. The aspect ratio of the map is one value, `--map-ratio` in
+  `src/features/galaxy/PinnedMap.css`, for all three layouts. Nothing changes on the page.
+  `/docs/frontend-layout` says so.
+- One function, `factionCards` (`src/features/dashboard/factionCards.mjs`), decides which card each
+  enemy shows on the live page. Nothing changes on the page.
 
 ### Added
 
 - A width check in the visual suite (`src/__tests__/visual/pageWidths.visual.test.jsx`). It
   measures the homepage, `/archives`, `/docs` and `/legal` at nine window widths and fails when
   the margin takes space from the content. `/docs/testing` says so.
+- **Map links:** each enemy territory on the homepage map is a link to the card of that enemy, and Super Earth is a link while it is under attack. They work with keyboard, touch and screen readers, and each link says how the front stands, for example "Cyborgs: 4 of 10 sectors captured". The map on `/archives` has a text for screen readers. `/docs/frontend-layout` says so.
 
 ### Fixed
 
@@ -53,6 +60,8 @@
 - A cascade link on `/archives` shows its own event on the map. Before, the map showed the event at the scroll line, and on a phone the linked card was behind the pinned map. The map follows the scroll position again when the user scrolls with the wheel, touch, keyboard or scrollbar. (#735)
 - The war story on the archives page dates each battle on the day it was decided, not on the day it started. It tells the fall of the first homeworld and the fall of Super Earth once.
 - A faction that fought before its first recorded snapshot now enters the war with that battle in the event log.
+- **Archives map:** the map stays in view after you unpin it and then turn the phone on its side. Before, it scrolled away and there was no button to pin it again.
+- During an event, the sector on the map, its card and its "Capturing" notification now pulse together, also for a Super Earth defense. Each enemy has its own pulse moment, so two events no longer pulse at the same time.
 
 ## 0.99.3
 
