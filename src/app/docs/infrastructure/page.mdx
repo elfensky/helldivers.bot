@@ -167,6 +167,7 @@ This keeps the migrate image small — it carries only the Prisma CLI, not the e
 - `ARG NODE_ENV=production` — overridable at build time. Build: Staging and Build: Release both pass `NODE_ENV=production`.
 - The base is `node:26-slim` (Debian, glibc). The slim image has a shell and `apt`, so its surface is larger; the app does not call a shell.
 - Runs as the numeric user `65532:65532` (`USER 65532:65532`). A numeric id needs no `/etc/passwd` lookup.
+- `CHANGELOG.md` is part of the standalone output (`outputFileTracingIncludes` in `next.config.mjs`), because the `/changelog` page reads it when the server starts.
 - The standalone output, `.next/static` and `public` are copied with `--chown=65532:65532`, so `.next` stays writable for the image optimizer's runtime cache. `/app/migrate` stays root-owned: the app user can read and run the tooling, not change it.
 - OCI labels: `org.opencontainers.image.source`, `org.opencontainers.image.licenses`, `org.opencontainers.image.title`, `version`, `description`
 - No init wrapper and no `ENTRYPOINT` of its own. The `node:26-slim` entrypoint script runs the command. The migrate image above keeps its init wrapper.

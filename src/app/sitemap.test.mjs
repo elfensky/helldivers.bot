@@ -3,7 +3,7 @@ import sitemap, { dynamic } from '@/app/sitemap.js';
 describe('sitemap', () => {
     test('returns array of 8 entries', async () => {
         const entries = await sitemap();
-        expect(entries).toHaveLength(8);
+        expect(entries).toHaveLength(9);
     });
 
     test('each entry has url, lastModified, changeFrequency, and priority', async () => {
