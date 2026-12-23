@@ -158,7 +158,7 @@ Every replica runs the cron thread, but only one replica polls the official API 
 - The claim succeeds when this replica already holds the row, or when `lease_until` is unset or has passed. A successful claim renews `lease_until` by 60 s (`LEASE_TTL_S`).
 - The holder does the work. Any other replica gets a `200` with `role: 'standby'` in the response data straight away and touches nothing.
 - A holder that stops renewing loses the lease after at most 60 s. The next replica to poll takes it over. There is no election and no manual step.
-- `prev_events` (the push-notification baseline) and `last_season_observed` (for the closing pass) live in the same row. A new holder inherits them, so a handover neither misses nor repeats a transition.
+- The poller state lives in the same row: `prev_events` and `prev_fronts` (the baselines of the change detector), `last_war_pushed` (the newest war whose result went to web push) and `last_season_observed` (for the closing pass). A new holder inherits them, so a handover does not start blind.
 - `persistPollerState()` writes them back only while the caller is still the holder, so a replica whose lease expired mid-poll cannot overwrite the new holder.
 - A replica with `WORKER_ENABLED=false` never spawns the thread, and its update route answers 403.
 - Replica topology: see [Infrastructure](/docs/infrastructure).
@@ -235,7 +235,7 @@ Source: `src/update/status.mjs` — `updateStatus()`
 
 This function runs inside `GET /api/h1/update`, which the worker calls on every tick with an `Authorization: Bearer <key>` header. The route compares the key with a timing-safe check (401 on a mismatch) and answers 403 on a replica that opted out with `WORKER_ENABLED=false`. It then calls `claimLease()` and answers `200` with `role: 'standby'` early on a replica that does not hold the lease (see Poller lease in section 2). Only the holder reaches `updateStatus()`. The function fetches the current campaign state and persists it to the `h1_*` tables.
 
-After `updateStatus()` the route runs the season closing pass when the season changed (see Season transition closing pass in section 4), then `updateSeason()` for the active season, reports the non-fatal warnings both pipelines returned, and starts the push-notification check after the response. It records the poll in the heartbeat row last.
+After `updateStatus()` the route runs the season closing pass when the season changed (see Season transition closing pass in section 4), then `updateSeason()` for the active season, reports the non-fatal warnings both pipelines returned, and looks for war changes after the response (see [Notifications](/docs/notifications)). It records the poll in the heartbeat row last.
 
 ### Step-by-step
 

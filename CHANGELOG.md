@@ -7,6 +7,28 @@ has no tag.
 
 ## Unreleased
 
+- **New:** Push notifications also tell you when a war starts, is won or is lost, and when a faction
+  joins or falls.
+
+<details>
+<summary>Technical notes</summary>
+
+### Added
+
+- `detectWarChanges` (`src/update/warChanges.mjs`) is the one server-side detector of battle, war, faction
+  and sector changes. Its baselines are `prev_events` and `prev_fronts` in the lease row.
+- `loadWars` (`src/update/warState.mjs`) reads the two newest wars. It repeats the closing pass while the
+  new war is less than 15 minutes old and the last war has no clear result.
+- Migration `20261223120000_discord_announcements`: table `discord_webhook`, columns `prev_fronts` and
+  `last_war_pushed` on `worker_heartbeat`.
+
+### Changed
+
+- `notifyPush` replaces `checkAndNotify`. The update route saves the baselines before it sends, and a
+  replica that lost the lease during the poll sends nothing.
+
+</details>
+
 ## 0.101.0 - 2026-12-23
 
 - **New:** The new changelog page shows what is new, better and fixed on the site, in plain words.

@@ -10,7 +10,9 @@ import db from '@/db/db';
 //update
 import { updateStatus } from '@/update/status.mjs';
 import { updateSeason } from '@/update/season.mjs';
-import { checkAndNotify } from '@/update/pushNotifier.mjs';
+import { loadWars } from '@/update/warState.mjs';
+import { detectWarChanges, startMarker } from '@/update/warChanges.mjs';
+import { notifyPush } from '@/update/pushNotifier.mjs';
 import { computeBucket } from '@/shared/utils/bucketing.mjs';
 import { cleanupRateLimitWindows } from '@/shared/utils/api/rateLimit.mjs';
 import { isWorkerEnabled } from '@/shared/utils/initializeWorker.mjs';
@@ -41,6 +43,45 @@ export const WORKER_STARTUP_HEADER = 'x-worker-startup';
 // that ended more than 90 days ago (#705).
 let lastRateLimitCleanup = 0;
 const RATE_LIMIT_CLEANUP_INTERVAL_MS = 3_600_000;
+
+/**
+ * Find what changed since the last poll and hand the list to each sender.
+ *
+ * The baselines are saved before anything is sent: a crash in between loses one message,
+ * and the other order would send it twice.
+ * @param {NonNullable<Awaited<ReturnType<typeof claimLease>>>} lease - Baselines from the lease row.
+ */
+async function announceChanges({ prevEvents, prevFronts, lastWarPushed }) {
+    const wars = await loadWars();
+    if (wars.length === 0) return;
+
+    const { changes, events, fronts } = detectWarChanges({
+        prevEvents,
+        prevFronts,
+        wars,
+    });
+    const lastWar = lastWarPushed ?? startMarker(wars);
+    const results = changes.flatMap((c) =>
+        c.kind === 'war_won' || c.kind === 'war_lost' ? [c.season] : [],
+    );
+    const saved = await persistPollerState(HOLDER_ID, {
+        prevEvents: events,
+        prevFronts: fronts,
+        lastWarPushed: Math.max(lastWar, ...results),
+    });
+    // Another replica took the lease during this poll. It finds the same changes.
+    if (!saved) return;
+
+    /** @type {Array<[string, Promise<void>]>} */
+    const senders = [['push-notify', notifyPush(changes, lastWar)]];
+    const sent = await Promise.allSettled(senders.map(([, promise]) => promise));
+    sent.forEach((result, i) => {
+        if (result.status === 'fulfilled') return;
+        const [stage] = senders[i];
+        console.error(`${stage} error:`, result.reason?.message);
+        reportError(result.reason, { route: '/api/h1/update', stage });
+    });
+}
 
 /**
  * Holder-guarded: the row is created by claimLease(), and started_at is
@@ -93,7 +134,7 @@ export async function GET(request) {
     }
     if (!lease)
         return successResponse(200, start, { role: 'standby', holder: HOLDER_ID });
-    const { prevEvents, lastSeasonObserved } = lease;
+    const { lastSeasonObserved } = lease;
 
     // Periodic rate-limit window cleanup (at most hourly), off the response path.
     const nowMs = Date.now();
@@ -202,18 +243,13 @@ export async function GET(request) {
         });
     }
 
-    // Deferred via after(): the event-transition check + push notifications
-    // run tied to the request lifecycle (proper error reporting + resource
-    // cleanup) without blocking the response — same pattern as the campaign
-    // and rebroadcast routes.
+    // Deferred via after(): find the war changes and send them without blocking the
+    // response, with error reporting tied to the request lifecycle.
     after(async () => {
-        const { data: snapshot, error } = await tryCatch(checkAndNotify(prevEvents));
-        if (error) {
-            console.error('Push notification error:', error.message);
-            reportError(error, { route: '/api/h1/update', stage: 'push-notify' });
-            return;
-        }
-        if (snapshot) await persistPollerState(HOLDER_ID, { prevEvents: snapshot });
+        const { error } = await tryCatch(announceChanges(lease));
+        if (!error) return;
+        console.error('War changes error:', error.message);
+        reportError(error, { route: '/api/h1/update', stage: 'war-changes' });
     });
 
     //RESPONSE

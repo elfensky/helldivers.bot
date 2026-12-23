@@ -98,6 +98,17 @@ describe('persistPollerState', () => {
         });
     });
 
+    test.each([
+        [1, true],
+        [0, false],
+    ])(
+        '%i rows written tells whether this holder still has the lease',
+        async (count, held) => {
+            vi.mocked(db.worker_heartbeat.updateMany).mockResolvedValueOnce({ count });
+            expect(await persistPollerState('h1', { lastWarPushed: 162 })).toBe(held);
+        },
+    );
+
     test('persists the fronts baseline', async () => {
         const fronts = { season: 163, factions: [] };
         await persistPollerState('h1', { prevFronts: fronts });

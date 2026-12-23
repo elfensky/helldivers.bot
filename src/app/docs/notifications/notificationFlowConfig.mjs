@@ -63,7 +63,7 @@ export const notificationFlowConfig = createFlowConfig({
                 {
                     type: 'text',
                     content:
-                        '1. Validate bearer token\n2. claimLease() (a standby replica stops here)\n3. updateStatus() \u2192 DB writes\n4. updateSeason() \u2192 snapshot sync\n5. checkAndNotify() (async, non-blocking)',
+                        '1. Validate bearer token\n2. claimLease() (a standby replica stops here)\n3. updateStatus() \u2192 DB writes\n4. updateSeason() \u2192 snapshot sync\n5. detectWarChanges() and notifyPush() (after the response)',
                 },
             ],
         },
@@ -123,7 +123,7 @@ export const notificationFlowConfig = createFlowConfig({
                 {
                     type: 'text',
                     content:
-                        'Pure function that compares previous and current event arrays. Used by both client (LiveToasts) and server (pushNotifier).',
+                        'Pure function that compares previous and current event arrays. Used by both client (LiveToasts) and server (detectWarChanges).',
                 },
                 {
                     type: 'table',
@@ -175,7 +175,7 @@ export const notificationFlowConfig = createFlowConfig({
                 {
                     type: 'text',
                     content:
-                        'Server-side change detection that runs after each update cycle (fire-and-forget). Compares against the previous event snapshot in the lease row (worker_heartbeat.prev_events) and sends web-push notifications on transitions.',
+                        'Runs after each update cycle. detectWarChanges() compares the wars with the baselines in the lease row and notifyPush() sends battle, war and faction changes through web-push.',
                 },
                 {
                     type: 'table',

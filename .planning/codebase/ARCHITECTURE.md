@@ -29,8 +29,8 @@
 ┌───────────────────────────────────┐   ┌─────────────────────────────────┐
 │  h1_* NORMALIZED TABLES            │   │  PUSH / TOAST NOTIFICATIONS     │
 │  h1_season, h1_status,             │   │  `src/update/pushNotifier.mjs`  │
-│  h1_statistic, h1_event,           │   │  detectChanges() diff vs        │
-│  h1_event_progress                 │   │  lease-stored prevEvents        │
+│  h1_statistic, h1_event,           │   │  detectWarChanges() diff vs     │
+│  h1_event_progress                 │   │  lease-stored baselines         │
 │  `prisma/schema.prisma`            │   └─────────────────────────────────┘
 └───────────┬─────────────────────────────────────────────────────────────┘
             │ read
@@ -53,7 +53,9 @@
 | Update route | Orchestrates one poll: lease claim, status/season update, closing pass, push, heartbeat | `src/app/api/h1/update/route.js` |
 | Status updater | Validates + bucket-upserts `get_campaign_status` payload | `src/update/status.mjs` |
 | Season updater | Validates + bucket-upserts `get_snapshots` payload (events, statistics, season anchor) | `src/update/season.mjs` |
-| Push notifier | Diffs event snapshots, sends web-push, dedups via lease-stored `prevEvents` | `src/update/pushNotifier.mjs` |
+| War loader | Reads the two newest wars; repeats the closing pass while the last war is unclear | `src/update/warState.mjs` |
+| Change detector | Finds battle, war, faction and sector changes against the lease-stored baselines | `src/update/warChanges.mjs` |
+| Push notifier | Filters the list of the detector and sends web-push | `src/update/pushNotifier.mjs` |
 | Bucketing helper | Groups poll timestamps into fixed-width buckets shared by both write paths | `src/shared/utils/bucketing.mjs` |
 | DB queries | Upsert/read functions against `h1_*` tables (one file per query) | `src/db/queries/*.mjs` |
 | Live map projection | Filters active events, computes sector ownership, single source shared by `/api/h1/live` and `/api/v1/h1/map` | `src/shared/utils/game/computeMapState.mjs` |
@@ -71,7 +73,7 @@
 - Single source of truth for wire-format reconstruction: no raw-cache tables, the rebroadcast/public APIs derive legacy-shaped JSON from normalized rows on read.
 - Time-bucketed upsert instead of append-only event log for timeseries tables (`h1_status`, `h1_statistic`, `h1_event_progress`).
 - Coordination via Postgres (`worker_heartbeat` row), not an external lock service — deliberate choice noted in `src/update/lease.mjs` ("Not pg_advisory_lock: those are bound to a session, and Prisma pools connections").
-- Cross-cutting poller state (`prevEvents`, `lastSeasonObserved`) lives in the database row that the lease already serializes, so a handover between replicas is exactly-once instead of miss-or-duplicate.
+- Cross-cutting poller state (`prevEvents`, `prevFronts`, `lastWarPushed`, `lastSeasonObserved`) lives in the database row that the lease already serializes, so a handover between replicas is exactly-once instead of miss-or-duplicate.
 
 ## Layers
 
@@ -91,7 +93,7 @@
 
 **Update/ingestion layer:**
 - Purpose: fetch upstream data, validate, and bucket-upsert into normalized tables
-- Location: `src/update/*.mjs` (`status.mjs`, `season.mjs`, `fetch.mjs`, `pushNotifier.mjs`)
+- Location: `src/update/*.mjs` (`status.mjs`, `season.mjs`, `fetch.mjs`, `warState.mjs`, `warChanges.mjs`, `pushNotifier.mjs`)
 - Contains: orchestration functions called by the update route; Zod validation happens here before any DB write
 - Depends on: `src/validators/*.mjs`, `src/db/queries/*.mjs`, `src/shared/utils/bucketing.mjs`
 - Used by: `src/app/api/h1/update/route.js`, on-demand backfill in `src/features/archives/reseedSeason.mjs`, `/archives` page
@@ -129,7 +131,7 @@
 6. `persistPollerState(HOLDER_ID, { lastSeasonObserved })` writes the new season back into the lease row so the next poll (possibly on a different holder) knows the boundary.
 7. `updateSeason(statusData.season, { protectedBucket })` (`src/update/season.mjs`) fetches `get_snapshots`, Zod-validates, and bucket-upserts `h1_event`, `h1_season` (season anchor with inlined arrays) and `h1_status` only; it writes neither `h1_statistic` nor `h1_event_progress` (`season.mjs:10-12`) — passing `protectedBucket` so a stale snapshot bucket can't clobber the fresher `updateStatus()` write for the same bucket.
 8. Non-fatal per-call warnings from either updater are logged and reported to GlitchTip (not thrown) so partial degradation stays visible without failing the poll.
-9. `after(async () => { checkAndNotify(prevEvents) })` runs post-response: diffs the new event snapshot against the lease-stored `prevEvents`, fires web-push via `src/update/pushNotifier.mjs`, and persists the new snapshot back to the lease row — deferred so push delivery doesn't block the poll's response time.
+9. `announceChanges(lease)` runs post-response in `after()`: loads the wars, finds the changes with `detectWarChanges()`, persists the new baselines to the lease row, then sends (`notifyPush()`). It saves first, so a crash loses a message and does not repeat it.
 10. `writeHeartbeat()` updates `worker_heartbeat.last_beat` / `poll_duration_ms` / `last_error`, guarded to only update the current holder's own row.
 
 ### Live read path (dashboard)
