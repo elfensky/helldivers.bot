@@ -71,6 +71,15 @@ describe('auth privilege escalation guards', () => {
         expect(role.defaultValue).toBe('user');
     });
 
+    test('a ban reaches the guards, and a client cannot change it', async () => {
+        const config = await loadAuthConfig();
+        const { parseUserOutput } = await vi.importActual('better-auth/db');
+
+        // The real output filter: it drops each column that the config does not declare.
+        expect(parseUserOutput(config, { id: 'u1', banned: true }).banned).toBe(true);
+        expect(config.user.additionalFields.banned.input).toBe(false);
+    });
+
     test('the Gravatar opt-in is off by default; the user may set it (#706)', async () => {
         const config = await loadAuthConfig();
         expect(config.user.additionalFields.gravatarOptIn).toEqual({

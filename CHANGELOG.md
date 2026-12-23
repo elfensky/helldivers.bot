@@ -17,6 +17,7 @@ has no tag.
 - **Better:** The diagrams in the docs have bold titles and clearer line labels.
 - **Better:** The Discord settings open at once. Only the list of roles can come a moment later.
 - **Fixed:** With 10 Discord channels, you can connect one of them again. Before, the page refused it.
+- **Fixed:** A banned account can no longer use its profile. Before, a ban had no effect on an open session.
 - **Fixed:** If you cannot disconnect a way to sign in, the page now tells you why. Before, nothing happened.
 
 <details>
@@ -44,6 +45,12 @@ has no tag.
   ping field.
 - `Button` has the variants `solid`, `outline` and `quiet`, and `buttonClass()` gives a link the same look. The new
   `Card` holds the title row and the rows of a settings block.
+
+### Fixed
+
+- `banned` is declared in `user.additionalFields` of `src/auth.js`. better-auth drops undeclared columns from the
+  session, so the ban check never saw a ban. `requireSession()` now refuses a banned user too, so server actions and
+  API routes do the same. API keys of a banned user are not affected.
 
 ### Removed
 
