@@ -4,7 +4,7 @@ const BODY = `
     subgraph Frontend["FRONTEND"]
         dash["<b>Dashboard</b><br/>Live campaign view"]
         archives["<b>/archives</b><br/>War history"]
-        profile["<b>/profile</b><br/>Account & API keys"]
+        profile["<b>/profile</b><br/>Account, Discord & API keys"]
         docs["<b>/docs</b><br/>Documentation"]
     end
 

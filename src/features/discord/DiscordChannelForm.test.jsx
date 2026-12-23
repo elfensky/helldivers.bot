@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import DiscordChannelForm from '@/features/discord/DiscordChannelForm';
 import {
     removeDiscordChannel,
@@ -35,15 +35,17 @@ const CHANNEL = {
     ],
 };
 
-const show = (channel = {}, ownDiscordId = OWN) =>
-    render(
-        <DiscordChannelForm
-            channel={{ ...CHANNEL, ...channel }}
-            ownDiscordId={ownDiscordId}
-        />,
+/** Shows the open card; `roles` arrives like the answer of Discord. */
+const show = ({ roles = CHANNEL.roles, ...channel } = {}, ownDiscordId = OWN) => {
+    const row = { ...CHANNEL, ...channel, roles: Promise.resolve(roles) };
+    return act(async () =>
+        render(
+            <DiscordChannelForm channel={row} ownDiscordId={ownDiscordId} isConnected />,
+        ),
     );
+};
 const click = (name) => fireEvent.click(screen.getByRole('button', { name }));
-const pingChoice = () => screen.getByLabelText('Ping');
+const pingChoice = () => screen.getByLabelText('Who gets a ping?');
 const options = () => [...pingChoice().options].map((option) => option.text);
 const sentForm = (action) => Object.fromEntries(vi.mocked(action).mock.calls[0][1]);
 
@@ -55,8 +57,8 @@ beforeEach(() => {
 });
 
 describe('DiscordChannelForm', () => {
-    test('shows the stored toggles in order', () => {
-        show();
+    test('shows the stored toggles in order', async () => {
+        await show();
         const boxes = screen.getAllByRole('checkbox');
         expect(boxes.map((box) => [box.name, box.checked])).toEqual([
             ['war_won', true],
@@ -69,8 +71,8 @@ describe('DiscordChannelForm', () => {
         expect(screen.getByRole('checkbox', { name: /^War won/ })).toBe(boxes[0]);
     });
 
-    test('links to the channel in Discord', () => {
-        show();
+    test('links to the channel in Discord', async () => {
+        await show();
         const link = screen.getByRole('link', { name: /open/i });
         expect(link).toHaveAttribute(
             'href',
@@ -83,40 +85,42 @@ describe('DiscordChannelForm', () => {
         ['nobody', {}, 'Nobody'],
         ['the own account', { ping_type: 'user', ping_id: OWN }, 'Me'],
         ['a role', { ping_type: 'role', ping_id: ROLE }, '@Mods'],
-    ])('shows %s as the stored ping', (_name, ping, text) => {
-        show(ping);
+    ])('shows %s as the stored ping', async (_name, ping, text) => {
+        await show(ping);
         expect(pingChoice()).toHaveDisplayValue(text);
     });
 
-    test('offers nobody, the own account and the roles of the server', () => {
-        show();
+    test('offers nobody, the own account and the roles of the server', async () => {
+        await show();
         expect(options()).toEqual(['Nobody', 'Me', '@Mods', '@Recruit']);
     });
 
-    test('"Me" needs a Discord sign-in', () => {
-        show({}, null);
+    test('"Me" needs a Discord sign-in', async () => {
+        await show({}, null);
         expect(options()).toEqual(['Nobody', '@Mods', '@Recruit']);
     });
 
-    test('without the roles it tells what to do and keeps the saved role', () => {
-        show({ roles: null, ping_type: 'role', ping_id: ROLE });
+    test('without the roles it tells what to do and keeps the saved role', async () => {
+        await show({ roles: null, ping_type: 'role', ping_id: ROLE });
         expect(pingChoice()).toHaveValue(ROLE);
         expect(options()).toEqual(['Nobody', 'Me', 'Saved role (name unknown)']);
-        expect(pingChoice()).toHaveAccessibleDescription(/Add to Discord/);
+        expect(pingChoice()).toHaveAccessibleDescription(/connect this channel again/);
     });
 
-    test('a role that Discord does not list stays selected', () => {
-        show({ ping_type: 'role', ping_id: '444444444444444444' });
+    test('a role that Discord does not list stays selected', async () => {
+        await show({ ping_type: 'role', ping_id: '444444444444444444' });
         expect(pingChoice()).toHaveDisplayValue('Saved role (name unknown)');
-        expect(pingChoice()).not.toHaveAccessibleDescription(/Add to Discord/);
+        expect(pingChoice()).not.toHaveAccessibleDescription(
+            /connect this channel again/,
+        );
     });
 
     test('saves what the form shows', async () => {
-        show();
+        await show();
         fireEvent.click(screen.getByRole('checkbox', { name: /^Sectors/ }));
         fireEvent.change(pingChoice(), { target: { value: ROLE } });
         click('Save');
-        expect(await screen.findByRole('status')).toHaveTextContent('Saved');
+        await screen.findByText(/^Saved\./);
         expect(sentForm(saveDiscordChannel)).toMatchObject({
             id: CHANNEL.id,
             label: 'War room',
@@ -130,21 +134,77 @@ describe('DiscordChannelForm', () => {
 
     test('an error keeps what the user typed', async () => {
         vi.mocked(saveDiscordChannel).mockResolvedValue({ errors: { ping: 'Bad ping' } });
-        show();
-        fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'Mods' } });
+        await show();
+        fireEvent.change(screen.getByLabelText('Name on this page'), {
+            target: { value: 'Mods' },
+        });
         fireEvent.change(pingChoice(), { target: { value: ROLE } });
         click('Save');
 
         expect(await screen.findByRole('alert')).toHaveTextContent('Bad ping');
         expect(pingChoice()).toHaveValue(ROLE);
         expect(pingChoice()).toBeInvalid();
-        expect(screen.getByLabelText('Label')).toHaveValue('Mods');
+        expect(screen.getByLabelText('Name on this page')).toHaveValue('Mods');
+    });
+
+    test('a change must be saved before a test', async () => {
+        const { container } = await show();
+        const testButton = screen.getByRole('button', { name: 'Send a test' });
+        fireEvent.click(screen.getByRole('checkbox', { name: /^Sectors/ }));
+        expect(screen.getByRole('status')).toHaveTextContent('Not saved yet');
+        expect(testButton).toBeDisabled();
+        expect(container.querySelector('form[data-unsaved]')).not.toBeNull();
+
+        click('Save');
+        await screen.findByText(/^Saved\./);
+        expect(testButton).toBeEnabled();
+        expect(container.querySelector('form[data-unsaved]')).toBeNull();
+    });
+
+    test('a failed save leaves the change unsaved', async () => {
+        vi.mocked(saveDiscordChannel).mockResolvedValue({
+            errors: { label: 'Bad name' },
+        });
+        const { container } = await show();
+        fireEvent.click(screen.getByRole('checkbox', { name: /^Sectors/ }));
+        click('Save');
+        await screen.findByRole('alert');
+        expect(container.querySelector('form[data-unsaved]')).not.toBeNull();
+    });
+
+    // An empty list would select "Nobody", and Save would then remove the ping.
+    test('keeps the saved ping while Discord is slow', async () => {
+        const row = {
+            ...CHANNEL,
+            ping_type: 'role',
+            ping_id: ROLE,
+            roles: new Promise(() => {}),
+        };
+        await act(async () =>
+            render(<DiscordChannelForm channel={row} ownDiscordId={OWN} isConnected />),
+        );
+        expect(pingChoice()).toBeDisabled();
+        click('Save');
+        await screen.findByText(/^Saved\./);
+        expect(sentForm(saveDiscordChannel).pingChoice).toBe(ROLE);
+    });
+
+    test.each([
+        [
+            'news and ping',
+            { ping_type: 'role', ping_id: ROLE },
+            'Posts: War won, Battles. Pings a role.',
+        ],
+        ['no news', { war_won: false, battles: false }, /^Posts nothing\./],
+    ])('the closed card says the %s', async (_name, channel, text) => {
+        await show(channel);
+        expect(screen.getByText(text)).toBeInTheDocument();
     });
 
     test('sends a test', async () => {
-        show();
-        click('Send test');
-        expect(await screen.findByRole('status')).toHaveTextContent('Test sent');
+        await show();
+        click('Send a test');
+        await screen.findByText(/^Test sent\./);
         expect(sentForm(testDiscordChannel).id).toBe(CHANNEL.id);
         expect(saveDiscordChannel).not.toHaveBeenCalled();
     });
@@ -154,23 +214,23 @@ describe('DiscordChannelForm', () => {
             errors: { general: 'Also delete the webhook in Discord' },
             removed: true,
         });
-        show();
-        click('Remove');
+        await show();
+        click('Stop news in this channel');
         expect(await screen.findByRole('alert')).toHaveTextContent('Also delete');
         expect(screen.queryByRole('button')).toBeNull();
     });
 
-    test('asks before it removes', () => {
+    test('asks before it removes', async () => {
         vi.mocked(window.confirm).mockReturnValue(false);
-        show();
-        click('Remove');
+        await show();
+        click('Stop news in this channel');
         expect(removeDiscordChannel).not.toHaveBeenCalled();
     });
 
-    test('each control is tracked', () => {
-        const { container } = show({ ping_type: 'role', ping_id: ROLE });
+    test('each control is tracked', async () => {
+        const { container } = await show({ ping_type: 'role', ping_id: ROLE });
         for (const control of container.querySelectorAll(
-            'a, button, select, input:not([type="hidden"])',
+            'a, button, select, summary, input:not([type="hidden"])',
         ))
             expect(control.dataset.umamiEvent, control.outerHTML).toMatch(/^discord-/);
     });
@@ -178,12 +238,14 @@ describe('DiscordChannelForm', () => {
     test('a lost connection shows a message and keeps the form', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         vi.mocked(saveDiscordChannel).mockRejectedValue(new TypeError('Failed to fetch'));
-        show();
-        fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'Mods' } });
+        await show();
+        fireEvent.change(screen.getByLabelText('Name on this page'), {
+            target: { value: 'Mods' },
+        });
         click('Save');
         expect(await screen.findByRole('alert')).toHaveTextContent(
             'did not get an answer',
         );
-        expect(screen.getByLabelText('Label')).toHaveValue('Mods');
+        expect(screen.getByLabelText('Name on this page')).toHaveValue('Mods');
     });
 });

@@ -12,7 +12,7 @@ import { z } from 'zod';
  *
  * @typedef {{ id: string, token: string }} WebhookRef
  * @typedef {{ id: string, name: string }} Role
- * @typedef {WebhookRef & { guild_id: string, channel_id: string, name: string | null }} NewWebhook
+ * @typedef {WebhookRef & { guild_id: string, channel_id: string, name: string | null, guildName?: string }} NewWebhook
  */
 
 const API = 'https://discord.com/api/v10';
@@ -29,6 +29,8 @@ const tokenAnswer = z.object({
         channel_id: discordId,
         name: z.string().nullable(),
     }),
+    // Discord documents it for a bot that joins, not for this mix of scopes, so it is optional.
+    guild: z.object({ name: z.string() }).optional().catch(undefined),
 });
 const rolesAnswer = z.array(
     z.object({
@@ -131,7 +133,8 @@ export async function exchangeCode(code, redirectUri) {
             redirect_uri: redirectUri,
         }),
     });
-    return (await readAnswer(response, tokenAnswer))?.webhook ?? null;
+    const answer = await readAnswer(response, tokenAnswer);
+    return answer && { ...answer.webhook, guildName: answer.guild?.name };
 }
 
 /**

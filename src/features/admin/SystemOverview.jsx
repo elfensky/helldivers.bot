@@ -2,7 +2,7 @@ import { format } from 'timeago.js';
 import { getSystemStats } from '@/features/admin/actions.mjs';
 import { formatUptime } from '@/shared/utils/format/formatUptime.mjs';
 import { formatNumber } from '@/shared/utils/format/formatNumber.mjs';
-import RefreshButton from '@/features/admin/RefreshButton';
+import Card from '@/shared/components/Card';
 
 const ROLE_LABEL = { poller: 'Poller', standby: 'Standby', web: 'Web only' };
 const HEALTH_COLOR = {
@@ -38,18 +38,9 @@ export default async function SystemOverview() {
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-                <h3 className="font-mono text-small text-text-muted uppercase">
-                    System Overview
-                </h3>
-                <RefreshButton />
-            </div>
-
-            <h4 className="font-mono text-small text-text-muted uppercase">
-                Replicas · {replicas.length}
-            </h4>
+            <h2 className="text-h2! sm:text-h3!">Replicas · {replicas.length}</h2>
             {replicas.length === 0 ?
-                <p className="text-small text-text-muted">
+                <p className="text-small text-text/75">
                     No replica has reported in the last 5 minutes.
                 </p>
             :   <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-3">
@@ -63,11 +54,11 @@ export default async function SystemOverview() {
                 <details className="border border-dashed border-ghost">
                     <summary
                         data-umami-event="debug-replicas-gone-toggle"
-                        className="cursor-pointer px-3 py-2 font-mono text-small text-text-muted uppercase"
+                        className="cursor-pointer px-3 py-2 font-mono text-small text-text/75 uppercase"
                     >
                         Gone in the last 24 h ({gone.length})
                     </summary>
-                    <ul className="flex flex-col gap-1 px-3 pb-3 font-mono text-small text-text-muted">
+                    <ul className="flex flex-col gap-1 px-3 pb-3 font-mono text-small text-text/75">
                         {gone.map((row) => (
                             <li key={row.id} className="break-words">
                                 {row.host} · v{row.version} · last seen{' '}
@@ -84,7 +75,7 @@ export default async function SystemOverview() {
                 </div>
             )}
             {skew && !skew.alert && (
-                <div className="border border-ghost bg-surface-1 p-3 text-small text-text-muted">
+                <div className="border border-ghost bg-surface-1 p-3 text-small text-text/75">
                     Rollout in progress: {versions} live.
                 </div>
             )}
@@ -95,7 +86,7 @@ export default async function SystemOverview() {
             )}
             {heartbeat?.last_error && (
                 <div className="border border-danger bg-surface-1 p-3 text-body text-danger">
-                    <span className="font-mono text-small text-text-muted uppercase">
+                    <span className="font-mono text-small text-text/75 uppercase">
                         Last Error:{' '}
                     </span>
                     {heartbeat.last_error}
@@ -103,7 +94,7 @@ export default async function SystemOverview() {
             )}
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-                <Section title="Health" className="md:col-span-2 lg:col-span-1">
+                <Card title="Health" className="md:col-span-2 lg:col-span-1">
                     <KvTable
                         rows={[
                             [
@@ -125,8 +116,8 @@ export default async function SystemOverview() {
                             ],
                         ]}
                     />
-                </Section>
-                <Section title="Game data">
+                </Card>
+                <Card title="Game data">
                     <KvTable
                         rows={[
                             [
@@ -138,8 +129,8 @@ export default async function SystemOverview() {
                             ['Seasons stored', seasonsStored],
                         ]}
                     />
-                </Section>
-                <Section title="Community">
+                </Card>
+                <Card title="Community">
                     <KvTable
                         rows={[
                             ['Users', totalUsers],
@@ -147,7 +138,7 @@ export default async function SystemOverview() {
                             ['Push subscribers', pushSubscribers],
                         ]}
                     />
-                </Section>
+                </Card>
             </div>
         </div>
     );
@@ -164,9 +155,7 @@ function ReplicaCard({ replica }) {
         <div className="grid grid-cols-[minmax(0,1fr)_var(--card-accent-width)] border border-ghost bg-surface-1">
             <div className="min-w-0 p-3">
                 <p className="mb-0! font-mono text-small uppercase">
-                    <span
-                        className={role === 'poller' ? 'text-primary' : 'text-text-muted'}
-                    >
+                    <span className={role === 'poller' ? 'text-primary' : 'text-text/75'}>
                         {ROLE_LABEL[role]}
                     </span>
                     {late && <span className="text-warning"> · Late</span>}
@@ -177,7 +166,7 @@ function ReplicaCard({ replica }) {
                 >
                     {host}
                 </p>
-                <p className="mt-1 mb-0! flex flex-wrap gap-x-3 font-mono text-small text-text-muted">
+                <p className="mt-1 mb-0! flex flex-wrap gap-x-3 font-mono text-small text-text/75">
                     <span className="whitespace-nowrap">v{version}</span>
                     <span className="whitespace-nowrap">
                         up {formatUptime(started_at)}
@@ -190,18 +179,9 @@ function ReplicaCard({ replica }) {
     );
 }
 
-function Section({ title, className = '', children }) {
-    return (
-        <section className={`flex min-w-0 flex-col gap-2 ${className}`}>
-            <h4 className="font-mono text-small text-text-muted uppercase">{title}</h4>
-            {children}
-        </section>
-    );
-}
-
 function KvTable({ rows }) {
     return (
-        <div className="overflow-x-auto border border-ghost bg-surface-1">
+        <div className="overflow-x-auto">
             <table className="w-full">
                 <tbody>
                     {rows.map(([label, value, valueClass = 'text-primary']) => (
@@ -211,7 +191,7 @@ function KvTable({ rows }) {
                         >
                             <th
                                 scope="row"
-                                className="p-3 text-left font-mono text-small font-normal whitespace-nowrap text-text-muted uppercase"
+                                className="p-3 text-left font-mono text-small font-normal whitespace-nowrap text-text/75 uppercase"
                             >
                                 {label}
                             </th>

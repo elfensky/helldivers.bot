@@ -64,7 +64,7 @@ export default function UserSection() {
                 href="/profile"
                 prefetch={false}
                 data-umami-event="nav-profile"
-                className="flex items-center opacity-70 transition-[opacity,transform] hover:opacity-100 active:scale-95"
+                className="-m-2.5 flex items-center p-2.5 opacity-70 transition-[opacity,transform] hover:opacity-100 active:scale-95"
             >
                 <Avatar
                     srcs={avatarUrls}
@@ -74,7 +74,10 @@ export default function UserSection() {
                     priority
                 />
             </Link>
-            <SignOut />
+            {/* On a phone, Sign out is on the profile page. */}
+            <span className="hidden sm:block">
+                <SignOut />
+            </span>
         </div>
     );
 }

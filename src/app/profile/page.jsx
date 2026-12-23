@@ -1,55 +1,77 @@
-import { auth } from '@/auth';
-import { headers } from 'next/headers';
-import { redirect } from 'next/navigation';
-import { Suspense } from 'react';
+import Link from 'next/link';
 import db from '@/db/db';
+import AccountActions from '@/features/account/AccountActions';
+import ConnectLink from '@/features/discord/ConnectLink';
+import { requireProfileUser } from '@/features/account/requireProfileUser.mjs';
+import { buttonClass } from '@/shared/components/Button/Button';
+import Card, { CardBody, CardRow } from '@/shared/components/Card';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
-import { getAvatarUrls } from '@/shared/utils/avatar.mjs';
-import AdminSection from '@/features/admin/AdminSection';
-import AccountSection from '@/features/account/AccountSection';
-import DiscordSection from '@/features/discord/DiscordSection';
-import { ROLE } from '@/shared/enums/roles.mjs';
 
 /**
- * @param {{ searchParams: Promise<{ discord?: string | string[] }> }} props - `discord` is the result of a new channel connection.
+ * The account, with the way to Discord on top.
+ *
+ * @param {{ searchParams: Promise<{ error?: string | string[] }> }} props - `error` comes from better-auth when a sign-in service was not added.
  */
-export default async function ProfilePage({ searchParams }) {
-    if (!auth) redirect('/');
+export default async function AccountPage({ searchParams }) {
+    const user = await requireProfileUser();
 
-    const session = await auth.api.getSession({ headers: await headers() });
-    if (!session?.user) redirect('/sign-in');
-    const user = session.user;
-    // `role` is a custom BetterAuth additionalField (and a real DB column) not
-    // reflected in the inferred session-user type — see auth.js / prisma schema.
-    const isAdmin = /** @type {{ role?: string }} */ (user).role === ROLE.ADMIN;
-
-    const { data: accounts, error } = await tryCatch(
-        db.account.findMany({
-            where: { userId: user.id },
-            select: { id: true, providerId: true },
-        }),
+    const { data, error } = await tryCatch(
+        Promise.all([
+            db.account.findMany({
+                where: { userId: user.id },
+                select: { id: true, providerId: true },
+            }),
+            db.discord_webhook.count({ where: { user_id: user.id } }),
+            db.ApiKey.count({ where: { userId: user.id } }),
+        ]),
     );
     if (error) throw error;
-
-    const providers = accounts.map((a) => ({
-        id: a.id,
-        providerId: a.providerId,
-    }));
-    const avatarUrls = await getAvatarUrls(user);
+    const [accounts, channels, keys] = data;
 
     return (
         <div className="flex flex-col gap-6">
-            {isAdmin && <AdminSection currentUserId={user.id} />}
-            <AccountSection
-                user={user}
-                avatarUrls={avatarUrls}
-                providers={providers}
-                canUnlink={providers.length > 1}
+            <h1>Account</h1>
+
+            <Card title="War news in your Discord server">
+                <CardBody>
+                    <p className="mb-0!">
+                        {channels ?
+                            `${channels} ${channels === 1 ? 'channel is' : 'channels are'} connected.`
+                        :   'Hellbot posts in a channel of your choice when a war is won, and more if you want.'
+                        }
+                    </p>
+                    {channels ?
+                        <Link
+                            href="/profile/discord"
+                            prefetch={false}
+                            data-umami-event="profile-open-discord"
+                            className={buttonClass('solid', 'touch')}
+                        >
+                            Manage channels
+                        </Link>
+                    :   <ConnectLink variant="solid">Add to Discord</ConnectLink>}
+                </CardBody>
+            </Card>
+
+            <Card title="For developers">
+                <CardRow label="API keys" hint={`${keys} of 5 in use`}>
+                    <Link
+                        href="/profile/api-keys"
+                        prefetch={false}
+                        aria-label="Open API keys"
+                        data-umami-event="profile-open-api-keys"
+                        className={buttonClass('outline', 'touch')}
+                    >
+                        Open
+                    </Link>
+                </CardRow>
+            </Card>
+
+            <AccountActions
+                user={{ id: user.id, gravatarOptIn: user.gravatarOptIn }}
+                providers={accounts}
+                linkFailed={Boolean((await searchParams).error)}
             />
-            {/* It asks Discord for the roles, and a slow Discord must not hold the page. */}
-            <Suspense fallback={null}>
-                <DiscordSection result={(await searchParams).discord} />
-            </Suspense>
         </div>
     );
 }

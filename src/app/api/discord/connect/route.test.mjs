@@ -6,7 +6,8 @@ import { GET, POST } from '@/app/api/discord/connect/route';
 
 vi.mock('@/shared/utils/api/authGuards.mjs', () => ({ requireSession: vi.fn() }));
 
-const connect = () => GET(new NextRequest('http://localhost:3000/api/discord/connect'));
+const connect = (query = '') =>
+    GET(new NextRequest(`http://localhost:3000/api/discord/connect${query}`));
 
 describe('GET /api/discord/connect', () => {
     beforeEach(() => {
@@ -28,16 +29,22 @@ describe('GET /api/discord/connect', () => {
     test('a user with 10 channels cannot start', async () => {
         vi.mocked(db.discord_webhook.count).mockResolvedValue(10);
         const res = await connect();
-        expect(res.headers.get('location')).toBe('/profile?discord=limit');
+        expect(res.headers.get('location')).toBe('/profile/discord?discord=limit');
         expect(db.discord_webhook.count).toHaveBeenCalledWith({
             where: { user_id: 'u1' },
         });
     });
 
+    test('a user with 10 channels can repair one of them', async () => {
+        vi.mocked(db.discord_webhook.count).mockResolvedValue(10);
+        const res = await connect('?again=1');
+        expect(res.headers.get('location')).toMatch(/^https:\/\/discord\.com\//);
+    });
+
     test('without the Discord application it fails', async () => {
         vi.stubEnv('AUTH_DISCORD_ID', '');
         const res = await connect();
-        expect(res.headers.get('location')).toBe('/profile?discord=failed');
+        expect(res.headers.get('location')).toBe('/profile/discord?discord=failed');
     });
 
     test('opens the channel menu of Discord with a one-time state', async () => {

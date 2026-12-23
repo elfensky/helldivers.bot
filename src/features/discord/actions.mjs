@@ -7,6 +7,7 @@ import { TOGGLES } from '@/features/discord/toggles.mjs';
 import { requireSession } from '@/shared/utils/api/authGuards.mjs';
 import { checkRateLimit } from '@/shared/utils/api/rateLimit.mjs';
 import { deleteWebhook, getGuildRoles, postWebhook } from '@/shared/utils/discordApi.mjs';
+import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 import { discordBody } from '@/update/discordNotifier.mjs';
 
 /**
@@ -56,8 +57,9 @@ async function getRoles(userId, guildIds) {
 }
 
 /**
- * The connected channels of the user, without the token. `roles` is null if Discord does
- * not give the roles of the server.
+ * The connected channels of the user, without the token. `roles` is a promise, because
+ * Discord can be slow and must not hold the page. It gives null if Discord does not give
+ * the roles of the server, and it never rejects.
  */
 export async function getDiscordChannels() {
     const { user, error } = await requireSession();
@@ -84,15 +86,17 @@ export async function getDiscordChannels() {
         }),
         getOwnDiscordId(user.id),
     ]);
-    const roles = await getRoles(
-        user.id,
-        channels.map(({ guild_id }) => guild_id),
+    const roles = tryCatch(
+        getRoles(
+            user.id,
+            channels.map(({ guild_id }) => guild_id),
+        ),
     );
     return {
         data: {
             channels: channels.map((channel) => ({
                 ...channel,
-                roles: roles.get(channel.guild_id) ?? null,
+                roles: roles.then(({ data }) => data?.get(channel.guild_id) ?? null),
             })),
             ownDiscordId,
         },
