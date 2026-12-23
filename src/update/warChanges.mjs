@@ -170,8 +170,9 @@ export function detectWarChanges({ prevEvents, prevFronts, wars }) {
  * @returns {number}
  */
 export function startMarker(wars) {
-    if (wars.length === 0) return 0;
-    return wars.find(warResult)?.season ?? wars[0].season - 1;
+    const [newest] = wars;
+    if (!newest) return 0;
+    return warResult(newest) ? newest.season : newest.season - 1;
 }
 
 /**
