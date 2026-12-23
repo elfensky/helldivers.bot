@@ -347,17 +347,17 @@ getGravatarUrl(email: string): string
 2. SHA-256-hashes the normalized string with the Web Crypto API (`crypto.subtle.digest`), so it runs in Node, browsers and edge runtimes.
 3. Returns `https://www.gravatar.com/avatar/{hash}?s=64&d=404`. Gravatar answers 404 when the email has no picture.
 
-Size parameter is hardcoded to 64px. Only `getAvatarUrl` calls it.
+Size parameter is hardcoded to 64px. Only `getAvatarUrls` calls it.
 
-### `getAvatarUrl(user)`
+### `getAvatarUrls(user)`
 
 `src/shared/utils/avatar.mjs`
 
 ```ts
-getAvatarUrl(user: { image?: string | null, email?: string | null, gravatarOptIn?: boolean }): Promise<string | null>
+getAvatarUrls(user: { image?: string | null, email?: string | null, gravatarOptIn?: boolean }): Promise<string[]>
 ```
 
-The one avatar rule for the profile page and the header (`UserSection`): the Gravatar URL when `user.gravatarOptIn` is true, else the sign-in provider's picture, else `null`. `Avatar` (`src/shared/components/Avatar/Avatar.jsx`) shows the picture, or the user's initials when there is none or it does not load. The Gravatar switch on the profile page is off by default (#706): the email hash goes to Automattic in the US without a transfer safeguard, so it needs explicit consent. Next.js `<Image>` fetches a Gravatar picture on the server, so the visitor's browser never contacts gravatar.com.
+The one avatar rule for the header (`UserSection`), the profile page and the admin user list. It returns the pictures to try, best first: the Gravatar URL when `user.gravatarOptIn` is true, then the sign-in provider's picture. `Avatar` (`src/shared/components/Avatar/Avatar.jsx`) shows the first one that loads, else the user's initials on a colour that comes from the name. The Gravatar switch on the profile page is off by default (#706): the email hash goes to Automattic in the US without a transfer safeguard, so it needs explicit consent. Next.js `<Image>` fetches a Gravatar picture on the server, so the visitor's browser never contacts gravatar.com.
 
 ---
 

@@ -24,9 +24,9 @@ import AccountActions from '@/features/account/AccountActions';
 
 describe('AccountActions', () => {
     const user = { id: 'user-123', name: 'Test User', email: 'test@example.com' };
-    const avatarUrl = 'https://example.com/avatar.jpg';
+    const avatarUrls = ['https://example.com/avatar.jpg'];
     const providers = ['discord'];
-    const props = { user, avatarUrl, providers };
+    const props = { user, avatarUrls, providers };
 
     beforeEach(() => {
         vi.mocked(toast.error).mockClear();

@@ -64,7 +64,7 @@ function UserRow({ user, adminCount, currentUserId }) {
         >
             <td className="p-3">
                 <div className="flex items-center gap-2">
-                    <Avatar src={user.image} name={user.name} size={24} />
+                    <Avatar srcs={user.avatarUrls} name={user.name} size={24} />
                     <div>
                         <div
                             className={`text-small text-text ${isBanned ? 'line-through' : ''}`}

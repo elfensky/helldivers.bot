@@ -218,11 +218,11 @@ export default function LegalPage() {
                         .
                     </p>
                     <p>
-                        If your sign-in provider gives no picture, the terminal shows your
-                        initials. On the profile page you can switch on your Gravatar
-                        picture. The server then sends a hash of your email address to
-                        Gravatar (Automattic Inc., United States) to fetch it; your
-                        browser does not contact Gravatar. The EU-U.S. Data Privacy
+                        The terminal shows the picture of your sign-in provider, or your
+                        initials if there is none. On the profile page you can switch on
+                        your Gravatar picture. The server then sends a hash of your email
+                        address to Gravatar (Automattic Inc., United States) to fetch it;
+                        your browser does not contact Gravatar. The EU-U.S. Data Privacy
                         Framework does not cover Gravatar, so the switch is off until you
                         turn it on, and you can turn it off at any time.
                     </p>

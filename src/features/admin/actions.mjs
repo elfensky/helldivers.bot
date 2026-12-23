@@ -31,6 +31,7 @@ export async function getAllUsers() {
                 name: true,
                 email: true,
                 image: true,
+                gravatarOptIn: true,
                 role: true,
                 banned: true,
                 createdAt: true,

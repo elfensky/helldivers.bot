@@ -12,8 +12,14 @@ import UserTableClient from '@/features/admin/UserTableClient';
 const row = { role: 'user', banned: false, accounts: [], _count: { apiKeys: 0 } };
 const image = 'https://cdn.discordapp.com/avatars/1/old.png';
 const users = [
-    { ...row, id: 'a', name: 'Dead Picture', email: 'a@example.com', image },
-    { ...row, id: 'b', name: 'No Picture', email: 'b@example.com', image: null },
+    {
+        ...row,
+        id: 'a',
+        name: 'Dead Picture',
+        email: 'a@example.com',
+        avatarUrls: [image],
+    },
+    { ...row, id: 'b', name: 'No Picture', email: 'b@example.com', avatarUrls: [] },
 ];
 
 describe('UserTableClient avatars', () => {

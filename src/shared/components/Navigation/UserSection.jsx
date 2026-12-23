@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useSession } from '@/auth-client';
 import { SignIn, SignOut } from '@/shared/components/Auth/Auth';
 import Avatar from '@/shared/components/Avatar/Avatar';
-import { getAvatarUrl } from '@/shared/utils/avatar.mjs';
+import { getAvatarUrls } from '@/shared/utils/avatar.mjs';
 import { useLiveDataContext } from '@/shared/providers/LiveDataContext.mjs';
 
 export default function UserSection() {
@@ -14,15 +14,15 @@ export default function UserSection() {
     const pathname = usePathname();
     const isProfileActive = pathname.startsWith('/profile');
     const { data: session, isPending } = useSession();
-    // undefined until `getAvatarUrl` answers; null means the user has no picture.
-    const [avatarUrl, setAvatarUrl] = useState(
-        /** @type {string | null | undefined} */ (undefined),
+    // undefined until `getAvatarUrls` answers; an empty list means no picture.
+    const [avatarUrls, setAvatarUrls] = useState(
+        /** @type {string[] | undefined} */ (undefined),
     );
     const identifiedRef = useRef(false);
 
     const user = session?.user;
     useEffect(() => {
-        if (user) getAvatarUrl(user).then(setAvatarUrl);
+        if (user) getAvatarUrls(user).then(setAvatarUrls);
     }, [user]);
 
     useEffect(() => {
@@ -54,7 +54,7 @@ export default function UserSection() {
         );
     }
 
-    if (avatarUrl === undefined) {
+    if (avatarUrls === undefined) {
         return <div className="user-section-skeleton" />;
     }
 
@@ -67,7 +67,7 @@ export default function UserSection() {
                 className="flex items-center opacity-70 transition-[opacity,transform] hover:opacity-100 active:scale-95"
             >
                 <Avatar
-                    src={avatarUrl}
+                    srcs={avatarUrls}
                     name={session.user.name}
                     size={24}
                     className={isProfileActive ? 'ring-2 ring-primary' : ''}
