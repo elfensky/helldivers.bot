@@ -7,6 +7,8 @@ import path from 'path';
 // src/__tests__/visual/README.md), so they must never run as part of
 // `npm run test:unit`.
 export default defineConfig({
+    // jsconfig.json says `jsx: preserve` for Next.js, and Vite 8.4 follows it.
+    oxc: { jsx: { runtime: 'automatic' } },
     test: {
         globals: true,
         // Vitest 5 moved the default to .vitest/attachments; the CI upload step,

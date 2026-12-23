@@ -2,12 +2,12 @@ import { buildMermaidDefinition } from '@/app/docs/_diagram.mjs';
 
 const BODY = `
     post_update["POST /api/h1/update"]
-    detect_changes["detectWarChanges()<br/><small>wars vs baselines</small>"]
-    notify_push["notifyPush()<br/><small>filter</small>"]
-    query_subs["Query push_subscription<br/><small>table</small>"]
-    web_push["web-push fan-out<br/><small>max 50 concurrent</small>"]
-    sw_push["Service Worker<br/><small>push event handler</small>"]
-    show_noti["showNotification()<br/><small>self.registration</small>"]
+    detect_changes["<b>detectWarChanges()</b><br/>wars vs baselines"]
+    notify_push["<b>notifyPush()</b><br/>filter"]
+    query_subs["<b>Query push_subscription</b><br/>table"]
+    web_push["<b>web-push fan-out</b><br/>max 50 concurrent"]
+    sw_push["<b>Service Worker</b><br/>push event handler"]
+    show_noti["<b>showNotification()</b><br/>self.registration"]
 
     post_update --> detect_changes
     detect_changes --> notify_push

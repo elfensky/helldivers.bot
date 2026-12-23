@@ -2,23 +2,23 @@ import { buildMermaidDefinition } from '@/app/docs/_diagram.mjs';
 
 const BODY = `
     subgraph Frontend["FRONTEND"]
-        dash["Dashboard<br/><small>Live campaign view</small>"]
-        archives["/archives<br/><small>War history</small>"]
-        profile["/profile<br/><small>Account & API keys</small>"]
-        docs["/docs<br/><small>Documentation</small>"]
+        dash["<b>Dashboard</b><br/>Live campaign view"]
+        archives["<b>/archives</b><br/>War history"]
+        profile["<b>/profile</b><br/>Account & API keys"]
+        docs["<b>/docs</b><br/>Documentation"]
     end
 
     subgraph Backend["BACKEND"]
-        api_live["/api/h1/live<br/><small>Polling endpoint</small>"]
-        api_rb["/api/h1/rebroadcast<br/><small>API proxy</small>"]
-        api_update["/api/h1/update<br/><small>Worker trigger</small>"]
-        auth_api["/api/auth/*<br/><small>BetterAuth OAuth</small>"]
+        api_live["<b>/api/h1/live</b><br/>Polling endpoint"]
+        api_rb["<b>/api/h1/rebroadcast</b><br/>API proxy"]
+        api_update["<b>/api/h1/update</b><br/>Worker trigger"]
+        auth_api["<b>/api/auth/*</b><br/>BetterAuth OAuth"]
     end
 
     subgraph Data["DATA LAYER"]
-        worker["Worker Thread<br/><small>Calls every UPDATE_INTERVAL s</small>"]
-        db[("PostgreSQL<br/><small>Prisma 7</small>")]
-        hd1["Official HD1 API<br/><small>api.helldiversgame.com</small>"]
+        worker["<b>Worker Thread</b><br/>Calls every UPDATE_INTERVAL s"]
+        db[("<b>PostgreSQL</b><br/>Prisma 7")]
+        hd1["<b>Official HD1 API</b><br/>api.helldiversgame.com"]
     end
 
     dash -->|"poll 10s"| api_live

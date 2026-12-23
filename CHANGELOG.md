@@ -8,6 +8,25 @@ has no tag.
 ## Unreleased
 
 - **Better:** The profile page now says that the Discord announcements stop if you remove Hellbot from your server.
+- **Better:** The diagrams in the docs have bold titles and clearer line labels.
+
+<details>
+<summary>Technical notes</summary>
+
+### Changed
+
+- All packages are at their latest version, except `prisma` 8 (`@prisma/client` has no version 8, and `better-auth`
+  accepts 7 at most) and `typescript` 7 (#555). `next` 16.4.6 to 16.5.3, `better-auth` 1.7.28 to 1.7.31,
+  `@sentry/nextjs` 11.19.0 to 11.29.0, `axios` 1.21.1 to 1.23.0. This closes the open Dependabot alerts for
+  `vite`, `mysql2`, `dompurify` and `semver` (an override for `@serwist/next`).
+- `mermaid` 13 draws labels as SVG text: the definitions use `<b>` in place of `<small>`, and `MermaidDiagram`
+  finds nodes, edges and edge labels by `data-id`. `dompurify` is no longer installed.
+- `web-push` 4 has named exports only. `pushNotifier.contract.test.mjs` uses the real module, because the other
+  tests mock it.
+- `playwright` 1.66.1, together with the image of the visual tests. The Vitest configs set the JSX runtime,
+  because Vite 8.4 follows `jsx: preserve` in `jsconfig.json`.
+
+</details>
 
 ## 0.103.0 - 2026-12-23
 

@@ -2,24 +2,24 @@ import { buildMermaidDefinition } from '@/app/docs/_diagram.mjs';
 
 const BODY = `
     %% Server
-    worker["Worker Thread<br/><small>polls every ~20s</small>"]
-    update["Update Route<br/><small>/api/h1/update</small>"]
-    pushcheck["Push Notifier<br/><small>notifyPush()</small>"]
+    worker["<b>Worker Thread</b><br/>polls every ~20s"]
+    update["<b>Update Route</b><br/>/api/h1/update"]
+    pushcheck["<b>Push Notifier</b><br/>notifyPush()"]
 
     %% Transport
-    live["Live Endpoint<br/><small>GET /api/h1/live</small>"]
-    pushapi["Subscriptions<br/><small>push_subscription DB</small>"]
+    live["<b>Live Endpoint</b><br/>GET /api/h1/live"]
+    pushapi["<b>Subscriptions</b><br/>push_subscription DB"]
 
     %% Push delivery
-    sw["Service Worker<br/><small>Serwist + push handler</small>"]
+    sw["<b>Service Worker</b><br/>Serwist + push handler"]
 
     %% Client
-    hook["useLiveData<br/><small>polling hook (10s)</small>"]
+    hook["<b>useLiveData</b><br/>polling hook (10s)"]
 
     %% Change Detection + Outputs
-    detect["detectChanges<br/><small>client-side diff</small>"]
-    toast["Sonner Toast<br/><small>persistent</small>"]
-    webnoti["Web Notification<br/><small>leader tab only</small>"]
+    detect["<b>detectChanges</b><br/>client-side diff"]
+    toast["<b>Sonner Toast</b><br/>persistent"]
+    webnoti["<b>Web Notification</b><br/>leader tab only"]
 
     %% Server: worker writes to DB
     worker -->|"HTTP"| update
