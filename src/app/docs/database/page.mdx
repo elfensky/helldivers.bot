@@ -463,7 +463,7 @@ Central user record. Extended beyond the BetterAuth baseline with `username`, `r
 | `username`      | `String?`   | `TEXT`          | `@unique` — intended to hold the user's Discord username               |
 | `email`         | `String?`   | `TEXT`          | `@unique`                                                              |
 | `emailVerified` | `Boolean`   | `BOOLEAN`       | `@default(false)` — whether the user's email is confirmed              |
-| `image`         | `String?`   | `TEXT`          | Avatar URL from the OAuth provider                                     |
+| `image`         | `String?`   | `TEXT`          | Avatar URL from the OAuth provider of the last sign-in                 |
 | `role`          | `String`    | `TEXT`          | `@default("user")` — application role string, not an enum              |
 | `banned`        | `Boolean`   | `BOOLEAN`       | `@default(false)` — a banned user's sessions are revoked on the next `/profile` request |
 | `gravatarOptIn` | `Boolean`   | `BOOLEAN`       | `@default(false)` — the profile page's Gravatar switch (#706); `getAvatarUrls` asks Gravatar only when true |

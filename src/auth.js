@@ -14,6 +14,7 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import db from '@/db/db';
+import { storeProviderPicture } from '@/features/account/providerPicture.mjs';
 import { ROLE } from '@/shared/enums/roles.mjs';
 
 export const auth =
@@ -50,6 +51,7 @@ export const auth =
                 },
             },
             user: {
+                validateUserInfo: storeProviderPicture,
                 additionalFields: {
                     role: {
                         type: 'string',
