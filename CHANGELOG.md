@@ -33,6 +33,8 @@
 
 ### Fixed
 
+- The footer names the deploy environment (`NEXT_PUBLIC_DEPLOY_ENV`), as GlitchTip does. Before, it
+  showed `NODE_ENV`, so staging said "production".
 - The page map and the social image take the look of each sector from one module,
   `src/features/galaxy/sectorLook.mjs`. The social image now shows a sector with an active
   defence or assault in red; it marked no sector before. Super Earth stays yellow between the
