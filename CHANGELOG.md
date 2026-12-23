@@ -7,6 +7,8 @@ has no tag.
 
 ## Unreleased
 
+## 0.102.1 - 2026-12-23
+
 - **Fixed:** Your profile picture shows again. With the Gravatar switch on, you see your Gravatar. Else you
   see the picture of your sign-in provider, or your initials on a colour of your own.
 - **Better:** The site takes the current picture of Discord, GitHub or Google each time you sign in. The last
