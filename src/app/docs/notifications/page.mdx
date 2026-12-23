@@ -216,7 +216,7 @@ A signed-in user can connect a Discord channel. `notifyDiscord()` in `src/update
 1. `GET /api/discord/connect` sends the user to Discord with the OAuth scopes `webhook.incoming` and `bot`. Discord shows its own menu for the server and the channel. The user needs `Manage Server`. Hellbot joins the server without permissions (`permissions=0`)
 2. `GET /api/discord/callback` compares the one-time `state`, exchanges the code and stores the webhook in `discord_webhook`. The access token of the flow is not stored
 3. A channel has one connection. If it is connected again, the new webhook replaces the old one and the settings stay. If another user connects it, a ping of a person is cleared
-4. The profile page reads the roles of each server with the bot token (`getGuildRoles()` in `src/shared/utils/discordApi.mjs`), at most 30 times a minute for each user. The roles are not stored. If Discord does not give them, all other settings still work and the saved role stays
+4. The profile page reads the roles of each server with the bot token (`getGuildRoles()` in `src/shared/utils/discordApi.mjs`), with at most 60 calls a minute for each user. The roles are not stored. If Discord does not give them, all other settings still work and the saved role stays
 
 Delivery rules:
 

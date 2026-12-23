@@ -192,7 +192,7 @@ Both senders use the same titles. Today those are in `buildPayload`; they move t
   reports without it, and in 0 of 3 with it.
 - The OAuth access and refresh tokens of this flow are not stored.
 - The bot token (`AUTH_DISCORD_BOT_TOKEN`) is a secret of the server. The bot has no permissions, so the token reads
-  the roles of the servers that Hellbot joined. The role read has a limit of 30 a minute for each user, because
+  the roles of the servers that Hellbot joined. The role read has a limit of 60 calls a minute for each user, because
   Discord blocks an IP address after too many refused calls.
 - A user can have at most 10 connections.
 - Account deletion first deletes the user's webhooks in Discord, as far as Discord answers, then the user.

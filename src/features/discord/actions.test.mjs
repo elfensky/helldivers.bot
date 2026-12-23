@@ -112,6 +112,8 @@ describe('getDiscordChannels', () => {
             null,
         ]);
         expect(getGuildRoles).toHaveBeenCalledTimes(2);
+        // The limit counts the calls to Discord, not the page loads.
+        expect(checkRateLimit).toHaveBeenCalledTimes(2);
     });
 
     // Discord blocks an IP address after too many refused calls.

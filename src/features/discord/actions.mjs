@@ -41,18 +41,18 @@ const own = (formData, userId) => ({ id: String(formData.get('id')), user_id: us
 
 /**
  * The roles of each server. Discord blocks an IP address after too many refused calls, so
- * each user has a limit.
+ * each call counts against the limit of the user.
  *
  * @param {string} userId - The user of the session.
  * @param {string[]} guildIds - Servers, with duplicates.
  * @returns {Promise<Map<string, import('@/shared/utils/discordApi.mjs').Role[] | null>>}
  */
 async function getRoles(userId, guildIds) {
-    if (guildIds.length === 0 || !(await checkRateLimit('discord_roles', userId)).ok)
-        return new Map();
-    const guilds = [...new Set(guildIds)];
-    const roles = await Promise.all(guilds.map((guildId) => getGuildRoles(guildId)));
-    return new Map(guilds.map((guildId, index) => [guildId, roles[index]]));
+    const entries = [...new Set(guildIds)].map(async (guildId) => {
+        const { ok } = await checkRateLimit('discord_roles', userId);
+        return /** @type {const} */ ([guildId, ok ? await getGuildRoles(guildId) : null]);
+    });
+    return new Map(await Promise.all(entries));
 }
 
 /**
