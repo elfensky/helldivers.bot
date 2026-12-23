@@ -25,7 +25,12 @@ const { updateSeason } = await import('@/update/season.mjs');
 const { getCacheControl } = await import('@/config/policy.mjs');
 const { encodeCursor } = await import('@/shared/utils/api/cursor.mjs');
 
-const VALID_KEY = { id: 'key-1', userId: 'user-1', enabled: true };
+const VALID_KEY = {
+    id: 'key-1',
+    userId: 'user-1',
+    enabled: true,
+    user: { banned: false },
+};
 const SEASON = 42;
 
 function req(query = '', { key = 'test-key', headers = {} } = {}) {
