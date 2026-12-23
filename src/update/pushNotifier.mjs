@@ -1,3 +1,4 @@
+import https from 'node:https';
 import webpush from 'web-push';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 import factions from '@/shared/enums/factions.mjs';
@@ -50,6 +51,32 @@ export function buildPayload(change) {
 // The next pass waits for this one, so a push service must not hold it.
 const SEND_TIMEOUT_MS = 10_000;
 
+/**
+ * Send one message with a total time limit. The `timeout` option of web-push counts only the
+ * silence, and the subscriber selects the server: a slow answer could keep it open forever.
+ *
+ * @param {import('web-push').PushSubscription} subscription - Endpoint and keys.
+ * @param {string} payload - The message as JSON.
+ */
+async function sendOne(subscription, payload) {
+    const agent = new https.Agent();
+    /** @type {NodeJS.Timeout | undefined} */
+    let timer;
+    const deadline = new Promise((_, reject) => {
+        timer = setTimeout(
+            () => reject(new Error('The push service was too slow')),
+            SEND_TIMEOUT_MS,
+        );
+    });
+    return Promise.race([
+        webpush.sendNotification(subscription, payload, { agent }),
+        deadline,
+    ]).finally(() => {
+        clearTimeout(timer);
+        agent.destroy();
+    });
+}
+
 export async function sendWithConcurrencyLimit(subscriptions, payload) {
     const staleEndpoints = [];
     let sentCount = 0;
@@ -58,13 +85,12 @@ export async function sendWithConcurrencyLimit(subscriptions, payload) {
         const batch = subscriptions.slice(i, i + MAX_CONCURRENT);
         const batchResults = await Promise.allSettled(
             batch.map((sub) =>
-                webpush.sendNotification(
+                sendOne(
                     {
                         endpoint: sub.endpoint,
                         keys: { p256dh: sub.keys_p256dh, auth: sub.keys_auth },
                     },
                     payload,
-                    { timeout: SEND_TIMEOUT_MS },
                 ),
             ),
         );

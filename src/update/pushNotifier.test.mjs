@@ -1,3 +1,4 @@
+import https from 'node:https';
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // --- Dependency mocks ---
@@ -274,6 +275,26 @@ describe('sendWithConcurrencyLimit', () => {
         expect(result).toEqual({ sent: 1, stale: 1 });
     });
 
+    test('a push service that never finishes does not hold the others', async () => {
+        vi.useFakeTimers();
+        // Like a server that sends one byte now and then: no idle timeout ends it.
+        let agent;
+        webpush.sendNotification
+            .mockImplementationOnce((_sub, _payload, options) => {
+                agent = options.agent;
+                vi.spyOn(agent, 'destroy');
+                return new Promise(() => {});
+            })
+            .mockResolvedValue({ statusCode: 201 });
+
+        const sending = sendWithConcurrencyLimit([sub1, sub2], 'payload');
+        await vi.advanceTimersByTimeAsync(10_000);
+        expect(await sending).toEqual({ sent: 1, stale: 0 });
+        expect(agent.destroy).toHaveBeenCalled();
+        expect(vi.getTimerCount()).toBe(0);
+        vi.useRealTimers();
+    });
+
     test('batch boundary: first 50 all reject, second batch still dispatches (no early exit)', async () => {
         // Per-call mocks: first 50 reject with 410 (stale), next 5 succeed.
         // If the loop bailed out after the first batch's rejections, the
@@ -334,11 +355,9 @@ describe('sendWithConcurrencyLimit', () => {
 
         // Resolve the first batch and let the loop pick up the next iteration.
         resolvers.slice(0, 50).forEach((res) => res({ statusCode: 201 }));
-        await Promise.resolve();
-        await Promise.resolve();
 
         // Second batch of 25 now dispatched.
-        expect(resolvers.length).toBe(75);
+        await vi.waitFor(() => expect(resolvers.length).toBe(75));
         expect(webpush.sendNotification).toHaveBeenCalledTimes(75);
 
         // Drain the rest so the outer promise resolves.
@@ -389,7 +408,7 @@ describe('sendWithConcurrencyLimit', () => {
                 keys: { p256dh: sub1.keys_p256dh, auth: sub1.keys_auth },
             },
             'payload-bytes',
-            { timeout: 10_000 },
+            { agent: expect.any(https.Agent) },
         );
     });
 });
