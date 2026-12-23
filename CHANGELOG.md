@@ -7,6 +7,8 @@ has no tag.
 
 ## Unreleased
 
+- **Better:** The profile page now says that the Discord announcements stop if you remove Hellbot from your server.
+
 ## 0.103.0 - 2026-12-23
 
 - **Better:** Select the role that Hellbot pings from a list with the role names of your server. For a channel
