@@ -212,7 +212,7 @@ jobs:
                       NEXT_PUBLIC_DEPLOY_ENV=staging
                       APP_VERSION=${{ steps.stamp.outputs.version }}
                       NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
-                      NEXT_PUBLIC_VAPID_PUBLIC_KEY=${{ vars.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+                      NEXT_PUBLIC_VAPID_PUBLIC_KEY=BF9qKmogqT_F84p7xNukSRAjY7MqivJGpVdW_jVjrv-HYw-cv1rUGzx6vaGaBF-M0yj6SFDETFG0M_72wjmVS4U
                   # Sentry credentials go in build-secrets, NOT build-args —
                   # build-args land in the provenance attestation pushed to
                   # GHCR, where anyone with pull access can read them. See #284.
