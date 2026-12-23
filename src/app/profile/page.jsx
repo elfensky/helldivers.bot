@@ -6,9 +6,13 @@ import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 import { getAvatarUrl } from '@/shared/utils/avatar.mjs';
 import AdminSection from '@/features/admin/AdminSection';
 import AccountSection from '@/features/account/AccountSection';
+import DiscordSection from '@/features/discord/DiscordSection';
 import { ROLE } from '@/shared/enums/roles.mjs';
 
-export default async function ProfilePage() {
+/**
+ * @param {{ searchParams: Promise<{ discord?: string | string[] }> }} props - `discord` is the result of a new channel connection.
+ */
+export default async function ProfilePage({ searchParams }) {
     if (!auth) redirect('/');
 
     const session = await auth.api.getSession({ headers: await headers() });
@@ -41,6 +45,7 @@ export default async function ProfilePage() {
                 providers={providers}
                 canUnlink={providers.length > 1}
             />
+            <DiscordSection result={(await searchParams).discord} />
         </div>
     );
 }

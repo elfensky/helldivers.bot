@@ -316,6 +316,8 @@ describe('startMarker', () => {
             162,
         ],
         ['the newest war is won', [WAR_162, seedWar(161)], 162],
+        // A database that missed war 162 can still import it later.
+        ['the war before the running one is missing', [running, seedWar(161)], 162],
         ['there is no war', [], 0],
     ])('%s', (_, wars, expected) => {
         expect(startMarker(wars)).toBe(expected);
