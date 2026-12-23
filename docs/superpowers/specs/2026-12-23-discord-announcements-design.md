@@ -1,6 +1,7 @@
 # Discord announcements: design
 
-Status: proposed, waits for Andrei's approval. Date: 2026-12-23.
+Status: approved by Andrei, 2026-12-23. Changed the same day at Andrei's request: Discord and web push use the
+same triggers.
 
 ## Intent
 
@@ -16,6 +17,7 @@ with a ping if they asked for one.
 - A signed-in user connects a Discord channel from the profile page.
 - Each connected channel has its own toggles and one optional ping.
 - A won war is announced once for each channel, also after a failover or a Discord outage.
+- One detector finds the changes. Discord and web push both send from its list.
 
 ## Non-goals
 
@@ -23,6 +25,8 @@ with a ping if they asked for one.
 - No separate bot process or service.
 - No filter by faction, no message templates, no translations.
 - No live message that is edited in place (the 2024-12-20 idea note).
+- No toggles for web push, and no change to the in-page toasts. They run in the browser and already use
+  `detectChanges`.
 
 ## Failure even if it works
 
@@ -32,10 +36,10 @@ with a ping if they asked for one.
 
 ## Approaches
 
-| | A. One fixed webhook | **B. "Add to Discord" button (selected)** | C. Real bot |
-|---|---|---|---|
-| How | A moderator sends a webhook URL, stored as a secret | OAuth scope `webhook.incoming`: Discord shows the server and channel menu | Bot token, own server and channel menu |
-| Trade-off | One server only | Posts only, no commands | Most code, one token that reaches each server |
+|           | A. One fixed webhook                                | **B. "Add to Discord" button (selected)**                                 | C. Real bot                                   |
+| --------- | --------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------- |
+| How       | A moderator sends a webhook URL, stored as a secret | OAuth scope `webhook.incoming`: Discord shows the server and channel menu | Bot token, own server and channel menu        |
+| Trade-off | One server only                                     | Posts only, no commands                                                   | Most code, one token that reaches each server |
 
 Andrei asked for the simplest and most stable way in which users select the server and channel, on the
 existing Hellbot (2026-12-23). B is the only one of the three that lets users select a channel without a
@@ -48,6 +52,8 @@ menu and permission checks of our own. If commands are wanted later, only the de
 - Settings belong to each connected channel.
 - The ping is optional: one role or one user. It goes only with "war won" and "war lost".
 - The "enemies" toggle means: a faction joins the war or is defeated.
+- Unified triggers: what triggers one channel type also triggers the other. The one exception is sectors. Web
+  push does not send them, because it has no toggles and each subscriber would get about 107 more messages a war.
 
 ## Behaviour
 
@@ -76,14 +82,14 @@ Help text explains how to get the ID.
 
 ### Toggles
 
-| Toggle | Default | Message when |
-|---|---|---|
-| War won | on | All three factions are defeated |
-| War lost | off | Super Earth falls |
-| War started | off | The season number increases |
-| Factions | off | A faction goes `hidden` → `active`, or `active` → `defeated` |
-| Battles | off | An attack or defend event starts, is won or is lost |
-| Sectors | off | The number of held sectors of a faction changes, outside a defend event |
+| Toggle      | Default | Message when                                                            |
+| ----------- | ------- | ----------------------------------------------------------------------- |
+| War won     | on      | All three factions are defeated                                         |
+| War lost    | off     | Super Earth falls                                                       |
+| War started | off     | The season number increases                                             |
+| Factions    | off     | A faction goes `hidden` → `active`, or `active` → `defeated`            |
+| Battles     | off     | An attack or defend event starts, is won or is lost                     |
+| Sectors     | off     | The number of held sectors of a faction changes, outside a defend event |
 
 War 162 (40 days) had about 126 battle messages and about 107 sector changes, thus about 6 messages a day
 with all toggles on.
@@ -113,7 +119,7 @@ of the 113 won wars the next war started less than 20 s after the win, thus betw
 
 ## Data
 
-One new table, one new column, one migration.
+One new table, two new columns, one migration.
 
 `discord_webhook`: `id` (Discord's webhook ID), `token`, `user_id` (cascade on user delete), `guild_id`,
 `channel_id` (unique), `label`, `ping_type` (`role`, `user` or null), `ping_id`, six booleans for the toggles,
@@ -125,20 +131,35 @@ gives no faction or sector messages; it only sets the baseline. A higher season 
 "war started" signal. `last_season_observed` is not usable for that: it is saved before the season update,
 so a failure there would lose the message.
 
+`worker_heartbeat.last_war_pushed` (integer): the newest war result that web push handled. If it is empty (the
+first run after the deploy), it is set and nothing is sent.
+
 At connection, `last_war` is the newest war that already has a clear result. Old wars are never announced.
 
-## Sending
+## Detection and sending
 
-- A new module, `src/update/discordNotifier.mjs`, runs in the existing `after()` block of
-  `/api/h1/update`. Only the lease holder gets there.
-- The event diff is computed once and given to web push and Discord. Today `checkAndNotify` stops when the
-  VAPID keys are missing; Discord must not depend on those keys.
+`/api/h1/update` runs these steps in its existing `after()` block. Only the lease holder gets there.
+
+1. **Load:** the two newest seasons with their events and latest faction status.
+2. **Detect:** one pure function returns one list of changes: battles (through `detectChanges`), war won, lost
+   and started, factions, sectors. It knows nothing about Discord or push.
+3. **Save** the new baselines in the lease row. This is before the sending, so a slow sender cannot cause a
+   second message in the next poll.
+4. **Send:** web push and Discord get the same list. Each applies its own filter. An error in one does not stop
+   the other. Missing VAPID keys stop web push only.
+
+Both senders use the same titles. Today those are in `buildPayload`; they move to a shared function.
+
+**Web push** sends battles, factions, war won, war lost and war started, once, without a retry.
+
+**Discord**
+
 - One `POST` per channel with `wait=true` and a 5 s timeout, at most 50 at the same time. Built-in `fetch`,
   no Discord library.
 - **War won and war lost:** `last_war` moves only after Discord accepts the message, or when the toggle is
   off. A failure is tried again on the next poll. A crash between the two steps can give a second message.
   That is accepted: a double message is better than a lost victory.
-- **All other messages:** sent once, no retry, the same as web push.
+- **All other messages:** sent once, no retry.
 - `404` or `401` from Discord: the webhook is gone, so the row is deleted. `429` and network errors are
   expected conditions and are not reported as warnings. Other errors go to GlitchTip, without the token.
 
@@ -152,6 +173,9 @@ At connection, `last_war` is the newest war that already has a clear result. Old
 - Each settings action checks that the connection belongs to the session's user.
 - The token lets a holder post in one channel. It is stored as plain text, like the OAuth tokens in
   `Account`. It never goes to the browser, a log or an error report.
+- The token is part of the webhook URL, and the server traces each outgoing request to GlitchTip. Each call to
+  Discord therefore runs inside `Sentry.suppressTracing`. A local test on 2026-12-23 showed the token in 2 of 2
+  reports without it, and in 0 of 3 with it.
 - The OAuth access and refresh tokens of this flow are not stored.
 - A user can have at most 10 connections.
 - Account deletion first deletes the user's webhooks in Discord, as far as Discord answers, then the user.
@@ -164,12 +188,13 @@ existing profile components and design tokens; Andrei reviews it on the dev serv
 
 ## Checks before release
 
-- Unit tests: each war rule with real data from war 162 (won, 46 s window), one lost war and the war without
-  a signal; one message per war across a retry and a new lease holder; no ping outside war results; a
+- Unit tests of the triggers, once, on the detector: war 162 (won, 46 s window), one lost war and the war
+  without a signal. The senders get filter and delivery tests only: one message per war across a retry and a new lease holder; no ping outside war results; no old war after
+  the deploy; a
   `404` deletes the row; `state` mismatch stores nothing; a defence that starts and is won gives no sector
   line; a second connection of the same channel leaves one row.
-- On localhost with a private Discord server (staging has no sign-in, on purpose): connect, test message with a role ping and with a user ping, remove, and
-  deletion of the webhook in Discord. The docs do not say if a role must be "mentionable" for a webhook
+- On localhost with a private Discord server (staging has no sign-in, on purpose): connect, test message with a
+  role ping and with a user ping, remove, and deletion of the webhook in Discord. The docs do not say if a role must be "mentionable" for a webhook
   ping. This test answers it, and the help text near the field states the result.
 - Public docs in `src/app/docs/`: notifications, database, data-flow and architecture.
 
