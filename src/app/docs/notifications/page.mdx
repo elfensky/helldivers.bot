@@ -209,6 +209,22 @@ The admin section on the profile page (`/profile`) has a Debug section with two 
 - **API exclusion**: Explicit `NetworkOnly` route for `/api/*` — live data is never cached
 - **Private pages**: Explicit `NetworkOnly` route for `/profile` and its subpaths, HTML and RSC alike — the account page is never cached. On activation the worker also deletes the `/profile` copies that older workers stored: the pre-Serwist `hd1-shell-v3` cache and the runtime cache entries (`purgePrivateCaches` in `src/shared/utils/purgePrivateCaches.mjs`). Other pages carry session-dependent markup too (the admin widget, the archive admin controls), so sign-out deletes every runtime cache before it redirects (`purgeRuntimeCaches`, called by `signOut` in `src/auth-client.js`). Known limit: only an explicit `signOut()` deletes them. When a session expires or the server revokes it, the cached pages may still hold admin-only markup until their cache entries expire. They hold no admin data, and the server checks every admin action
 
+## Discord Announcements
+
+A signed-in user can connect a Discord channel. `notifyDiscord()` in `src/update/discordNotifier.mjs` then gets the same list as web push, after each poll.
+
+1. `GET /api/discord/connect` sends the user to Discord with the OAuth scope `webhook.incoming`. Discord shows its own menu for the server and the channel. It offers only servers where the user has `Manage Webhooks`
+2. `GET /api/discord/callback` compares the one-time `state`, exchanges the code and stores the webhook in `discord_webhook`. The access token of the flow is not stored
+3. A channel has one connection. If it is connected again, the new webhook replaces the old one and the settings stay
+
+Delivery rules:
+
+- One message per channel and poll, with the changes that the toggles of the channel allow
+- The optional ping (one role or one user) goes only with "war won" and "war lost". `allowed_mentions` names that one ID, so no text can ping somebody else
+- `last_war` of the channel moves only after Discord accepts the war result. After a network error, `429` or `5xx`, the next poll tries again. All other changes are sent once
+- `401` and `404` mean that the webhook is gone: the row is deleted
+- The webhook token is part of the URL. Each call to Discord runs in `Sentry.suppressTracing`, so the token does not reach the error tracker
+
 ## PWA & Offline
 
 The app is a Progressive Web App with offline support powered by Serwist (`@serwist/next`).
@@ -286,5 +302,9 @@ The web app manifest (`public/site.webmanifest`) and layout metadata enable full
 | `src/update/warState.mjs`                           | Loads the two newest wars for the detector                        |
 | `src/update/warChanges.mjs`                         | Server-side detector of war changes, and their texts              |
 | `src/update/pushNotifier.mjs`                       | Server-side push fan-out                                          |
+| `src/update/discordNotifier.mjs`                    | Server-side Discord sender                                        |
+| `src/shared/utils/discordApi.mjs`                   | The only file that calls Discord                                  |
+| `src/features/discord/connection.mjs`               | Stores a connected channel                                        |
+| `src/app/api/discord/{connect,callback}/route.js`   | OAuth flow for a channel                                          |
 | `src/app/api/notifications/subscribe/route.js`      | Push subscription CRUD                                            |
 | `public/site.webmanifest`                           | PWA manifest (install, icons, orientation)                        |
