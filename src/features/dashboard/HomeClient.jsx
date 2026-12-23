@@ -8,6 +8,7 @@ import GalaxyMap from '@/features/galaxy/Map';
 import DashboardClient from '@/features/dashboard/DashboardClient';
 import EventLog from '@/features/timeline/EventLog';
 import NextWaveCard from '@/features/dashboard/NextWaveCard';
+import { mapLinks } from '@/features/dashboard/factionCards.mjs';
 import { waveForecast } from '@/features/dashboard/waveForecast.mjs';
 import { counterattackForecast } from '@/features/dashboard/counterattackForecast.mjs';
 import { buildIntroMarkers } from '@/features/timeline/buildIntroMarkers.mjs';
@@ -16,6 +17,18 @@ import { useScrollEvent } from '@/shared/hooks/useScrollEvent.mjs';
 import { eventKey } from '@/shared/utils/game/eventKey.mjs';
 import { computeMapStateAtEvent } from '@/shared/utils/game/computeMapStateAtEvent.mjs';
 import { useHeaderGlassFilter } from '@/shared/hooks/useHeaderGlassFilter.mjs';
+
+/**
+ * The map with links to the live cards. A component of its own, so that the error boundary
+ * around the map also covers the links.
+ *
+ * @param {object} props - Component props.
+ * @param {object} props.map - Map state to draw: live, or at a past event.
+ */
+function LinkedMap({ map }) {
+    const { data, mapState, now } = useLiveDataContext();
+    return <GalaxyMap map={map} links={mapState && mapLinks(data, mapState, now)} />;
+}
 
 /**
  * Homepage client — owns a two-column grid: one sidebar that stacks
@@ -192,7 +205,7 @@ export default function HomeClient({
                 }}
             >
                 <ComponentErrorBoundary name="Galaxy Map">
-                    {mapState && <GalaxyMap map={mapState} />}
+                    {mapState && <LinkedMap map={mapState} />}
                 </ComponentErrorBoundary>
             </div>
 

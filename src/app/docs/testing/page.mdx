@@ -216,6 +216,8 @@ Determinism comes from four things. `src/__tests__/visual/setup.mjs` freezes `Da
 
 `pageWidths.visual.test.jsx` takes no screenshot. It renders the homepage, `/archives`, `/docs` and `/legal` with the footer at nine window widths and measures them: the [page margin](/docs/frontend-layout) shrinks before the content does, the event log keeps at least 384px beside the map, the footer lines up with the page, and no page is wider than the window. On a phone on its side, with the map pinned, the event log keeps at least 200px of height and the whole map stays visible. `/stats` and the header are not in it, because they are server components that need the database or the request headers.
 
+`mapLinks.visual.test.jsx` takes no screenshot either. It uses the [links on the map](/docs/frontend-layout) with a real keyboard and mouse at four window sizes, with the map pinned and not pinned, and checks that the header, the map and the bottom bar do not cover the target card.
+
 When a baseline changes, review the diff PNG under `.vitest-attachments/` before accepting it. Visual tests are not part of `npm run test:unit`.
 
 **In CI:** the `Visual Regression` job in `.github/workflows/check-ci.yml` runs on pull requests into `main` or `develop` and on pushes to them, inside the same Playwright image (as a job `container:`, so it calls `vitest` directly rather than the Docker script). On failure it uploads the actual/diff PNGs as a `visual-diffs` artifact. The image tag appears in three places — the CI job, `scripts/visual-tests.sh`, and the `playwright` devDependency — and all three must move together, or CI and local runs stop agreeing on what a pixel looks like.

@@ -429,6 +429,26 @@ A second block, for the low window only, sizes the map to fit between the
 when its browser bars make the window low. `pageWidths.visual.test.jsx`
 checks that the log keeps at least 200px of height on three phone sizes.
 
+## Links from the map to the cards
+
+On the homepage, each enemy territory is a link to the card of that enemy.
+Super Earth is a link only while it is under attack. `mapLinks` in
+`factionCards.mjs` gives the target and the text of each link, for example
+"Cyborgs: 4 of 10 sectors captured". An enemy without a card has no link.
+
+The links follow the live data, as the cards do. They do not change when
+the map shows a past event of the log.
+
+`goToCard` in `sectorLink.mjs` moves the page and the keyboard focus to the
+card. It measures the header, the pinned map, the bottom bar and the pin
+button, and stops the card in the free space between them. A card that is
+larger than that space starts at its top. A card that is already fully
+visible does not move the page. With reduced motion the page jumps and does
+not slide.
+
+The map on `/archives` has no cards to link to. It is one picture with a
+text for screen readers.
+
 ## Reference: source files
 
 | File                                        | Role                                                                      |
@@ -438,6 +458,7 @@ checks that the log keeps at least 200px of height on three phone sizes.
 | `src/features/dashboard/HomeClient.jsx`     | Homepage grid + FAB toggle                                                |
 | `src/features/archives/ArchivesClient.jsx`  | Archives version (default-pinned, otherwise identical)                    |
 | `src/features/galaxy/Map.jsx`               | `<svg>` element with `preserveAspectRatio="xMaxYMid meet"`                |
+| `src/features/galaxy/sectorLink.mjs`        | Highlight between map and cards, and the move to a card                   |
 | `public/scripts/headerGPU.js`               | Scroll-hiding header + publishes the three CSS vars                       |
 | `src/shared/components/Header/Header.jsx`   | Header JSX (`z-40` at md+)                                                |
 | `src/shared/hooks/useHeaderGlassFilter.mjs` | React hook that mirrors `--header-glass-filter` into inline `style={{}}`  |

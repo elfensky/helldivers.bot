@@ -1,9 +1,11 @@
 import { computeFrontier } from '@/features/galaxy/EventCard';
+import { describeFront } from '@/features/galaxy/describeFront.mjs';
 import { attackForecast, sectorForecast } from '@/features/dashboard/attackForecast.mjs';
 import { eventForecast } from '@/features/dashboard/eventForecast.mjs';
 import { evaluateProgress } from '@/features/stats/evaluateProgress.mjs';
 import { sortEventsByRecent } from '@/shared/utils/game/eventFilters.mjs';
 import { eventPulseDelay } from '@/shared/utils/game/pulseDelays.mjs';
+import factions from '@/shared/enums/factions.mjs';
 import { HOMEWORLD_REGION } from '@/shared/enums/worlds.mjs';
 import { CAMPAIGN_STATUS, EVENT_TYPE, EVENT_STATUS } from '@/shared/enums/events.mjs';
 
@@ -139,4 +141,29 @@ export function factionCards(data, mapState, view, now) {
     return [...[0, 1, 2].map(frontCard), ...[0, 1, 2].map(homeworldCard)].filter(
         (c) => c !== null,
     );
+}
+
+/**
+ * The links from the map to the cards. A link says what its card says, so it follows the
+ * live data, also while the map shows a past event. A faction without a card has no link.
+ *
+ * @param {object} data - Live campaign data.
+ * @param {object} mapState - Live map state, keyed by faction and region.
+ * @param {number} now - Unix seconds.
+ * @returns {Array<{ cardId: string, label: string } | null>} By map area: 0-2 the enemies,
+ *   3 Super Earth. `cardId` is the `key` of a card, which is also its DOM id.
+ */
+export function mapLinks(data, mapState, now) {
+    // The view changes what a card says, not which cards there are.
+    const cards = factionCards(data, mapState, 'sector', now);
+    return [0, 1, 2, 3].map((area) => {
+        // An assault card comes after the front card, and it is the one with the event.
+        const card = cards.findLast((c) => c.faction === area || c.attacker === area);
+        if (!card) return null;
+        const label =
+            area === 3 ? 'Super Earth: under attack'
+            : card.attacker === area ? `${factions[area].name}: attacking Super Earth`
+            : describeFront(mapState, area);
+        return { cardId: card.key, label };
+    });
 }

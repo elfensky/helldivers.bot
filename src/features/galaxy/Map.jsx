@@ -8,7 +8,12 @@ import {
     factionIcons,
 } from '@/features/galaxy/mapPaths.mjs';
 import { sectorLook } from '@/features/galaxy/sectorLook.mjs';
-import { highlightCard, clearCardHighlight } from '@/features/galaxy/sectorLink.mjs';
+import { describeFront } from '@/features/galaxy/describeFront.mjs';
+import {
+    goToCard,
+    highlightCard,
+    clearCardHighlight,
+} from '@/features/galaxy/sectorLink.mjs';
 import { pulseDelay, SUPER_EARTH_SLOT } from '@/shared/utils/game/pulseDelays.mjs';
 
 /**
@@ -69,14 +74,73 @@ function lookProps(map, faction, sector) {
     };
 }
 
-export default function Map({ map }) {
+/**
+ * One faction's territory. With a card on the page it is a link to that card, so keyboard,
+ * touch and screen readers get what a mouse gets from hover (#185).
+ *
+ * @param {object} props - Component props.
+ * @param {string} props.id - DOM id, the key of the card → map hover link.
+ * @param {number} props.index - Faction index, 3 for Super Earth.
+ * @param {{ cardId: string, label: string } | null} [props.link] - Card of this territory.
+ * @param {React.CSSProperties} props.style - Style of the group.
+ * @param {React.ReactNode} props.children - The shapes.
+ */
+function Territory({ id, index, link, style, children }) {
+    if (!link) {
+        return (
+            <g id={id} style={style}>
+                {children}
+            </g>
+        );
+    }
+    const highlight = () => highlightCard(index);
+    return (
+        <a
+            id={id}
+            style={style}
+            href={`#${link.cardId}`}
+            aria-label={link.label}
+            data-umami-event="map-territory-open"
+            data-umami-event-territory={id}
+            // Mouse events on the shapes bubble to this element, so one
+            // handler covers the whole faction.
+            onMouseEnter={highlight}
+            onMouseLeave={clearCardHighlight}
+            onFocus={highlight}
+            onBlur={clearCardHighlight}
+            onClick={(e) => {
+                // Leave "open in a new tab" to the browser.
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                if (goToCard(link.cardId, index)) e.preventDefault();
+            }}
+        >
+            {children}
+        </a>
+    );
+}
+
+/**
+ * @param {object} props - Component props.
+ * @param {object} props.map - Map state from `computeMapState`.
+ * @param {Array<{ cardId: string, label: string } | null> | null} [props.links] - Links to the
+ *   cards from `mapLinks`. Without them the map is one picture with a text.
+ */
+export default function Map({ map, links = null }) {
     const superearth = 3;
+    const a11y =
+        links ?
+            { role: 'group', 'aria-label': 'Galaxy map, current fronts' }
+        :   {
+                role: 'img',
+                'aria-label': `Galaxy map. ${factions.map((f) => describeFront(map, f.index)).join('. ')}`,
+            };
 
     return (
         <div id="map" className="flex h-full min-h-0 w-full flex-col">
             <svg
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox={viewBox}
+                {...a11y}
                 preserveAspectRatio="xMaxYMid meet"
                 className="min-h-0 w-full min-w-0 flex-1"
             >
@@ -101,16 +165,12 @@ export default function Map({ map }) {
                     </filter>
                 </defs>
                 {factions.map(({ id, index, paths }) => (
-                    // Hovering anywhere in a faction's territory highlights
-                    // its dashboard card(s) — mouse events on the child
-                    // paths bubble to this <g>, so one handler covers the
-                    // whole faction (#185 map → card direction).
-                    <g
+                    <Territory
                         key={id}
                         id={id}
+                        index={index}
+                        link={links?.[index]}
                         style={pulseStyle(index)}
-                        onMouseEnter={() => highlightCard(index)}
-                        onMouseLeave={clearCardHighlight}
                     >
                         {paths.map((path) => (
                             <path
@@ -123,6 +183,7 @@ export default function Map({ map }) {
                             />
                         ))}
                         <image
+                            aria-hidden="true"
                             href={factionIcons[index].href}
                             className="pointer-events-none"
                             x={factionIcons[index].x}
@@ -130,13 +191,13 @@ export default function Map({ map }) {
                             width={factionIcons[index].width}
                             height={factionIcons[index].height}
                         />
-                    </g>
+                    </Territory>
                 ))}
-                <g
+                <Territory
                     id="superearth"
+                    index={superearth}
+                    link={links?.[superearth]}
                     style={pulseStyle(SUPER_EARTH_SLOT)}
-                    onMouseEnter={() => highlightCard(superearth)}
-                    onMouseLeave={clearCardHighlight}
                 >
                     <circle
                         id={superEarthCircle.id}
@@ -147,6 +208,7 @@ export default function Map({ map }) {
                         r={superEarthCircle.r}
                     />
                     <image
+                        aria-hidden="true"
                         className="pointer-events-none"
                         href={factionIcons[3].href}
                         x={factionIcons[3].x}
@@ -154,7 +216,7 @@ export default function Map({ map }) {
                         width={factionIcons[3].width}
                         height={factionIcons[3].height}
                     />
-                </g>
+                </Territory>
             </svg>
         </div>
     );

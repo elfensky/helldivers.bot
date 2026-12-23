@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, test, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import GalaxyMap from '@/features/galaxy/Map';
 import {
     bugPaths,
@@ -187,5 +187,75 @@ describe('Map — pulse offsets', () => {
         };
         const active = { status: 'captured', event: 'active' };
         expect(read({ '1:3': active, '3:0': active })).toEqual(read());
+    });
+});
+
+describe('Map — links and text', () => {
+    const links = [
+        { cardId: 'frontier-0', label: 'Bugs: 4 of 10 sectors captured' },
+        null,
+        { cardId: 'attack-2', label: 'The Illuminate: defeated' },
+        null,
+    ];
+
+    test('without links the map is one picture with a text, and nothing to focus', () => {
+        const { container, getByRole } = render(<GalaxyMap map={buildMapState()} />);
+        expect(container.querySelector('a')).toBeNull();
+        expect(getByRole('img').getAttribute('aria-label')).toBe(
+            'Galaxy map. Bugs: defeated. Cyborgs: defeated. The Illuminate: defeated',
+        );
+    });
+
+    test('a territory with a card is a tracked link, the others are not', () => {
+        const { container, getByRole } = render(
+            <GalaxyMap map={buildMapState()} links={links} />,
+        );
+        expect(getByRole('group', { name: 'Galaxy map, current fronts' })).toBeTruthy();
+        expect([...container.querySelectorAll('a')].map((a) => a.id)).toEqual([
+            'bugs',
+            'illuminate',
+        ]);
+        const bugs = container.querySelector('a#bugs');
+        expect(bugs.getAttribute('href')).toBe('#frontier-0');
+        expect(bugs.getAttribute('aria-label')).toBe(links[0].label);
+        expect(bugs.getAttribute('data-umami-event')).toBe('map-territory-open');
+        expect(bugs.getAttribute('data-umami-event-territory')).toBe('bugs');
+        expect(container.querySelector('g#cyborgs')).toBeInTheDocument();
+    });
+
+    test('focus lights the card like hover does, and blur clears it', () => {
+        const { container } = render(
+            <>
+                <GalaxyMap map={buildMapState()} links={links} />
+                <li data-faction-index="0" />
+            </>,
+        );
+        const card = container.querySelector('li');
+        fireEvent.focus(container.querySelector('a#bugs'));
+        expect(card.classList.contains('card-linked')).toBe(true);
+        fireEvent.blur(container.querySelector('a#bugs'));
+        expect(card.classList.contains('card-linked')).toBe(false);
+    });
+
+    test('a click goes to the card; with a modifier key or without a card the browser decides', () => {
+        const { container } = render(
+            <>
+                <GalaxyMap map={buildMapState()} links={links} />
+                <li id="frontier-0" data-faction-index="0" tabIndex={-1} />
+            </>,
+        );
+        const card = container.querySelector('li');
+        card.scrollIntoView = vi.fn();
+        const bugs = container.querySelector('a#bugs');
+
+        // fireEvent returns false when the handler prevented the default action.
+        expect(fireEvent.click(bugs, { metaKey: true })).toBe(true);
+        expect(card.scrollIntoView).not.toHaveBeenCalled();
+        expect(fireEvent.click(container.querySelector('a#illuminate'))).toBe(true);
+
+        expect(fireEvent.click(bugs)).toBe(false);
+        expect(card.scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(document.activeElement).toBe(card);
+        expect(card.classList.contains('card-linked')).toBe(true);
     });
 });

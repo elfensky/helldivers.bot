@@ -41,9 +41,8 @@ import { REGIONS_VIEW_KEY } from '@/shared/preferences/regionsView.mjs';
  * Hover props for a region card's `<li>`: `data-*` attributes that key the
  * card to its galaxy-map sector, plus handlers that light the matching map
  * area on hover (faction territory faint, active sector strong). The `data-*`
- * attributes also leave the card findable for a future map → card reverse
- * highlight (#185). For that, the Super Earth card also gets the attacking
- * faction in `data-attacker-index`.
+ * attributes also let the map find the card (#185). For that, the Super Earth
+ * card also gets the attacking faction in `data-attacker-index`.
  *
  * @param {number} factionIndex - 0-2 faction, or 3 for Super Earth
  * @param {number | null} [sector] - Active sector (1-11; 0 for Super Earth);
@@ -127,6 +126,10 @@ export default function DashboardClient({
                         {factionCards(data, mapState, regionsView, now).map((c) => (
                             <li
                                 key={c.key}
+                                // The map links to the card and moves the focus to it.
+                                id={c.key}
+                                tabIndex={-1}
+                                className="scroll-mt-24"
                                 {...sectorHoverProps(c.faction, c.sector)}
                                 data-attacker-index={c.attacker}
                             >

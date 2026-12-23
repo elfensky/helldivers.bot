@@ -2,7 +2,8 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { eventKey } from '@/shared/utils/game/eventKey.mjs';
 import { prefersReducedMotion } from '@/shared/utils/prefersReducedMotion.mjs';
 
-const headerHeightPx = () => document.getElementById('header')?.offsetHeight ?? 80;
+/** Height of the fixed header in px. */
+export const headerHeightPx = () => document.getElementById('header')?.offsetHeight ?? 80;
 
 /**
  * Viewport y of the line that selects a card, at a given scroll position.

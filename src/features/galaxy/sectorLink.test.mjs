@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { describe, test, expect, beforeEach } from 'vitest';
+import { afterEach, describe, test, expect, beforeEach, vi } from 'vitest';
 import {
     highlightSector,
     clearSectorHighlight,
     highlightCard,
     clearCardHighlight,
+    goToCard,
 } from '@/features/galaxy/sectorLink.mjs';
 
 /**
@@ -178,5 +179,32 @@ describe('cardLink', () => {
             document.querySelectorAll('li[data-faction-index="0"].card-linked'),
         ).toHaveLength(0);
         expect(document.querySelectorAll('.card-linked')).toHaveLength(1);
+    });
+});
+
+// The position in a real layout is tested in mapLinks.visual.test.jsx.
+describe('goToCard', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    const addCard = () => {
+        document.body.innerHTML = '<li id="frontier-1" tabindex="-1"></li>';
+        const card = document.getElementById('frontier-1');
+        card.scrollIntoView = vi.fn();
+        return card;
+    };
+
+    test('returns false for a card that is not on the page', () => {
+        document.body.replaceChildren();
+        expect(goToCard('frontier-1', 1)).toBe(false);
+    });
+
+    test.each([
+        [false, 'smooth'],
+        [true, 'auto'],
+    ])('reduced motion %s: the page moves with behavior "%s"', (matches, behavior) => {
+        vi.stubGlobal('matchMedia', () => ({ matches }));
+        const card = addCard();
+        expect(goToCard('frontier-1', 1)).toBe(true);
+        expect(card.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', behavior });
     });
 });
