@@ -194,6 +194,11 @@ describe('battle changes', () => {
         expect(kinds(battles(events, old(full)))).toEqual(['event_won']);
     });
 
+    test('an unfinished attack that is closed before it was seen does not start', () => {
+        const closed = ended('success', { points: 3949, points_max: 34691 });
+        expect(battles([], old(closed))).toEqual([]);
+    });
+
     test('a battle that ends with its war gives its result in the next war', () => {
         const { events } = detectWarChanges({
             prevEvents: [ended('active')],
@@ -321,6 +326,19 @@ describe('sector changes', () => {
         );
         expect(changes).toEqual([]);
         expect(fronts.factions[1].held).toBe(3);
+    });
+
+    test.each([
+        ['without the maximum of the points', { points_max: undefined }, []],
+        ['during a defence', {}, [defend('active')]],
+    ])('a faction that joins %s captures nothing later', (_name, extra, events) => {
+        const joined = detect(
+            war163({ ...row(1, 'active', 480), ...extra }, events),
+            baseline({ status: 'hidden', held: 0 }),
+            events,
+        );
+        expect(kinds(joined.changes)).toEqual(['faction_joined']);
+        expect(detect(war163(row(1, 'active', 500)), joined.fronts).changes).toEqual([]);
     });
 
     test('a siege of Super Earth does not move the sectors', () => {

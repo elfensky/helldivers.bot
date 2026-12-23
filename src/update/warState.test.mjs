@@ -80,6 +80,13 @@ describe('loadWars', () => {
         expect(wars[1].events).toEqual(WON);
     });
 
+    test('repeats it while a battle of the old war has no result', async () => {
+        const open = { ...capture(4, 0), type: 'defend', status: 'active' };
+        vi.mocked(db.h1_season.findMany).mockResolvedValue(seasons([...WON, open]));
+        await loadWars(NOW);
+        expect(updateSeason).toHaveBeenCalledExactlyOnceWith(162);
+    });
+
     test('stops repeating it after 15 minutes', async () => {
         vi.mocked(db.h1_season.findMany).mockResolvedValue(seasons([]));
         warAge(901);
