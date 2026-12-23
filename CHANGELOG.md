@@ -7,6 +7,8 @@ has no tag.
 
 ## Unreleased
 
+## 0.102.0 - 2026-12-23
+
 - **New:** Connect a Discord channel on your profile page. Hellbot then posts there when a war is won,
   and more if you want.
 - **New:** Push notifications also tell you when a war starts, is won or is lost, and when a faction
@@ -20,7 +22,7 @@ has no tag.
 - `detectWarChanges` (`src/update/warChanges.mjs`) is the one server-side detector of battle, war, faction
   and sector changes. Its baselines are `prev_events` and `prev_fronts` in the lease row.
 - `loadWars` (`src/update/warState.mjs`) reads the two newest wars. It repeats the closing pass while the
-  new war is less than 15 minutes old and the last war has no clear result.
+  new war is less than 15 minutes old and the last war has no clear result, or a battle without a result.
 - `notifyDiscord` (`src/update/discordNotifier.mjs`) posts the same changes to each connected channel
   through a Discord webhook. The channel is connected with the OAuth scope `webhook.incoming`
   (`/api/discord/connect`, `/api/discord/callback`); there is no bot token. It needs
