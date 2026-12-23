@@ -7,12 +7,6 @@ has no tag.
 
 ## Unreleased
 
-## 0.102.1 - 2026-12-23
-
-- **Fixed:** Your profile picture shows again. With the Gravatar switch on, you see your Gravatar. Else you
-  see the picture of your sign-in provider, or your initials on a colour of your own.
-- **Better:** The site takes the current picture of Discord, GitHub or Google each time you sign in. The last
-  login wins.
 - **Better:** Select the role that Hellbot pings from a list with the role names of your server. For a channel
   that you connected before, select **Add to Discord** again if the page asks for it.
 
@@ -27,6 +21,18 @@ has no tag.
   limit `discord_roles`). Production reads it from the Swarm secret `helldiversbot_auth_discord_bot_token`, which
   must exist before the deploy.
 - The ping is nobody, the user or a role. The choice of another user and the ID field are removed.
+
+</details>
+
+## 0.102.1 - 2026-12-23
+
+- **Fixed:** Your profile picture shows again. With the Gravatar switch on, you see your Gravatar. Else you
+  see the picture of your sign-in provider, or your initials on a colour of your own.
+- **Better:** The site takes the current picture of Discord, GitHub or Google each time you sign in. The last
+  login wins.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
