@@ -3,7 +3,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import db from '@/db/db';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
-import { getAvatarUrl } from '@/shared/utils/avatar.mjs';
+import { getAvatarUrls } from '@/shared/utils/avatar.mjs';
 import AdminSection from '@/features/admin/AdminSection';
 import AccountSection from '@/features/account/AccountSection';
 import DiscordSection from '@/features/discord/DiscordSection';
@@ -34,14 +34,14 @@ export default async function ProfilePage({ searchParams }) {
         id: a.id,
         providerId: a.providerId,
     }));
-    const avatarUrl = await getAvatarUrl(user);
+    const avatarUrls = await getAvatarUrls(user);
 
     return (
         <div className="flex flex-col gap-6">
             {isAdmin && <AdminSection currentUserId={user.id} />}
             <AccountSection
                 user={user}
-                avatarUrl={avatarUrl}
+                avatarUrls={avatarUrls}
                 providers={providers}
                 canUnlink={providers.length > 1}
             />

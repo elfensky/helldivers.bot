@@ -1,16 +1,16 @@
 'use client';
 import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
 import { toast } from 'sonner';
 import { exportUserData, deleteUserAccount } from '@/features/account/actions.mjs';
 import { linkSocial, unlinkAccount, setGravatarOptIn } from '@/auth-client';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
+import Avatar from '@/shared/components/Avatar/Avatar';
 import Button from '@/shared/components/Button/Button';
 
 const SOCIAL_PROVIDERS = ['discord', 'github', 'google'];
 
-export default function AccountActions({ user, avatarUrl, providers, canUnlink }) {
+export default function AccountActions({ user, avatarUrls, providers, canUnlink }) {
     const router = useRouter();
     const [loading, setLoading] = useState(/** @type {string | null} */ (null));
     const [linkError, setLinkError] = useState(/** @type {string | null} */ (null));
@@ -109,13 +109,7 @@ export default function AccountActions({ user, avatarUrl, providers, canUnlink }
             <div className="grid gap-6 md:grid-cols-2">
                 {/* Left: account info */}
                 <div className="flex items-start gap-4">
-                    <Image
-                        src={avatarUrl}
-                        alt={`${user.name ?? 'User'} avatar`}
-                        width={48}
-                        height={48}
-                        className="rounded-full"
-                    />
+                    <Avatar srcs={avatarUrls} name={user.name} size={48} />
                     <div>
                         <p className="font-semibold text-text">
                             {user.name ?? 'Anonymous'}

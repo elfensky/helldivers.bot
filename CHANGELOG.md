@@ -7,6 +7,29 @@ has no tag.
 
 ## Unreleased
 
+## 0.102.1 - 2026-12-23
+
+- **Fixed:** Your profile picture shows again. With the Gravatar switch on, you see your Gravatar. Else you
+  see the picture of your sign-in provider, or your initials on a colour of your own.
+- **Better:** The site takes the current picture of Discord, GitHub or Google each time you sign in. The last
+  login wins.
+
+<details>
+<summary>Technical notes</summary>
+
+### Fixed
+
+- An avatar stayed broken when the stored Discord address was dead (404), because it also won over the
+  Gravatar switch. `getAvatarUrls` now lists the Gravatar (switch on), then the provider picture. The new
+  `Avatar` component shows the first one that loads, else the initials, in the header, on the profile page
+  and in the admin user list. Gravatar addresses carry `d=404`, and `public/images/avatar-default.svg` is gone.
+- `storeProviderPicture` (better-auth's `user.validateUserInfo` hook) writes `User.image` at each returning
+  sign-in, so a dead Discord address is repaired. It never changes the name or the email.
+- Production reads the Discord client secret from the Swarm secret `helldiversbot_auth_discord_secret_v2`. The
+  old value stopped working when the secret was reset, so sign-in with Discord failed with `invalid_code`.
+
+</details>
+
 ## 0.102.0 - 2026-12-23
 
 - **New:** Connect a Discord channel on your profile page. Hellbot then posts there when a war is won,

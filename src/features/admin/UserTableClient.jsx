@@ -1,7 +1,7 @@
 'use client';
 import { useActionState } from 'react';
-import Image from 'next/image';
 import { updateUserRole, toggleUserBan } from '@/features/admin/actions.mjs';
+import Avatar from '@/shared/components/Avatar/Avatar';
 import Button from '@/shared/components/Button/Button';
 
 export default function UserTableClient({ users, adminCount, currentUserId }) {
@@ -64,15 +64,7 @@ function UserRow({ user, adminCount, currentUserId }) {
         >
             <td className="p-3">
                 <div className="flex items-center gap-2">
-                    {user.image && (
-                        <Image
-                            src={user.image}
-                            alt=""
-                            width={24}
-                            height={24}
-                            className="rounded-full"
-                        />
-                    )}
+                    <Avatar srcs={user.avatarUrls} name={user.name} size={24} />
                     <div>
                         <div
                             className={`text-small text-text ${isBanned ? 'line-through' : ''}`}
