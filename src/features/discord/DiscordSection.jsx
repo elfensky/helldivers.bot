@@ -48,11 +48,12 @@ export default async function DiscordSection({ result, connectedId }) {
         result === 'connected' ?
             channels.find(({ id }) => id === connectedId)
         :   undefined;
-    // The address keeps the result, also after the user removes the new channel.
+    // The address keeps the result, also after the user removes a channel.
+    const isOld =
+        (result === 'connected' && !connected) ||
+        (result === 'limit' && channels.length < MAX_CHANNELS);
     const message =
-        typeof result === 'string' && (result !== 'connected' || connected) ?
-            RESULTS.get(result)
-        :   undefined;
+        typeof result === 'string' && !isOld ? RESULTS.get(result) : undefined;
     const sorted =
         connected ? [connected, ...channels.filter((c) => c !== connected)] : channels;
 
@@ -75,7 +76,7 @@ export default async function DiscordSection({ result, connectedId }) {
             {message && (
                 <p
                     role={message.ok ? 'status' : 'alert'}
-                    className={`mb-0! border bg-surface-1 px-4 py-3 ${message.ok ? 'border-success' : 'border-warning'}`}
+                    className={`mb-0! border bg-surface-1 px-4 py-3 group-has-data-removed/list:hidden ${message.ok ? 'border-success' : 'border-warning'}`}
                 >
                     <b className={message.ok ? 'text-success' : 'text-warning'}>
                         {message.title}
@@ -87,7 +88,8 @@ export default async function DiscordSection({ result, connectedId }) {
             {channels.length === 0 ?
                 <Intro />
             :   <>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
+                    {/* A removed card has its own button, and the count is old until a reload. */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 group-has-data-removed/list:hidden">
                         <span>
                             {channels.length} of {MAX_CHANNELS} channels
                         </span>

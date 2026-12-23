@@ -45,6 +45,7 @@ has no tag.
   the old owner typed.
 - `ProfileNav` asks about unsaved changes with a click listener on `window`, because the Umami script stops tracked
   links before React sees the click. The Back button between pages of the site does not ask.
+- The automatic reload after a deploy waits while a form has unsaved changes.
 - `getDiscordChannels()` returns the roles of each channel as a promise, so a slow answer of Discord holds only the
   ping field.
 - `Button` has the variants `solid`, `outline` and `quiet`, and `buttonClass()` gives a link the same look. The new
