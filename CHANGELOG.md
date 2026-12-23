@@ -27,6 +27,8 @@ has no tag.
   page calls `requireProfileUser()` or `requireProfileAdmin()`, because a layout does not run again between
   sibling pages. A user who is not an admin is redirected before any admin data is read.
 - The Discord callback returns to `/profile/discord?discord=<result>&channel=<webhook id>`.
+- Staging has its own VAPID key pair, so Web Push can be tested on real devices without a message to production
+  subscribers. The private key is the Swarm secret `helldiversbot_vapid_private_key` on the staging cluster.
 - `/api/discord/connect?again=1` skips the early check of the 10-channel limit. The callback still checks the limit
   when it stores the channel.
 - When a second user connects a known channel, the channel gets a new name. Before, the new owner saw the name that
