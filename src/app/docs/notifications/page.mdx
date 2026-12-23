@@ -137,7 +137,7 @@ The route saves the new baselines before it sends anything. A crash between the 
 
 A war result stays in the list while the war is one of the two newest. `worker_heartbeat.last_war_pushed` holds the newest war whose result went to web push. On the first run it starts at the last finished war, so an old war is never announced.
 
-HD1 writes the last snapshot of a war a few minutes after the next war starts. While the new war is less than 15 minutes old and the old war has no clear result, `loadWars()` repeats the closing pass on each poll.
+HD1 writes the last snapshot of a war a few minutes after the next war starts. While the new war is less than 15 minutes old and the old war has no clear result, or a battle without a result, `loadWars()` repeats the closing pass on each poll.
 
 ### First-Message Baseline
 

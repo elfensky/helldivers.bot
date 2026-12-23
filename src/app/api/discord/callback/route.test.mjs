@@ -119,21 +119,28 @@ describe('GET /api/discord/callback', () => {
     });
 
     test.each([
-        ['a new owner clears the ping of a person', 'u2', 'user', true],
-        ['a new owner keeps the ping of a role', 'u2', 'role', false],
-        ['the same owner keeps the ping', 'u1', 'user', false],
-    ])('%s', async (_name, user_id, ping_type, cleared) => {
+        ['a new owner clears the ping of a person', 'u2', true],
+        ['the same owner keeps the ping', 'u1', false],
+    ])('%s', async (_name, user_id, cleared) => {
         vi.mocked(db.discord_webhook.findUnique).mockResolvedValue({
             ...OLD,
             user_id,
-            ping_type,
         });
         await callback();
-        const [{ update }] = vi.mocked(db.discord_webhook.upsert).mock.calls[0];
-        const connection = { ...REF, guild_id: HOOK.guild_id, user_id: 'u1' };
-        expect(update).toEqual(
-            cleared ? { ...connection, ping_type: null, ping_id: null } : connection,
+        const clear = {
+            where: { channel_id: HOOK.channel_id, ping_type: 'user' },
+            data: { ping_type: null, ping_id: null },
+        };
+        expect(vi.mocked(db.discord_webhook.updateMany).mock.calls).toEqual(
+            cleared ? [[clear]] : [],
         );
+        // After the change of the owner, the old owner cannot save a ping any more.
+        if (cleared)
+            expect(
+                vi.mocked(db.discord_webhook.upsert).mock.invocationCallOrder[0],
+            ).toBeLessThan(
+                vi.mocked(db.discord_webhook.updateMany).mock.invocationCallOrder[0],
+            );
     });
 
     test('the limit counts the other channels of the user only', async () => {

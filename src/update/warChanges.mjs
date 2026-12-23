@@ -65,8 +65,10 @@ function nextFront(row, prev, attack) {
         return { status: CAMPAIGN_STATUS.DEFEATED, held: SECTOR_COUNT };
     if (!row || row.status === CAMPAIGN_STATUS.HIDDEN)
         return { status: CAMPAIGN_STATUS.HIDDEN, held: 0 };
+    // A faction joins with sectors that the Helldivers hold already, so its 0 was not a count.
+    let held = prev?.status === CAMPAIGN_STATUS.HIDDEN ? null : (prev?.held ?? null);
     // HD1 can leave out the maximum. Without it the sectors cannot be counted.
-    if (!(row.points_max > 0)) return { status: row.status, held: prev?.held ?? null };
+    if (!(row.points_max > 0)) return { status: row.status, held };
     if (!attack)
         return {
             status: row.status,
@@ -74,7 +76,6 @@ function nextFront(row, prev, attack) {
         };
     // An attack takes points from its sector at once, but the sector falls only when the
     // defence is lost. Until then it keeps its owner; the sectors behind it are held.
-    let held = prev?.held ?? null;
     if (held !== null && attack.region > 0)
         held = Math.min(attack.region, Math.max(attack.region - 1, held));
     return { status: row.status, held };
@@ -170,7 +171,13 @@ export function detectWarChanges({ prevEvents, prevFronts, wars }) {
     ).filter(
         ({ kind, event }) =>
             kind !== 'event_started' ||
-            (event.status === EVENT_STATUS.ACTIVE && event.season === current.season),
+            // The status of HD1, not the one of `battleStatus`.
+            current.events.some(
+                (e) =>
+                    e.type === event.type &&
+                    e.event_id === event.event_id &&
+                    e.status === EVENT_STATUS.ACTIVE,
+            ),
     );
     const started = prevFronts != null && prevFronts.season < current.season;
 

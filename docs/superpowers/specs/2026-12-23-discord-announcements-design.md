@@ -123,7 +123,7 @@ of the 113 won wars the next war started less than 20 s after the win, thus betw
 - Each successful poll evaluates the current season **and** the season before it, from the database. A failed
   poll (HTTP 500) skips the check, and the next successful poll does it.
 - The closing pass on the old season runs once today. It must run again on each poll while the old season
-  has no clear signal and the new war is younger than 15 minutes. After that, it stops.
+  has no clear signal, or a battle without a result, and the new war is younger than 15 minutes. After that, it stops.
 
 ## Data
 

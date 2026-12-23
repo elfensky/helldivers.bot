@@ -1,4 +1,5 @@
 import db from '@/db/db';
+import { EVENT_STATUS } from '@/shared/enums/events.mjs';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 import { updateSeason } from '@/update/season.mjs';
 import { warResult } from '@/update/warChanges.mjs';
@@ -62,7 +63,8 @@ export async function readWars() {
  * Load the wars for the change detector.
  *
  * The one closing pass at a war change can come before HD1 has the last snapshot. While the
- * new war is young and the old one has no clear result, this repeats that pass.
+ * new war is young and the old one has no clear result, or a battle without a result, this
+ * repeats that pass.
  *
  * @param {number} [nowSec] - Unix time in seconds.
  * @returns {Promise<import('@/update/warChanges.mjs').WarState[]>} Newest first.
@@ -70,7 +72,9 @@ export async function readWars() {
 export async function loadWars(nowSec = Math.floor(Date.now() / 1000)) {
     const wars = await readWars();
     const [current, previous] = wars;
-    if (!previous || warResult(previous)) return wars;
+    if (!previous) return wars;
+    const open = previous.events.some((e) => e.status === EVENT_STATUS.ACTIVE);
+    if (warResult(previous) && !open) return wars;
 
     const first = await db.h1_status.findFirst({
         where: { season: current.season },

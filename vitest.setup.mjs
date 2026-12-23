@@ -137,7 +137,9 @@ vi.mock('@/db/db', () => ({
         // Rate limiting
         api_rate_limit: createModelMock(),
         // Prisma utilities
-        $transaction: vi.fn((fn) => Promise.resolve(Array.isArray(fn) ? fn : fn())),
+        $transaction: vi.fn((fn) =>
+            Promise.resolve(Array.isArray(fn) ? Promise.all(fn) : fn()),
+        ),
         $connect: vi.fn(() => Promise.resolve()),
         $disconnect: vi.fn(() => Promise.resolve()),
         $queryRaw: vi.fn(() => Promise.resolve([])),

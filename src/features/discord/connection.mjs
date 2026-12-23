@@ -30,20 +30,26 @@ async function store(userId, hook) {
 
     const old = await db.discord_webhook.findUnique({
         where: { channel_id },
-        select: { id: true, token: true, user_id: true, ping_type: true },
+        select: { id: true, token: true, user_id: true },
     });
     const last_war = startMarker(await readWars());
     const connection = { id, token, guild_id, user_id: userId };
-    await db.discord_webhook.upsert({
+    const upsert = db.discord_webhook.upsert({
         where: { channel_id },
         create: { ...connection, channel_id, label: name || 'Hellbot', last_war },
-        update: {
-            ...connection,
-            // The ID of a person must not pass to another owner.
-            ...(old?.user_id !== userId &&
-                old?.ping_type === 'user' && { ping_type: null, ping_id: null }),
-        },
+        update: connection,
     });
+    if (!old || old.user_id === userId) await upsert;
+    // The ID of a person must not pass to another owner. This comes after the change of the
+    // owner, when the old owner cannot save a ping any more.
+    else
+        await db.$transaction([
+            upsert,
+            db.discord_webhook.updateMany({
+                where: { channel_id, ping_type: 'user' },
+                data: { ping_type: null, ping_id: null },
+            }),
+        ]);
     if (old && old.id !== id) await deleteWebhook(old);
     return 'connected';
 }

@@ -36,9 +36,10 @@ replicas.
 - Only the lease holder polls; standbys answer `200 {role:'standby'}`. Failover hands over the
   poller state inside the lease row. The baselines are saved before a
   push goes out: a holder that dies between the two loses that push, and nobody sends it twice. The lease lasts 60 s (`LEASE_TTL_S`) and
-  the HD1 request has no timeout, so a poll slower than 60 s can overlap with the next holder's poll.
-- The season-transition closing pass runs once when the polled season advances, capturing the
-  outgoing season's delayed final snapshot. It reads `lastSeasonObserved` from the lease row
+  each HD1 request stops after 30 s, so a poll slower than 60 s can still overlap with the next holder's poll.
+- The season-transition closing pass runs when the polled season advances, capturing the
+  outgoing season's delayed final snapshot. `loadWars` repeats it for 15 minutes while the old war has no
+  clear result or a battle without a result. It reads `lastSeasonObserved` from the lease row
   (`route.js` destructures it from `claimLease()`), so it survives restarts and failovers; a
   missed closing snapshot is still recoverable via the admin refresh button on `/archives`.
 - Zod validation (`src/validators/`) happens before any database write.
