@@ -3,7 +3,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
 
 // UserSection has 4 distinct render branches gated on (status, isPending,
-// session, avatarUrl): offline → null; pending → skeleton; logged-out → SignIn;
+// session, avatarUrls): offline → null; pending → skeleton; logged-out → SignIn;
 // logged-in-no-avatar → skeleton; logged-in-with-avatar → avatar + SignOut.
 // Plus two side-effect useEffects: gravatar fetch, umami identify.
 
@@ -99,7 +99,7 @@ describe('UserSection — render gates', () => {
         expect(container.querySelector('.user-section-skeleton')).toBeInTheDocument();
     });
 
-    test('renders avatar + SignOut when session is loaded and avatarUrl is set', async () => {
+    test('renders avatar + SignOut when session is loaded and avatarUrls is set', async () => {
         vi.mocked(useSession).mockReturnValue({ data: baseSession, isPending: false });
 
         render(<UserSection />);

@@ -10,7 +10,7 @@ import Button from '@/shared/components/Button/Button';
 
 const SOCIAL_PROVIDERS = ['discord', 'github', 'google'];
 
-export default function AccountActions({ user, avatarUrl, providers, canUnlink }) {
+export default function AccountActions({ user, avatarUrls, providers, canUnlink }) {
     const router = useRouter();
     const [loading, setLoading] = useState(/** @type {string | null} */ (null));
     const [linkError, setLinkError] = useState(/** @type {string | null} */ (null));
@@ -109,7 +109,7 @@ export default function AccountActions({ user, avatarUrl, providers, canUnlink }
             <div className="grid gap-6 md:grid-cols-2">
                 {/* Left: account info */}
                 <div className="flex items-start gap-4">
-                    <Avatar src={avatarUrl} name={user.name} size={48} />
+                    <Avatar srcs={avatarUrls} name={user.name} size={48} />
                     <div>
                         <p className="font-semibold text-text">
                             {user.name ?? 'Anonymous'}
