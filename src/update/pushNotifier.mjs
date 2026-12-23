@@ -3,6 +3,7 @@ import * as webpush from 'web-push';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 import factions from '@/shared/enums/factions.mjs';
 import { changeText, withoutRepeats } from '@/update/warChanges.mjs';
+import { isValidPushEndpoint } from '@/validators/isValidPushEndpoint.mjs';
 import db from '@/db/db';
 
 const MAX_CONCURRENT = 50;
@@ -81,8 +82,18 @@ export async function sendWithConcurrencyLimit(subscriptions, payload) {
     const staleEndpoints = [];
     let sentCount = 0;
 
-    for (let i = 0; i < subscriptions.length; i += MAX_CONCURRENT) {
-        const batch = subscriptions.slice(i, i + MAX_CONCURRENT);
+    // A row can be older than the check of the subscribe route.
+    const known = subscriptions.filter(
+        (sub) => isValidPushEndpoint.safeParse(sub.endpoint).success,
+    );
+    if (known.length < subscriptions.length) {
+        console.warn(
+            `Skipped ${subscriptions.length - known.length} push subscriptions with an unknown push service`,
+        );
+    }
+
+    for (let i = 0; i < known.length; i += MAX_CONCURRENT) {
+        const batch = known.slice(i, i + MAX_CONCURRENT);
         const batchResults = await Promise.allSettled(
             batch.map((sub) =>
                 sendOne(

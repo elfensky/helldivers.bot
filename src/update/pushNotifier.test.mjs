@@ -154,12 +154,12 @@ describe('buildPayload', () => {
 
 describe('sendWithConcurrencyLimit', () => {
     const sub1 = {
-        endpoint: 'https://example.com/push/1',
+        endpoint: 'https://fcm.googleapis.com/fcm/send/1',
         keys_p256dh: 'key1',
         keys_auth: 'auth1',
     };
     const sub2 = {
-        endpoint: 'https://example.com/push/2',
+        endpoint: 'https://fcm.googleapis.com/fcm/send/2',
         keys_p256dh: 'key2',
         keys_auth: 'auth2',
     };
@@ -265,12 +265,33 @@ describe('sendWithConcurrencyLimit', () => {
             .mockRejectedValueOnce(new Error('timeout'));
         db.push_subscription.deleteMany.mockResolvedValue({ count: 1 });
 
-        const sub3 = { endpoint: 'e3', keys_p256dh: 'p3', keys_auth: 'a3' };
+        const sub3 = {
+            endpoint: 'https://fcm.googleapis.com/fcm/send/3',
+            keys_p256dh: 'p3',
+            keys_auth: 'a3',
+        };
         const result = await sendWithConcurrencyLimit([sub1, sub2, sub3], 'payload');
 
         // All three subs were dispatched (no early bail-out on the rejected ones).
         expect(webpush.sendNotification).toHaveBeenCalledTimes(3);
         expect(result).toEqual({ sent: 1, stale: 1 });
+    });
+
+    // A row can be older than the check of the subscribe route.
+    test('never contacts a stored address outside the known push services', async () => {
+        webpush.sendNotification.mockResolvedValue({ statusCode: 201 });
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const inside = { ...sub2, endpoint: 'https://10.0.0.1/push/secret-path' };
+
+        const result = await sendWithConcurrencyLimit([inside, sub1], 'payload');
+
+        expect(webpush.sendNotification).toHaveBeenCalledTimes(1);
+        expect(webpush.sendNotification.mock.calls[0][0].endpoint).toBe(sub1.endpoint);
+        expect(result).toEqual({ sent: 1, stale: 0 });
+        expect(db.push_subscription.deleteMany).not.toHaveBeenCalled();
+        expect(warnSpy).toHaveBeenCalledWith(
+            'Skipped 1 push subscriptions with an unknown push service',
+        );
     });
 
     test('a push service that never finishes does not hold the others', async () => {
@@ -308,7 +329,7 @@ describe('sendWithConcurrencyLimit', () => {
         db.push_subscription.deleteMany.mockResolvedValue({ count: 50 });
 
         const subs = Array.from({ length: 55 }, (_, i) => ({
-            endpoint: `https://example.com/push/${i}`,
+            endpoint: `https://fcm.googleapis.com/fcm/send/${i}`,
             keys_p256dh: `p${i}`,
             keys_auth: `a${i}`,
         }));
@@ -336,7 +357,7 @@ describe('sendWithConcurrencyLimit', () => {
         );
 
         const subs = Array.from({ length: 75 }, (_, i) => ({
-            endpoint: `https://example.com/push/${i}`,
+            endpoint: `https://fcm.googleapis.com/fcm/send/${i}`,
             keys_p256dh: `p${i}`,
             keys_auth: `a${i}`,
         }));
@@ -388,7 +409,15 @@ describe('sendWithConcurrencyLimit', () => {
         const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
 
         await sendWithConcurrencyLimit(
-            [sub1, sub2, { endpoint: 'sub3', keys_p256dh: 'p3', keys_auth: 'a3' }],
+            [
+                sub1,
+                sub2,
+                {
+                    endpoint: 'https://fcm.googleapis.com/fcm/send/3',
+                    keys_p256dh: 'p3',
+                    keys_auth: 'a3',
+                },
+            ],
             'payload',
         );
 
@@ -488,7 +517,11 @@ describe('ensureVapid', () => {
 
 describe('notifyPush', () => {
     // Reset modules per test: `ensureVapid` memoises its answer in the module.
-    const subscription = { endpoint: 'e1', keys_p256dh: 'p1', keys_auth: 'a1' };
+    const subscription = {
+        endpoint: 'https://fcm.googleapis.com/fcm/send/1',
+        keys_p256dh: 'p1',
+        keys_auth: 'a1',
+    };
     const battle = {
         kind: 'event_won',
         event: { event_id: 1, status: 'success', enemy: 0, region: 5, type: 'defend' },

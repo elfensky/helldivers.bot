@@ -36,6 +36,9 @@ has no tag.
 - The automatic reload after a deploy waits while a form has unsaved changes.
 - `getDiscordChannels()` returns the roles of each channel as a promise, so a slow answer of Discord holds only the
   ping field.
+- Push subscriptions accept only the push services of Google, Mozilla, Apple and Microsoft
+  (`isValidPushEndpoint`), when a browser subscribes and when a notification is sent. A browser with another
+  push service cannot subscribe.
 - `Button` has the variants `solid`, `outline` and `quiet`, and `buttonClass()` gives a link the same look. The new
   `Card` holds the title row and the rows of a settings block.
 
