@@ -165,4 +165,16 @@ describe('DiscordChannelForm', () => {
         ))
             expect(control.dataset.umamiEvent, control.outerHTML).toMatch(/^discord-/);
     });
+
+    test('a lost connection shows a message and keeps the form', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.mocked(saveDiscordChannel).mockRejectedValue(new TypeError('Failed to fetch'));
+        show();
+        fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'Mods' } });
+        click('Save');
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'did not get an answer',
+        );
+        expect(screen.getByLabelText('Label')).toHaveValue('Mods');
+    });
 });
