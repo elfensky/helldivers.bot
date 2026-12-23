@@ -30,14 +30,19 @@ async function store(userId, hook) {
 
     const old = await db.discord_webhook.findUnique({
         where: { channel_id },
-        select: { id: true, token: true },
+        select: { id: true, token: true, user_id: true, ping_type: true },
     });
     const last_war = startMarker(await readWars());
     const connection = { id, token, guild_id, user_id: userId };
     await db.discord_webhook.upsert({
         where: { channel_id },
         create: { ...connection, channel_id, label: name || 'Hellbot', last_war },
-        update: connection,
+        update: {
+            ...connection,
+            // The ID of a person must not pass to another owner.
+            ...(old?.user_id !== userId &&
+                old?.ping_type === 'user' && { ping_type: null, ping_id: null }),
+        },
     });
     if (old && old.id !== id) await deleteWebhook(old);
     return 'connected';
@@ -45,7 +50,8 @@ async function store(userId, hook) {
 
 /**
  * Store the webhook that Discord just made. A channel has one connection: a second one
- * replaces the webhook and the owner, and keeps the settings. If nothing is stored, the new
+ * replaces the webhook and the owner, and keeps the settings. Only the ping of a person
+ * goes away when the owner changes. If nothing is stored, the new
  * webhook is deleted in Discord.
  *
  * @param {string} userId - Owner of the new connection.

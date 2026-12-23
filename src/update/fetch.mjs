@@ -6,6 +6,7 @@ import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 // axios is used instead of native fetch because Node's fetch doesn't support
 // custom https.Agent, which is needed to disable cert validation on the HD1 API.
 const HD1_API_URL = 'https://api.helldiversgame.com/1.0/';
+const TIMEOUT_MS = 30_000; // axios has no limit of its own
 
 async function fetchWithUntrustedCert(url, formData) {
     const agent = new https.Agent({
@@ -13,7 +14,7 @@ async function fetchWithUntrustedCert(url, formData) {
     });
 
     const { data: response, error } = await tryCatch(
-        axios.post(url, formData, { httpsAgent: agent }),
+        axios.post(url, formData, { httpsAgent: agent, timeout: TIMEOUT_MS }),
     );
 
     if (error) {

@@ -215,12 +215,12 @@ A signed-in user can connect a Discord channel. `notifyDiscord()` in `src/update
 
 1. `GET /api/discord/connect` sends the user to Discord with the OAuth scope `webhook.incoming`. Discord shows its own menu for the server and the channel. It offers only servers where the user has `Manage Webhooks`
 2. `GET /api/discord/callback` compares the one-time `state`, exchanges the code and stores the webhook in `discord_webhook`. The access token of the flow is not stored
-3. A channel has one connection. If it is connected again, the new webhook replaces the old one and the settings stay
+3. A channel has one connection. If it is connected again, the new webhook replaces the old one and the settings stay. If another user connects it, a ping of a person is cleared
 
 Delivery rules:
 
 - One message per channel and poll, with the changes that the toggles of the channel allow
-- The optional ping (one role or one user) goes only with "war won" and "war lost". `allowed_mentions` names that one ID, so no text can ping somebody else
+- The optional ping (one role or one user) goes only with "war won" and "war lost". `allowed_mentions` names that one ID, so no text can ping somebody else. The ID of the server is refused, because it is the ID of the `@everyone` role
 - `last_war` of the channel moves only after Discord accepts the war result. After a network error, `429` or `5xx`, the next poll tries again. All other changes are sent once
 - `401` and `404` mean that the webhook is gone: the row is deleted
 - Account deletion deletes the webhooks in Discord first. The data export contains the channels without the webhook token

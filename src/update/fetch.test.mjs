@@ -19,7 +19,7 @@ describe('fetchStatus', () => {
         expect(axios.post).toHaveBeenCalledWith(
             'https://api.helldiversgame.com/1.0/',
             expect.any(FormData),
-            expect.objectContaining({ httpsAgent: expect.any(Object) }),
+            expect.objectContaining({ httpsAgent: expect.any(Object), timeout: 30_000 }),
         );
     });
 

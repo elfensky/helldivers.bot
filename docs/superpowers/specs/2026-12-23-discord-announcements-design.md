@@ -64,7 +64,7 @@ menu and permission checks of our own. If commands are wanted later, only the de
    `Manage Webhooks`.
 3. The user returns to `/profile`. The channel is in the list with "War won" on and all else off.
 4. A channel has one connection at most. If the channel is connected again, also by another user, the new
-   webhook replaces the old one, which is deleted in Discord. The settings and `last_war` stay, and the new
+   webhook replaces the old one, which is deleted in Discord. The settings and `last_war` stay (a ping of a person is cleared when the owner changes), and the new
    user becomes the owner. Both users proved `Manage Webhooks`, so this takes no right away.
 5. If the user cancels, or if Discord returns an error, `/profile` shows a short message and stores nothing.
 
