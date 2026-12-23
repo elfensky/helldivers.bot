@@ -40,6 +40,12 @@ has no tag.
 - The report of the test on phones and with screen readers is in
   `docs/superpowers/findings/2026-12-26-mobile-and-screen-readers.md`.
 
+### Security
+
+- The rate limits by client address read `CF-Connecting-IP` first (`getClientIp`). Before, they read the first
+  `X-Forwarded-For` entry, which the client can write, because Cloudflare appends to that header. Without
+  Cloudflare, `X-Forwarded-For` and then `X-Real-IP` still apply.
+
 </details>
 
 ## 0.105.0 - 2026-12-26
