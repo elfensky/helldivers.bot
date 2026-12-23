@@ -89,7 +89,6 @@ export function buildDiscordMessage(changes, ping) {
 async function sendTo(channel, changes) {
     const fresh = changes.filter((c) => !isResult(c) || c.season > channel.last_war);
     const wanted = withoutRepeats(fresh.filter((c) => channel[TOGGLE[c.kind]]));
-    const where = { id: channel.id };
     let retry = false;
 
     if (wanted.length > 0) {
@@ -100,10 +99,11 @@ async function sendTo(channel, changes) {
         );
         if (status === 401 || status === 404) {
             // The webhook was removed in Discord.
-            await tryCatch(db.discord_webhook.deleteMany({ where }));
+            await tryCatch(db.discord_webhook.deleteMany({ where: { id: channel.id } }));
             return;
         }
-        if (status === 0 || status === 429 || status >= 500)
+        // A 403 can be a temporary block. The same body gets the same 400, so that is not tried again.
+        if (status === 0 || status === 403 || status === 429 || status >= 500)
             retry = wanted.some(isResult);
         else if (status >= 300)
             reportError(new Error(`Discord refused a message: ${status}`), {
@@ -115,7 +115,8 @@ async function sendTo(channel, changes) {
     if (results.length === 0 || retry) return;
     await tryCatch(
         db.discord_webhook.updateMany({
-            where,
+            // Not the webhook ID: a new connection of the channel during the send changes it.
+            where: { channel_id: channel.channel_id },
             data: { last_war: Math.max(...results) },
         }),
     );

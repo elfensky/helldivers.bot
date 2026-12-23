@@ -123,11 +123,11 @@ Events are matched by both `event_id` and `type` (defend/attack).
 
 ### Server-Side Detector
 
-After each poll, `loadWars()` reads the two newest wars and `detectWarChanges()` compares them with two baselines in the lease row (`worker_heartbeat`): `prev_events` for battles and `prev_fronts` for the state of each faction.
+After each poll, `loadWars()` reads the two newest wars and `detectWarChanges()` compares them with two baselines in the lease row (`worker_heartbeat`): `prev_events` for the battles of both wars and `prev_fronts` for the state of each faction.
 
 | Change                      | When                                                                                             |
 | --------------------------- | ------------------------------------------------------------------------------------------------ |
-| Battle started, won or lost | As in the table above                                                                            |
+| Battle started, won or lost | As in the table above. A battle that is over when it is first seen gives no message              |
 | War won or lost             | `getWarOutcome` has a clear signal. An unclear war gives no message                              |
 | War started                 | The newest war number is higher than the baseline                                                |
 | Faction joined or defeated  | The campaign status of the faction leaves `hidden`, or becomes `defeated`                        |
@@ -221,7 +221,7 @@ Delivery rules:
 
 - One message per channel and poll, with the changes that the toggles of the channel allow
 - The optional ping (one role or one user) goes only with "war won" and "war lost". `allowed_mentions` names that one ID, so no text can ping somebody else. The ID of the server is refused, because it is the ID of the `@everyone` role
-- `last_war` of the channel moves only after Discord accepts the war result. After a network error, `429` or `5xx`, the next poll tries again. All other changes are sent once
+- `last_war` of the channel moves only after Discord accepts the war result. After a network error, `403`, `429` or `5xx`, the next poll tries again. A `400` is not tried again. All other changes are sent once
 - `401` and `404` mean that the webhook is gone: the row is deleted
 - Account deletion deletes the webhooks in Discord first. The data export contains the channels without the webhook token
 - The webhook token is part of the URL. Each call to Discord runs in `Sentry.suppressTracing`, so the token does not reach the error tracker

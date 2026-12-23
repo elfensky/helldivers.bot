@@ -157,6 +157,59 @@ describe('war results', () => {
     });
 });
 
+describe('battle changes', () => {
+    const quiet = row(1, 'active', 350);
+    const ended = (status, extra = {}) => ({
+        ...capture(944, 2, 100, 5),
+        status,
+        ...extra,
+    });
+    const old = (event) => ({ ...WAR_162, events: [event] });
+    const battles = (prevEvents, ...wars) =>
+        detectWarChanges({ prevEvents, prevFronts: null, wars }).changes.filter((c) =>
+            c.kind.startsWith('event_'),
+        );
+
+    test('a battle that ended before it was seen does not start', () => {
+        const war = war163(quiet, [defend('success', 5, 1), defend('active', 4, 2)]);
+        const changes = battles([], war);
+        expect(changes.map((c) => [c.kind, c.event.event_id])).toEqual([
+            ['event_started', 2],
+        ]);
+    });
+
+    // HD1 closes an attack that still runs at the end of a war as 'success' (war 159).
+    test('an unfinished attack that HD1 closes as a success captures nothing', () => {
+        const open = ended('active', { points: 3949, points_max: 34691 });
+        const closed = { ...open, status: 'success' };
+        const { changes, events } = detectWarChanges({
+            prevEvents: [open],
+            prevFronts: null,
+            wars: [old(closed)],
+        });
+        expect(changes).toEqual([]);
+
+        // The full bar can come one poll later.
+        const full = { ...closed, points: 34691 };
+        expect(kinds(battles(events, old(full)))).toEqual(['event_won']);
+    });
+
+    test('a battle that ends with its war gives its result in the next war', () => {
+        const { events } = detectWarChanges({
+            prevEvents: [ended('active')],
+            prevFronts: null,
+            wars: [war163(quiet), old(ended('active'))],
+        });
+        expect(kinds(battles(events, war163(quiet), old(ended('success'))))).toEqual([
+            'event_won',
+        ]);
+    });
+
+    test('a battle of the old war never starts in the new one', () => {
+        expect(battles([], war163(quiet), old(ended('active')))).toEqual([]);
+    });
+});
+
 describe('faction changes', () => {
     test('a faction joins', () => {
         const { changes } = detect(
@@ -259,6 +312,15 @@ describe('sector changes', () => {
         expect(two.changes.filter((c) => c.kind === 'sector_lost')).toEqual([
             { kind: 'sector_lost', enemy: 1, region: 4 },
         ]);
+    });
+
+    test('without the maximum of the points the sectors stay as they were', () => {
+        const { changes, fronts } = detect(
+            war163({ ...row(1, 'active', 350), points_max: undefined }),
+            baseline({ status: 'active', held: 3 }),
+        );
+        expect(changes).toEqual([]);
+        expect(fronts.factions[1].held).toBe(3);
     });
 
     test('a siege of Super Earth does not move the sectors', () => {

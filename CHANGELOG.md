@@ -36,6 +36,8 @@ has no tag.
   replica that lost the lease during the poll sends nothing. One pass runs at a time, but the push sends are
   not part of it, so slow push endpoints do not delay Discord. Calls to HD1 and to push services have a
   total time limit.
+- Web push no longer sends "started" for a battle that is over when it is first seen, or "captured" for an
+  unfinished attack that HD1 closes as a success at the end of a war.
 
 </details>
 

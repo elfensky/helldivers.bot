@@ -4,6 +4,7 @@ import { SECTOR_COUNT } from '@/shared/enums/worlds.mjs';
 import { CAMPAIGN_STATUS, EVENT_STATUS, EVENT_TYPE } from '@/shared/enums/events.mjs';
 import { campaignFront } from '@/shared/utils/game/campaignFront.mjs';
 import { detectChanges } from '@/shared/utils/game/detectChanges.mjs';
+import { isCapture } from '@/shared/utils/game/eventFilters.mjs';
 import { getEventRegionLabel } from '@/shared/utils/game/getEventRegionLabel.mjs';
 import { getWarOutcome } from '@/shared/utils/game/getWarOutcome.mjs';
 
@@ -64,6 +65,8 @@ function nextFront(row, prev, attack) {
         return { status: CAMPAIGN_STATUS.DEFEATED, held: SECTOR_COUNT };
     if (!row || row.status === CAMPAIGN_STATUS.HIDDEN)
         return { status: CAMPAIGN_STATUS.HIDDEN, held: 0 };
+    // HD1 can leave out the maximum. Without it the sectors cannot be counted.
+    if (!(row.points_max > 0)) return { status: row.status, held: prev?.held ?? null };
     if (!attack)
         return {
             status: row.status,
@@ -101,6 +104,22 @@ function diffFront(prev, next, enemy) {
 }
 
 /**
+ * HD1 closes an attack that still runs when the war ends as a success (war 159). Until its
+ * bar is full it counts as active, so it never gives a false capture.
+ *
+ * @param {Event} event - Any event.
+ * @returns {Event['status']}
+ */
+const battleStatus = (event) =>
+    (
+        event.type === EVENT_TYPE.ATTACK &&
+        event.status === EVENT_STATUS.SUCCESS &&
+        !isCapture(event)
+    ) ?
+        /** @type {Event['status']} */ (EVENT_STATUS.ACTIVE)
+    :   event.status;
+
+/**
  * Find what changed since the last poll.
  *
  * A war result is in the list on each poll while its war is one of the two newest, because a
@@ -133,15 +152,25 @@ export function detectWarChanges({ prevEvents, prevFronts, wars }) {
         ),
     );
     const moves = prev ? next.flatMap((front, i) => diffFront(prev[i], front, i)) : [];
-    const events = current.events.map(
-        ({ type, event_id, status, enemy, region, season }) => ({
-            type,
-            event_id,
-            status,
-            enemy,
-            region,
-            season: season ?? current.season,
-        }),
+    // Both wars: a battle that ends with its war can get its result after the next war starts.
+    const events = wars.toReversed().flatMap((war) =>
+        war.events.map((event) => ({
+            type: event.type,
+            event_id: event.event_id,
+            status: battleStatus(event),
+            enemy: event.enemy,
+            region: event.region,
+            season: event.season ?? war.season,
+        })),
+    );
+    // After an outage, a battle can be over before it is seen. It is too late to announce its start.
+    const battles = detectChanges(
+        /** @type {Event[] | null} */ (prevEvents),
+        events,
+    ).filter(
+        ({ kind, event }) =>
+            kind !== 'event_started' ||
+            (event.status === EVENT_STATUS.ACTIVE && event.season === current.season),
     );
     const started = prevFronts != null && prevFronts.season < current.season;
 
@@ -155,7 +184,7 @@ export function detectWarChanges({ prevEvents, prevFronts, wars }) {
                 [{ kind: /** @type {const} */ ('war_started'), season: current.season }]
             :   []),
             ...moves.filter((c) => c.kind.startsWith('faction_')),
-            ...detectChanges(/** @type {Event[] | null} */ (prevEvents), events),
+            ...battles,
             ...moves.filter((c) => c.kind.startsWith('sector_')),
         ],
         events,

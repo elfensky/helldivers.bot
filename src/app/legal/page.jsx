@@ -283,8 +283,8 @@ export default function LegalPage() {
                         automatic expiry is configured. Error reports are retained per
                         standard stability monitoring practices. Push notification
                         subscriptions are deleted on unsubscribe. A Discord connection is
-                        deleted when you remove it, or at the first message after its
-                        webhook is deleted in Discord.
+                        deleted when you remove it, or when Discord answers a message with
+                        the report that its webhook no longer exists.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">

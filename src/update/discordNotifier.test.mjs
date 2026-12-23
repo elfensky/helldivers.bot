@@ -13,6 +13,7 @@ const ROLE = { type: 'role', id: '423456789012345678' };
 const channel = (settings = {}) => ({
     id: '123456789012345678',
     token: TOKEN,
+    channel_id: '323456789012345678',
     ping_type: null,
     ping_id: null,
     war_won: true,
@@ -84,7 +85,7 @@ describe('notifyDiscord', () => {
         await notifyDiscord([WON]);
         expect(messages()[0].content).toContain('War 162 is won');
         expect(db.discord_webhook.updateMany).toHaveBeenCalledExactlyOnceWith({
-            where: { id: channel().id },
+            where: { channel_id: channel().channel_id },
             data: { last_war: 162 },
         });
 
@@ -94,7 +95,7 @@ describe('notifyDiscord', () => {
         expect(postWebhook).not.toHaveBeenCalled();
     });
 
-    test.each([0, 429, 500, 503])(
+    test.each([0, 403, 429, 500, 503])(
         'tries a war result again after status %i, without a report',
         async (status) => {
             connect(channel());
@@ -111,7 +112,7 @@ describe('notifyDiscord', () => {
         await notifyDiscord([LOST, BATTLE]);
         expect(messages()[0].content).not.toContain('lost');
         expect(db.discord_webhook.updateMany).toHaveBeenCalledWith({
-            where: { id: channel().id },
+            where: { channel_id: channel().channel_id },
             data: { last_war: 162 },
         });
     });
@@ -135,18 +136,18 @@ describe('notifyDiscord', () => {
         const [error, context] = vi.mocked(reportError).mock.calls[0];
         expect(`${error} ${error.stack} ${JSON.stringify(context)}`).not.toContain(TOKEN);
         expect(db.discord_webhook.updateMany).toHaveBeenCalledWith({
-            where: { id: channel().id },
+            where: { channel_id: channel().channel_id },
             data: { last_war: 162 },
         });
     });
 
     test('one bad channel does not stop the others', async () => {
-        connect(channel({ id: '1' }), channel({ id: '2' }));
+        connect(channel({ channel_id: '1' }), channel({ channel_id: '2' }));
         vi.mocked(postWebhook).mockResolvedValueOnce(500);
         await notifyDiscord([WON]);
         expect(postWebhook).toHaveBeenCalledTimes(2);
         expect(db.discord_webhook.updateMany).toHaveBeenCalledExactlyOnceWith(
-            expect.objectContaining({ where: { id: '2' } }),
+            expect.objectContaining({ where: { channel_id: '2' } }),
         );
     });
 
