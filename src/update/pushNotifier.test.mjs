@@ -5,7 +5,6 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 vi.mock('web-push', () => ({
     default: { setVapidDetails: vi.fn(), sendNotification: vi.fn() },
 }));
-vi.mock('@/shared/utils/game/detectChanges.mjs', () => ({ detectChanges: vi.fn() }));
 
 import { buildPayload, sendWithConcurrencyLimit } from '@/update/pushNotifier.mjs';
 
@@ -469,10 +468,27 @@ describe('ensureVapid', () => {
     });
 });
 
-describe('checkAndNotify', () => {
-    // checkAndNotify uses module-level `prevEvents` state. Reset modules per
-    // test for clean state. Stub VAPID env so ensureVapid() returns true
-    // (skipped explicitly in the first test).
+describe('notifyPush', () => {
+    // Reset modules per test: `ensureVapid` memoises its answer in the module.
+    const subscription = { endpoint: 'e1', keys_p256dh: 'p1', keys_auth: 'a1' };
+    const battle = {
+        kind: 'event_won',
+        event: { event_id: 1, status: 'success', enemy: 0, region: 5, type: 'defend' },
+    };
+
+    /** Load the module fresh, with one subscriber. */
+    async function setup() {
+        const dbModule = (await import('@/db/db')).default;
+        const webpush = (await import('web-push')).default;
+        dbModule.push_subscription.findMany.mockReset();
+        dbModule.push_subscription.findMany.mockResolvedValue([subscription]);
+        webpush.sendNotification.mockReset();
+        webpush.sendNotification.mockResolvedValue({ statusCode: 201 });
+        const { notifyPush } = await import('@/update/pushNotifier');
+        const payloads = () =>
+            webpush.sendNotification.mock.calls.map(([, body]) => JSON.parse(body));
+        return { db: dbModule, notifyPush, payloads };
+    }
 
     beforeEach(() => {
         vi.unstubAllEnvs();
@@ -484,170 +500,89 @@ describe('checkAndNotify', () => {
 
     afterEach(() => {
         vi.unstubAllEnvs();
-        // Restore any console.error/log spies created inside individual tests
-        // so they don't leak silencing into later tests.
         vi.restoreAllMocks();
     });
 
-    test('returns early (no fetch) when ensureVapid is false', async () => {
+    test('sends one push per change and reads the subscriptions once', async () => {
+        const { db, notifyPush, payloads } = await setup();
+        await notifyPush([battle, { kind: 'faction_joined', enemy: 1 }], 162);
+
+        expect(db.push_subscription.findMany).toHaveBeenCalledTimes(1);
+        expect(payloads().map((p) => p.title)).toEqual([
+            'Xi Tauri Region defended',
+            'Cyborgs join the war',
+        ]);
+        expect(payloads()[1]).toMatchObject({
+            icon: '/icons/faction1.webp',
+            tag: 'faction-1',
+        });
+    });
+
+    test('never sends sectors', async () => {
+        const { db, notifyPush } = await setup();
+        await notifyPush([{ kind: 'sector_lost', enemy: 1, region: 4 }], 162);
+        expect(db.push_subscription.findMany).not.toHaveBeenCalled();
+    });
+
+    test('sends a war result that is newer than the marker', async () => {
+        const { notifyPush, payloads } = await setup();
+        await notifyPush([{ kind: 'war_won', season: 162, enemy: 2 }], 161);
+        expect(payloads()).toEqual([
+            expect.objectContaining({
+                title: 'War 162 is won',
+                icon: '/icons/superearth.webp',
+                tag: 'war-162',
+            }),
+        ]);
+    });
+
+    // 200: the marker can be ahead of a database that was restored from a backup.
+    test.each([162, 200])('does not send war 162 with marker %i', async (marker) => {
+        const { notifyPush, payloads } = await setup();
+        await notifyPush([{ kind: 'war_won', season: 162, enemy: 2 }], marker);
+        expect(payloads()).toEqual([]);
+    });
+
+    test('sends the start of a war, whatever the marker is', async () => {
+        const { notifyPush, payloads } = await setup();
+        await notifyPush([{ kind: 'war_started', season: 163 }], 162);
+        expect(payloads().map((p) => p.title)).toEqual(['War 163 has begun']);
+    });
+
+    test('a fallen faction replaces the capture of its homeworld', async () => {
+        const { notifyPush, payloads } = await setup();
+        const captured = {
+            kind: 'event_won',
+            event: {
+                event_id: 9,
+                status: 'success',
+                enemy: 2,
+                region: 11,
+                type: 'attack',
+            },
+        };
+        await notifyPush([{ kind: 'faction_defeated', enemy: 2 }, captured], 162);
+        expect(payloads().map((p) => p.title)).toEqual(['The Illuminate are defeated']);
+    });
+
+    test('without VAPID keys it does nothing', async () => {
         vi.stubEnv('VAPID_PUBLIC_KEY', '');
-        const dbModule = (await import('@/db/db')).default;
-        const { checkAndNotify } = await import('@/update/pushNotifier');
-
-        await checkAndNotify();
-
-        expect(dbModule.h1_season.findFirst).not.toHaveBeenCalled();
+        const { db, notifyPush } = await setup();
+        await notifyPush([battle], 162);
+        expect(db.push_subscription.findMany).not.toHaveBeenCalled();
     });
 
-    test('returns early when h1_season.findFirst returns null (no seasons)', async () => {
-        const dbModule = (await import('@/db/db')).default;
-        dbModule.h1_season.findFirst.mockResolvedValue(null);
-        const { checkAndNotify } = await import('@/update/pushNotifier');
-
-        await checkAndNotify();
-
-        // No subscription fetch, no send.
-        expect(dbModule.push_subscription.findMany).not.toHaveBeenCalled();
-    });
-
-    test('returns early on findFirst error — resolves cleanly, does not fetch subscriptions', async () => {
-        const dbModule = (await import('@/db/db')).default;
-        dbModule.h1_season.findFirst.mockRejectedValue(new Error('db connect'));
-        const { checkAndNotify } = await import('@/update/pushNotifier');
-
-        await expect(checkAndNotify()).resolves.toBeUndefined();
-        expect(dbModule.push_subscription.findMany).not.toHaveBeenCalled();
-    });
-
-    test('prevEvents=null ESTABLISHES baseline — no diff, no send — and returns the snapshot', async () => {
-        const dbModule = (await import('@/db/db')).default;
-        const events = [
-            { event_id: 1, status: 'active', enemy: 0, region: 5, type: 'defend' },
-        ];
-        dbModule.h1_season.findFirst.mockResolvedValue({ events });
-        const { detectChanges } = await import('@/shared/utils/game/detectChanges.mjs');
-        const { checkAndNotify } = await import('@/update/pushNotifier');
-
-        const result = await checkAndNotify(null);
-
-        expect(detectChanges).not.toHaveBeenCalled();
-        expect(dbModule.push_subscription.findMany).not.toHaveBeenCalled();
-        expect(result).toEqual(events);
-    });
-
-    test('with prevEvents: detectChanges is invoked with (prevEvents, currentEvents) in that order', async () => {
-        const dbModule = (await import('@/db/db')).default;
-        const events1 = [
-            { event_id: 1, status: 'active', enemy: 0, region: 5, type: 'defend' },
-        ];
-        const events2 = [
-            { event_id: 1, status: 'active', enemy: 0, region: 5, type: 'defend' },
-        ];
-        dbModule.h1_season.findFirst.mockResolvedValueOnce({ events: events2 });
-        const { detectChanges } = await import('@/shared/utils/game/detectChanges.mjs');
-        detectChanges.mockReturnValue([]);
-        const { checkAndNotify } = await import('@/update/pushNotifier');
-
-        const result = await checkAndNotify(events1);
-
-        expect(detectChanges).toHaveBeenCalledTimes(1);
-        expect(detectChanges).toHaveBeenCalledWith(events1, events2);
-        expect(dbModule.push_subscription.findMany).not.toHaveBeenCalled();
-        expect(result).toEqual(events2);
-    });
-
-    test('state is NOT kept in the module: two calls with prevEvents=null never diff', async () => {
-        // The whole point of #517 — a fresh holder must get its baseline from the
-        // lease row, and a module variable would silently re-introduce per-process state.
-        const dbModule = (await import('@/db/db')).default;
-        const events = [
-            { event_id: 1, status: 'active', enemy: 0, region: 5, type: 'defend' },
-        ];
-        dbModule.h1_season.findFirst.mockResolvedValue({ events });
-        const { detectChanges } = await import('@/shared/utils/game/detectChanges.mjs');
-        const { checkAndNotify } = await import('@/update/pushNotifier');
-
-        await checkAndNotify(null);
-        await checkAndNotify(null);
-
-        expect(detectChanges).not.toHaveBeenCalled();
-    });
-
-    test('with changes: fetches subs and sends one batch per change', async () => {
-        const dbModule = (await import('@/db/db')).default;
-        const webpush = (await import('web-push')).default;
-        const events1 = [
-            { event_id: 1, status: 'active', enemy: 0, region: 5, type: 'defend' },
-        ];
-        const events2 = [
-            { event_id: 1, status: 'success', enemy: 0, region: 5, type: 'defend' },
-        ];
-        dbModule.h1_season.findFirst.mockResolvedValueOnce({ events: events2 });
-        dbModule.push_subscription.findMany.mockResolvedValue([
-            { endpoint: 'e1', keys_p256dh: 'p1', keys_auth: 'a1' },
-        ]);
-        const { detectChanges } = await import('@/shared/utils/game/detectChanges.mjs');
-        detectChanges.mockReturnValue([
-            { kind: 'event_won', event: events2[0] },
-            { kind: 'event_started', event: { ...events2[0], event_id: 2 } },
-        ]);
-        webpush.sendNotification.mockResolvedValue({ statusCode: 201 });
-
-        const { checkAndNotify } = await import('@/update/pushNotifier');
-        await checkAndNotify(events1);
-
-        // findMany called ONCE (not per change — it's outside the changes loop).
-        expect(dbModule.push_subscription.findMany).toHaveBeenCalledTimes(1);
-        // 2 changes × 1 subscription = 2 sendNotification calls.
-        expect(webpush.sendNotification).toHaveBeenCalledTimes(2);
-    });
-
-    test('subscription fetch error is logged, no send happens, but no exception thrown', async () => {
-        const dbModule = (await import('@/db/db')).default;
-        const events1 = [
-            { event_id: 1, status: 'active', enemy: 0, region: 5, type: 'defend' },
-        ];
-        const events2 = [
-            { event_id: 1, status: 'success', enemy: 0, region: 5, type: 'defend' },
-        ];
-        dbModule.h1_season.findFirst.mockResolvedValueOnce({ events: events2 });
-        const { detectChanges } = await import('@/shared/utils/game/detectChanges.mjs');
-        detectChanges.mockReturnValue([{ kind: 'event_won', event: events2[0] }]);
-        dbModule.push_subscription.findMany.mockRejectedValue(
-            new Error('subs query failed'),
-        );
+    test('a failed subscription read is logged and does not throw', async () => {
+        const { db, notifyPush, payloads } = await setup();
+        db.push_subscription.findMany.mockRejectedValue(new Error('subs query failed'));
         const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-        const webpush = (await import('web-push')).default;
-        webpush.sendNotification.mockClear();
 
-        const { checkAndNotify } = await import('@/update/pushNotifier');
-        await expect(checkAndNotify(events1)).resolves.toEqual(events2);
+        await expect(notifyPush([battle], 162)).resolves.toBeUndefined();
 
         expect(errSpy).toHaveBeenCalledWith(
             'Failed to fetch push subscriptions:',
             'subs query failed',
         );
-        expect(webpush.sendNotification).not.toHaveBeenCalled();
-    });
-
-    test('changes detected but ZERO subscriptions → does NOT call sendNotification', async () => {
-        const dbModule = (await import('@/db/db')).default;
-        const events1 = [
-            { event_id: 1, status: 'active', enemy: 0, region: 5, type: 'defend' },
-        ];
-        const events2 = [
-            { event_id: 1, status: 'success', enemy: 0, region: 5, type: 'defend' },
-        ];
-        dbModule.h1_season.findFirst.mockResolvedValueOnce({ events: events2 });
-        dbModule.push_subscription.findMany.mockResolvedValue([]);
-        const { detectChanges } = await import('@/shared/utils/game/detectChanges.mjs');
-        detectChanges.mockReturnValue([{ kind: 'event_won', event: events2[0] }]);
-        const webpush = (await import('web-push')).default;
-        webpush.sendNotification.mockClear();
-
-        const { checkAndNotify } = await import('@/update/pushNotifier');
-        await checkAndNotify(events1);
-
-        expect(webpush.sendNotification).not.toHaveBeenCalled();
+        expect(payloads()).toEqual([]);
     });
 });

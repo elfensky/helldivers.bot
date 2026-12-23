@@ -98,8 +98,8 @@ All changes of one poll go into **one** message per channel. Two lines never tel
 defeated" replaces "homeworld captured", if both toggles are on.
 
 `campaignFront` counts a sector under attack as not held. Without a rule, a channel would read "sector lost"
-when a defence starts, and "captured" when it succeeds. Therefore the sector baseline of a faction does not
-move while a defend event runs against that faction. When the event ends, a won defence gives no sector
+when a defence starts, and "captured" when it succeeds. Therefore the attacked sector keeps
+its owner while the defend event runs, and the sectors behind it count as held. When the event ends, a won defence gives no sector
 line. After a lost defence, "Battles" reports the loss, and "Sectors" reports it only if "Battles" is off.
 
 ## Win detection

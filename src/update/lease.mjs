@@ -84,6 +84,7 @@ export async function claimLease(holderId = HOLDER_ID, ttlSeconds = LEASE_TTL_S)
  * mid-poll must not let a stale instance clobber the new holder's snapshot.
  * @param {string} holderId - Only this holder's row is written.
  * @param {{ prevEvents?: object[] | null, lastSeasonObserved?: number | null, prevFronts?: import('@/update/warChanges.mjs').Fronts, lastWarPushed?: number }} state - Fields to persist; omitted ones are left alone.
+ * @returns {Promise<boolean>} False when another holder has the lease now.
  */
 export async function persistPollerState(holderId, state) {
     const data = {};
@@ -92,8 +93,9 @@ export async function persistPollerState(holderId, state) {
         data.last_season_observed = state.lastSeasonObserved;
     if ('prevFronts' in state) data.prev_fronts = state.prevFronts;
     if ('lastWarPushed' in state) data.last_war_pushed = state.lastWarPushed;
-    await db.worker_heartbeat.updateMany({
+    const { count } = await db.worker_heartbeat.updateMany({
         where: { worker_type: WORKER_TYPE, holder_id: holderId },
         data,
     });
+    return count > 0;
 }

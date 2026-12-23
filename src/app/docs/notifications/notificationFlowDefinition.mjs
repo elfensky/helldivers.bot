@@ -4,7 +4,7 @@ const BODY = `
     %% Server
     worker["Worker Thread<br/><small>polls every ~20s</small>"]
     update["Update Route<br/><small>/api/h1/update</small>"]
-    pushcheck["Push Notifier<br/><small>checkAndNotify()</small>"]
+    pushcheck["Push Notifier<br/><small>notifyPush()</small>"]
 
     %% Transport
     live["Live Endpoint<br/><small>GET /api/h1/live</small>"]

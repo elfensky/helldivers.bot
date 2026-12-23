@@ -589,7 +589,7 @@ Stores Web Push API subscriptions for server-initiated push notifications. Subsc
 
 **Relationships:** None (standalone table, not linked to User).
 
-**Used by:** `src/update/pushNotifier.mjs` (queries all subscriptions on event transitions), `src/app/api/notifications/subscribe/route.js` (CRUD).
+**Used by:** `src/update/pushNotifier.mjs` (reads all subscriptions when a war change is found), `src/app/api/notifications/subscribe/route.js` (CRUD).
 
 ### discord_webhook
 

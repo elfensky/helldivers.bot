@@ -119,7 +119,25 @@ Events are matched by both `event_id` and `type` (defend/attack).
 ### Client vs Server
 
 - **Client-side** (`LiveToasts.jsx`): Compares `prevData` from `useLiveData` hook. Fires Sonner toasts and Web Notifications.
-- **Server-side** (`pushNotifier.mjs`): Compares against the previous event snapshot stored in the lease row (`worker_heartbeat.prev_events`). The update route passes it in and writes the new snapshot back after each check, so a restart or a poller handover neither misses nor repeats a push. Fires push notifications.
+- **Server-side** (`warChanges.mjs`): `detectWarChanges()` is the one detector for messages that leave the site. It uses `detectChanges` for the battles and also finds war and faction changes. See [Server-Side Detector](#server-side-detector).
+
+### Server-Side Detector
+
+After each poll, `loadWars()` reads the two newest wars and `detectWarChanges()` compares them with two baselines in the lease row (`worker_heartbeat`): `prev_events` for battles and `prev_fronts` for the state of each faction.
+
+| Change                      | When                                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------------------ |
+| Battle started, won or lost | As in the table above                                                                            |
+| War won or lost             | `getWarOutcome` has a clear signal. An unclear war gives no message                              |
+| War started                 | The newest war number is higher than the baseline                                                |
+| Faction joined or defeated  | The campaign status of the faction leaves `hidden`, or becomes `defeated`                        |
+| Sector captured or lost     | The number of held sectors changes. A sector under attack keeps its owner until the defence ends |
+
+The route saves the new baselines before it sends anything. A crash between the two steps loses a message and does not repeat one. A replica that lost the lease during the poll sends nothing, because the new holder finds the same changes.
+
+A war result stays in the list while the war is one of the two newest. `worker_heartbeat.last_war_pushed` holds the newest war whose result went to web push. On the first run it starts at the last finished war, so an old war is never announced.
+
+HD1 writes the last snapshot of a war a few minutes after the next war starts. While the new war is less than 15 minutes old and the old war has no clear result, `loadWars()` repeats the closing pass on each poll.
 
 ### First-Message Baseline
 
@@ -166,9 +184,9 @@ Server-initiated notifications that work when the browser is closed:
 
 ### Push Delivery
 
-1. `checkAndNotify()` runs after each update (fire-and-forget)
-2. Detects event transitions using the same `detectChanges` function
-3. Builds payload with faction icon, badge, per-event tag, and renotify flag
+1. After each poll, `notifyPush()` gets the list of the [server-side detector](#server-side-detector)
+2. It drops the sector changes (too many for a push) and the war results that were sent before
+3. Builds payload with faction icon (Super Earth for war changes), badge, tag (`event-<id>`, `war-<number>` or `faction-<id>`), and renotify flag
 4. Fans out via `web-push` library with 50 concurrent request limit
 5. Stale subscriptions (410/404 responses) are automatically deleted
 
@@ -265,6 +283,8 @@ The web app manifest (`public/site.webmanifest`) and layout metadata enable full
 | `src/features/notifications/LiveToasts.jsx`         | Sonner toasts + Web Notifications                                 |
 | `src/features/notifications/NotificationToggle.jsx` | Combined notification + push toggle                               |
 | `src/shared/components/StatusDot.jsx`               | Tri-state connection indicator                                    |
+| `src/update/warState.mjs`                           | Loads the two newest wars for the detector                        |
+| `src/update/warChanges.mjs`                         | Server-side detector of war changes, and their texts              |
 | `src/update/pushNotifier.mjs`                       | Server-side push fan-out                                          |
 | `src/app/api/notifications/subscribe/route.js`      | Push subscription CRUD                                            |
 | `public/site.webmanifest`                           | PWA manifest (install, icons, orientation)                        |

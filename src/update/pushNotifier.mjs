@@ -1,9 +1,7 @@
 import webpush from 'web-push';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
-import { detectChanges } from '@/shared/utils/game/detectChanges.mjs';
-import { getEventRegionLabel } from '@/shared/utils/game/getEventRegionLabel.mjs';
 import factions from '@/shared/enums/factions.mjs';
-import { EVENT_TYPE } from '@/shared/enums/events.mjs';
+import { changeText, withoutRepeats } from '@/update/warChanges.mjs';
 import db from '@/db/db';
 
 const MAX_CONCURRENT = 50;
@@ -22,29 +20,28 @@ export function ensureVapid() {
     return true;
 }
 
+/**
+ * @param {import('@/update/warChanges.mjs').WarChange} change - The change to tell.
+ * @returns {{ enemy: number | null, tag: string | undefined }} Faction of the icon (null: Super Earth) and notification tag.
+ */
+function iconAndTag(change) {
+    if ('event' in change) {
+        const { enemy, event_id } = change.event;
+        return { enemy, tag: event_id != null ? `event-${event_id}` : undefined };
+    }
+    if ('season' in change) return { enemy: null, tag: `war-${change.season}` };
+    return { enemy: change.enemy, tag: `faction-${change.enemy}` };
+}
+
+/**
+ * @param {import('@/update/warChanges.mjs').WarChange} change - The change to tell.
+ * @returns {string} JSON for the service worker.
+ */
 export function buildPayload(change) {
-    const region = getEventRegionLabel(change.event);
-    const isDefend = change.event.type === EVENT_TYPE.DEFEND;
-
-    const titles = {
-        event_started: isDefend ? `${region} under attack` : `Capturing ${region}`,
-        event_won: isDefend ? `${region} defended` : `${region} captured`,
-        event_lost: isDefend ? `${region} lost` : `${region} held`,
-    };
-
-    const subtitles = {
-        event_started: `${isDefend ? 'Defend' : 'Attack'} event started`,
-        event_won: `${isDefend ? 'Defend' : 'Attack'} event won!`,
-        event_lost: `${isDefend ? 'Defend' : 'Attack'} event lost`,
-    };
-
-    const eventId = change.event.event_id;
-    const tag = eventId != null ? `event-${eventId}` : undefined;
-
+    const { enemy, tag } = iconAndTag(change);
     return JSON.stringify({
-        title: titles[change.kind] || 'Campaign Update',
-        body: subtitles[change.kind] || `Season ${change.event.season || ''}`,
-        icon: factions[change.event.enemy]?.icon || '/icons/superearth.webp',
+        ...changeText(change),
+        icon: (enemy !== null && factions[enemy]?.icon) || '/icons/superearth.webp',
         badge: '/favicons/favicon-96x96.png',
         ...(tag && { tag, renotify: true }),
     });
@@ -104,63 +101,28 @@ export async function sendWithConcurrencyLimit(subscriptions, payload) {
 }
 
 /**
- * Check for event transitions and send push notifications.
- * Called after updateStatus() — async, non-blocking.
- * Fetches current events from DB to avoid coupling with the update pipeline.
+ * Send each change to all push subscribers. Sectors are too many for a push notification.
  *
- * The baseline is an argument, not module state: it comes from the lease row
- * (#517), so a replica that just took over the poller role diffs against the
- * previous holder's last snapshot instead of starting blind. Returns the
- * current snapshot for the caller to persist.
- * @param {object[] | null} prevEvents - Baseline snapshot from the lease row; null seeds without diffing.
- * @returns {Promise<object[] | undefined>}
+ * @param {import('@/update/warChanges.mjs').WarChange[]} changes - The list of the detector.
+ * @param {number} lastWar - The newest war whose result was sent.
  */
-export async function checkAndNotify(prevEvents) {
-    if (!ensureVapid()) return;
-
-    const { data: season, error: fetchError } = await tryCatch(
-        db.h1_season.findFirst({
-            where: { last_updated: { not: null } },
-            orderBy: { season: 'desc' },
-            select: {
-                events: {
-                    // Ordered so push notifications fan out in a stable, chronological
-                    // order rather than whatever the planner returns.
-                    orderBy: [{ start_time: 'asc' }, { event_id: 'asc' }],
-                    select: {
-                        type: true,
-                        event_id: true,
-                        status: true,
-                        enemy: true,
-                        region: true,
-                        season: true,
-                    },
-                },
-            },
+export async function notifyPush(changes, lastWar) {
+    const wanted = withoutRepeats(
+        changes.filter((change) => {
+            if (change.kind === 'war_won' || change.kind === 'war_lost')
+                return change.season > lastWar;
+            return change.kind !== 'sector_captured' && change.kind !== 'sector_lost';
         }),
     );
+    if (wanted.length === 0 || !ensureVapid()) return;
 
-    if (fetchError || !season) return;
-    const currentEvents = season.events;
-
-    if (prevEvents != null) {
-        const changes = detectChanges(prevEvents, currentEvents);
-
-        if (changes.length > 0) {
-            const { data: subscriptions, error } = await tryCatch(
-                db.push_subscription.findMany(),
-            );
-
-            if (error) {
-                console.error('Failed to fetch push subscriptions:', error.message);
-            } else if (subscriptions.length > 0) {
-                for (const change of changes) {
-                    const payload = buildPayload(change);
-                    await sendWithConcurrencyLimit(subscriptions, payload);
-                }
-            }
-        }
+    const { data: subscriptions, error } = await tryCatch(
+        db.push_subscription.findMany(),
+    );
+    if (error) {
+        console.error('Failed to fetch push subscriptions:', error.message);
+        return;
     }
-
-    return currentEvents;
+    for (const change of wanted)
+        await sendWithConcurrencyLimit(subscriptions, buildPayload(change));
 }

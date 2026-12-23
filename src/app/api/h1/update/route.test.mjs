@@ -7,19 +7,19 @@ import { reportError } from '@/shared/utils/observability.mjs';
 
 vi.mock('@/update/status', () => ({ updateStatus: vi.fn() }));
 vi.mock('@/update/season', () => ({ updateSeason: vi.fn() }));
-vi.mock('@/update/pushNotifier', () => ({
-    checkAndNotify: vi.fn().mockResolvedValue(undefined),
-}));
+vi.mock('@/update/pushNotifier.mjs', () => ({ notifyPush: vi.fn() }));
+vi.mock('@/update/warState.mjs', () => ({ loadWars: vi.fn() }));
 // The lease decides whether this instance is the poller. Default: held, fresh
 // state — the shape a single-instance deploy sees on its first poll.
 vi.mock('@/update/lease.mjs', () => ({
     HOLDER_ID: 'test-host:1:abcd',
     claimLease: vi.fn().mockResolvedValue({ prevEvents: null, lastSeasonObserved: null }),
-    persistPollerState: vi.fn().mockResolvedValue(undefined),
+    persistPollerState: vi.fn().mockResolvedValue(true),
 }));
 import { claimLease, persistPollerState } from '@/update/lease.mjs';
 import { after } from 'next/server';
-import { checkAndNotify } from '@/update/pushNotifier';
+import { notifyPush } from '@/update/pushNotifier.mjs';
+import { loadWars } from '@/update/warState.mjs';
 import db from '@/db/db';
 
 describe('GET /api/h1/update', () => {
@@ -93,7 +93,8 @@ describe('GET /api/h1/update', () => {
         expect(body.data.role).toBe('standby');
         expect(updateStatus).not.toHaveBeenCalled();
         expect(updateSeason).not.toHaveBeenCalled();
-        expect(checkAndNotify).not.toHaveBeenCalled();
+        expect(loadWars).not.toHaveBeenCalled();
+        expect(notifyPush).not.toHaveBeenCalled();
         expect(persistPollerState).not.toHaveBeenCalled();
     });
 
@@ -121,38 +122,6 @@ describe('GET /api/h1/update', () => {
         expect(db.session.deleteMany).toHaveBeenCalledOnce();
         expect(db.session.deleteMany).toHaveBeenCalledWith({
             where: { expiresAt: { lt: expect.any(Date) } },
-        });
-    });
-
-    test('holder diffs against the prevEvents from the lease row and persists the new snapshot', async () => {
-        const prev = [{ event_id: 1, status: 'active' }];
-        const next = [{ event_id: 1, status: 'success' }];
-        vi.mocked(claimLease).mockResolvedValueOnce({
-            prevEvents: prev,
-            lastSeasonObserved: 5,
-        });
-        vi.mocked(checkAndNotify).mockResolvedValueOnce(next);
-        vi.mocked(updateStatus).mockResolvedValue({ season: 5, time: 1000 });
-        vi.mocked(updateSeason).mockResolvedValue({});
-        // `after` is a no-op stub globally; run the deferred work here so the
-        // notify + persist step is observable.
-        let deferred;
-        vi.mocked(after).mockImplementation((fn) => {
-            deferred = fn();
-        });
-
-        const req = new Request('http://localhost/api/h1/update', {
-            headers: { Authorization: 'Bearer test-secret-key' },
-        });
-        const res = await GET(req);
-        await deferred;
-        expect(res.status).toBe(200);
-        expect(checkAndNotify).toHaveBeenCalledWith(prev);
-        expect(persistPollerState).toHaveBeenCalledWith('test-host:1:abcd', {
-            prevEvents: next,
-        });
-        expect(persistPollerState).toHaveBeenCalledWith('test-host:1:abcd', {
-            lastSeasonObserved: 5,
         });
     });
 
@@ -240,6 +209,145 @@ describe('GET /api/h1/update', () => {
 
         expect(res.status).toBe(500);
         expectErrorEnvelope(await res.json(), { code: 500 });
+    });
+});
+
+describe('GET /api/h1/update — war changes', () => {
+    const capture = (event_id, enemy) => ({
+        type: 'attack',
+        event_id,
+        enemy,
+        region: 11,
+        status: 'success',
+        points: 10,
+        points_max: 10,
+        end_time: event_id,
+        season: 162,
+    });
+    const WON = [capture(1, 0), capture(2, 1), capture(3, 2)];
+    /** War 163 runs, war 162 has these events. */
+    const wars = (oldEvents) => [
+        { season: 163, status: [], events: [] },
+        { season: 162, status: [], events: oldEvents },
+    ];
+
+    /** Run one poll with its deferred work. */
+    async function poll({ loaded, ...lease }) {
+        vi.mocked(claimLease).mockResolvedValue({
+            prevEvents: null,
+            prevFronts: null,
+            lastSeasonObserved: 163,
+            lastWarPushed: null,
+            ...lease,
+        });
+        vi.mocked(loadWars).mockResolvedValue(loaded);
+        const deferred = [];
+        vi.mocked(after).mockImplementation((fn) => deferred.push(fn()));
+        const res = await GET(
+            new Request('http://localhost/api/h1/update', {
+                headers: { Authorization: 'Bearer test-secret-key' },
+            }),
+        );
+        await Promise.all(deferred);
+        return res;
+    }
+    /** The write that holds the baselines of the detector. */
+    const saved = () =>
+        vi
+            .mocked(persistPollerState)
+            .mock.calls.map(([, state]) => state)
+            .filter((state) => 'prevEvents' in state);
+
+    beforeEach(() => {
+        vi.stubEnv('UPDATE_KEY', 'test-secret-key');
+        vi.mocked(updateStatus).mockResolvedValue({ season: 163, time: 1000 });
+        vi.mocked(updateSeason).mockResolvedValue({});
+        vi.mocked(notifyPush).mockResolvedValue(undefined);
+        vi.mocked(persistPollerState).mockResolvedValue(true);
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    test('compares with the baselines of the lease row and saves the new ones before it sends', async () => {
+        const event = {
+            type: 'defend',
+            event_id: 9,
+            enemy: 1,
+            region: 3,
+            season: 163,
+        };
+        await poll({
+            prevEvents: [{ ...event, status: 'active' }],
+            prevFronts: { season: 162, factions: [] },
+            lastWarPushed: 162,
+            loaded: [
+                { season: 163, status: [], events: [{ ...event, status: 'success' }] },
+            ],
+        });
+
+        const [changes, lastWar] = vi.mocked(notifyPush).mock.calls[0];
+        expect(changes.map((c) => c.kind)).toEqual(['war_started', 'event_won']);
+        expect(lastWar).toBe(162);
+        expect(saved()).toEqual([
+            {
+                prevEvents: [{ ...event, status: 'success' }],
+                prevFronts: expect.objectContaining({ season: 163 }),
+                lastWarPushed: 162,
+            },
+        ]);
+        const saveOrder = vi
+            .mocked(persistPollerState)
+            .mock.calls.findIndex(([, state]) => 'prevEvents' in state);
+        expect(
+            vi.mocked(persistPollerState).mock.invocationCallOrder[saveOrder],
+        ).toBeLessThan(vi.mocked(notifyPush).mock.invocationCallOrder[0]);
+    });
+
+    test.each([
+        ['the first run never sends the last war', null, WON, 162, 162],
+        ['the first run also skips an unclear last war', null, [], 162, 162],
+        ['a new result moves the marker', 161, WON, 161, 162],
+        ['an unclear war does not move the marker', 161, [], 161, 161],
+        ['the marker never goes down', 200, WON, 200, 200],
+    ])('%s', async (_name, lastWarPushed, oldEvents, given, kept) => {
+        await poll({ lastWarPushed, loaded: wars(oldEvents) });
+
+        expect(vi.mocked(notifyPush).mock.calls[0][1]).toBe(given);
+        expect(saved()[0].lastWarPushed).toBe(kept);
+    });
+
+    test('an empty database saves and sends nothing', async () => {
+        await poll({ loaded: [] });
+        expect(saved()).toEqual([]);
+        expect(notifyPush).not.toHaveBeenCalled();
+    });
+
+    test('does not send when the baselines cannot be saved', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.mocked(persistPollerState).mockImplementation(async (_holder, state) => {
+            if ('prevEvents' in state) throw new Error('DB is down');
+        });
+        await poll({ loaded: wars(WON), lastWarPushed: 161 });
+        expect(notifyPush).not.toHaveBeenCalled();
+    });
+
+    test('does not send after another replica took the lease', async () => {
+        vi.mocked(persistPollerState).mockResolvedValue(false);
+        await poll({ loaded: wars(WON), lastWarPushed: 161 });
+        expect(notifyPush).not.toHaveBeenCalled();
+    });
+
+    test('a failed sender is reported and the poll still succeeds', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.mocked(notifyPush).mockRejectedValue(new Error('push is down'));
+        const res = await poll({ loaded: wars(WON), lastWarPushed: 161 });
+        expect(res.status).toBe(200);
+        expect(reportError).toHaveBeenCalledWith(
+            expect.objectContaining({ message: 'push is down' }),
+            { route: '/api/h1/update', stage: 'push-notify' },
+        );
     });
 });
 

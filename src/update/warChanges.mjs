@@ -40,7 +40,7 @@ import { getWarOutcome } from '@/shared/utils/game/getWarOutcome.mjs';
  * @param {WarState} war - One war.
  * @returns {WarResult | null}
  */
-function warResult({ season, status, events }) {
+export function warResult({ season, status, events }) {
     const result = getWarOutcome({ status, events }, { isCurrent: true });
     if (result?.outcome === 'victory')
         return { kind: 'war_won', season, enemy: result.faction };

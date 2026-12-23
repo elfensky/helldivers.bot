@@ -347,10 +347,10 @@ export async function sendTestNotification({
     // omits event_id, so admin-fabricated events still avoid colliding with
     // real game ids.
     const id = event_id ?? 900_000_000 + Math.floor(Math.random() * 100_000_000);
-    const change = {
+    const change = /** @type {import('@/update/warChanges.mjs').BattleChange} */ ({
         kind,
         event: { enemy, region, type, event_id: id, season: 0 },
-    };
+    });
     const base = JSON.parse(buildPayload(change));
     base.body = `${base.body} — ${timestamp}`;
     const payload = JSON.stringify(base);

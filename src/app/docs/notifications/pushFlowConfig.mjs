@@ -22,29 +22,29 @@ export const pushFlowConfig = createFlowConfig({
                 {
                     type: 'text',
                     content:
-                        'After DB writes, calls checkAndNotify() as a fire-and-forget async call. The update route does not wait for push delivery to complete.',
+                        'After the response, loads the two newest wars, finds the changes, saves the new baselines in the lease row and only then sends. The response does not wait for push delivery.',
                 },
             ],
         },
-        check_notify: {
-            title: 'checkAndNotify()',
+        notify_push: {
+            title: 'notifyPush()',
             subtitle: 'src/update/pushNotifier.mjs',
             sections: [
                 {
                     type: 'text',
                     content:
-                        'Non-blocking function that compares against the previous event snapshot in the lease row (worker_heartbeat.prev_events), so restarts and handovers neither miss nor repeat a push.',
+                        'Drops sector changes and war results that were sent before (worker_heartbeat.last_war_pushed), then sends one push for each change.',
                 },
             ],
         },
         detect_changes: {
-            title: 'detectChanges()',
-            subtitle: 'src/shared/utils/game/detectChanges.mjs',
+            title: 'detectWarChanges()',
+            subtitle: 'src/update/warChanges.mjs',
             sections: [
                 {
                     type: 'text',
                     content:
-                        'Same pure function used client-side. Compares previous and current event arrays to find started/won/lost transitions.',
+                        'Pure function. Compares the wars with the baselines in the lease row (prev_events and prev_fronts). Finds battle, war, faction and sector changes.',
                 },
             ],
         },
