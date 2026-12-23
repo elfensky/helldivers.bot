@@ -7,6 +7,8 @@ has no tag.
 
 ## Unreleased
 
+## 0.101.0 - 2026-12-23
+
 - **New:** The new changelog page shows what is new, better and fixed on the site, in plain words.
 - **Better:** In the archives, the outcome of the current war says "TBD". The Ministry of Truth adds a
   comment, which depends on how the war goes.
