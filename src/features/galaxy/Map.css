@@ -72,3 +72,21 @@
 #map.is-sector-linking .sector-linked-strong {
     stroke-width: 3px;
 }
+
+/* === Keyboard focus on a territory ===
+ *
+ * The shapes carry the outline: a box around the whole territory would be cut
+ * by the edge of the SVG. An active sector keeps its pulse between the white
+ * ones. Super Earth gets the box, because its icon covers its only shape. */
+#map a:focus-visible {
+    outline: none;
+}
+
+#map a:focus-visible .sector {
+    stroke: #fff;
+    stroke-width: 4px;
+}
+
+#map #superearth:focus-visible {
+    outline: 3px solid #fff;
+}

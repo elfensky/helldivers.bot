@@ -1,4 +1,4 @@
-import { factionCards } from '@/features/dashboard/factionCards.mjs';
+import { factionCards, mapLinks } from '@/features/dashboard/factionCards.mjs';
 import { computeLiveMapState } from '@/shared/utils/game/computeMapState.mjs';
 import { pulseDelay, SUPER_EARTH_SLOT } from '@/shared/utils/game/pulseDelays.mjs';
 
@@ -143,5 +143,68 @@ describe('factionCards', () => {
             startTime: null,
             endTime: null,
         });
+    });
+});
+
+describe('mapLinks', () => {
+    const links = (events, bugs) => {
+        const data = liveData(events, bugs);
+        return mapLinks(data, computeLiveMapState(data), NOW);
+    };
+    const superEarthDefense = event({ type: 'defend', enemy: 0, region: 0 });
+    const assault = event({ type: 'attack', enemy: 0, region: 11 });
+
+    test('one link per enemy, and none for a safe Super Earth', () => {
+        const result = links([]);
+        expect(result.map((l) => l?.cardId)).toEqual([
+            'frontier-0',
+            'frontier-1',
+            'frontier-2',
+            undefined,
+        ]);
+        expect(result[0].label).toMatch(/^Bugs: 5 of 10 sectors captured, fighting for /);
+    });
+
+    test('an attacked Super Earth and its attacker both link to the defense card', () => {
+        const [bugs, , , superEarth] = links([superEarthDefense]);
+        expect(bugs).toEqual({
+            cardId: 'frontier-0',
+            label: 'Bugs: attacking Super Earth',
+        });
+        expect(superEarth).toEqual({
+            cardId: 'frontier-0',
+            label: 'Super Earth: under attack',
+        });
+    });
+
+    test('during an assault the link goes to the assault card', () => {
+        const [bugs] = links([assault], { points: 100 });
+        expect(bugs.cardId).toBe('attack-0');
+        expect(bugs.label).toMatch(/^Bugs: 10 of 10 sectors captured, assault on /);
+    });
+
+    test('a defeated enemy links to its defeated card', () => {
+        const [bugs] = links([], { points: 100, status: 'defeated' });
+        expect(bugs).toEqual({ cardId: 'frontier-0', label: 'Bugs: defeated' });
+    });
+
+    test.each([
+        ['that has not joined', { points: 0, status: 'hidden' }],
+        ['between the last sector and the assault', { points: 100 }],
+    ])('an enemy %s has no card, so no link', (_name, bugs) => {
+        expect(links([], bugs)[0]).toBeNull();
+    });
+
+    test.each(VIEWS)('each link has its card in the %s view', (view) => {
+        for (const [events, bugs] of [
+            [[], {}],
+            [[superEarthDefense], {}],
+            [[assault], { points: 100 }],
+            [[assault], {}], // the map is older than the events
+        ]) {
+            const keys = cards(view, events, bugs).map((c) => c.key);
+            for (const link of links(events, bugs).filter(Boolean))
+                expect(keys).toContain(link.cardId);
+        }
     });
 });
