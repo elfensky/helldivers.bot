@@ -1,8 +1,64 @@
 # Changelog
 
+Each version starts with plain notes for visitors: **New**, **Better** or **Fixed**. The
+[/changelog](https://helldivers.bot/changelog) page shows them. The notes for developers are folded
+under "Technical notes". A date is the day of the release tag, or the day the version was made when it
+has no tag.
+
 ## Unreleased
 
-## 0.100.0
+- **New:** The new changelog page shows what is new, better and fixed on the site, in plain words.
+
+<details>
+<summary>Technical notes</summary>
+
+### Added
+
+- `/changelog` renders the plain notes of `CHANGELOG.md` (`src/features/changelog/parseChangelog.mjs`),
+  with a filter for each kind of change. The footer and the sitemap link it. The page reads the file at
+  run time, so the image now contains it (`.dockerignore`, `outputFileTracingIncludes`).
+
+### Changed
+
+- `CHANGELOG.md` has a date and plain notes (New, Better, Fixed) for each version. The notes for
+  developers are unchanged, folded below them. `parseChangelog.test.mjs` fails on another format.
+
+</details>
+
+## 0.100.0 - 2026-12-23
+
+The map tells the truth about past events, works without a mouse, and fits small screens better.
+
+- **New:** Each enemy territory on the live map is a link to the card of that enemy. It works with
+  touch, the keyboard and screen readers.
+- **New:** On a phone held sideways, the event log is beside the map. Before, the pinned map covered
+  almost all of the log.
+- **Better:** A smaller window loses empty margin first, so names in the event log are no longer
+  cut.
+- **Better:** The site respects the "reduce motion" setting of your device. An attacked sector then
+  has a steady red outline and does not pulse.
+- **Better:** During an event, the sector, its card and its notification pulse together, and each
+  enemy pulses at its own moment.
+- **Better:** An enemy that has not joined the war yet has a dashed outline on the map. Before, it
+  looked the same as lost ground.
+- **Fixed:** The map of a past event shows the sectors that were held at that moment. Before, it
+  often showed wrong sectors.
+- **Fixed:** The event card shows a running attack when the score is exactly on the border of a
+  sector.
+- **Fixed:** The picture for shared links marks attacked sectors in red, and Super Earth no longer
+  turns black during an attack.
+- **Fixed:** The archives and the stats page agree about each war. The running war is no longer
+  counted as a defeat, and old wars show their real length.
+- **Fixed:** The war story puts each battle on the day it was decided, and tells each fall of a
+  homeworld once.
+- **Fixed:** "Last 24h" on the live page is always the last 24 hours, also when the page stays open
+  for a long time.
+- **Fixed:** A link to a series of lost sectors in the archives opens the correct event on the map.
+- **Fixed:** API: `/api/v1/h1/map` returns `lost` for Super Earth when the war ended with its fall.
+  It returned `captured`.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -67,7 +123,15 @@
 - **Archives map:** the map stays in view after you unpin it and then turn the phone on its side. Before, it scrolled away and there was no button to pin it again.
 - During an event, the sector on the map, its card and its "Capturing" notification now pulse together, also for a Super Earth defense. Each enemy has its own pulse moment, so two events no longer pulse at the same time.
 
-## 0.99.3
+</details>
+
+## 0.99.3 - 2026-12-10
+
+- **Better:** The site loads no visitor statistics script when your browser sends Global Privacy
+  Control or Do Not Track.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -78,7 +142,19 @@
   `/stats.js`, so a browser with either signal fetches no Umami script and sends no hit. The
   opt-out switch on `/legal` works as before. `/docs/infrastructure` says so.
 
-## 0.99.2
+</details>
+
+## 0.99.2 - 2026-12-09
+
+This version keeps less data about you.
+
+- **Better:** The site asks Gravatar for your profile picture only when you turn it on. Before, it
+  did this for each account without a picture.
+- **Better:** Error reports no longer include personal data, such as your IP address.
+- **Better:** The site deletes old sign-in sessions 90 days after they end.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -103,7 +179,21 @@
   `getAvatarUrl` (`src/shared/utils/avatar.mjs`), serves the profile page and the header. `/legal`,
   `/docs/utilities` and `/docs/database` say so.
 
-## 0.99.1
+</details>
+
+## 0.99.1 - 2026-12-04
+
+Notifications work again.
+
+- **Better:** Session recording is off for every visitor.
+- **Fixed:** Push notifications and the offline mode work again. They did not work since April 2026.
+- **Fixed:** The notifications button no longer stays on "..." when something fails. It shows the
+  error and a Retry button.
+- **Fixed:** Your profile page is never stored for offline use, so no copy stays on the device after
+  you sign out.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -172,7 +262,18 @@
   14.0.3 to 14.0.7 (GHSA-qxr8-q827-836c) (#699). The `glob` override rises to `^14.0.7` and the
   `minimatch` override to `^11.0.5`, glob's own floor.
 
-## 0.99.0
+</details>
+
+## 0.99.0 - 2026-11-15
+
+- **Fixed:** An open page no longer reloads in the middle of an update, which could leave a page
+  that did not work.
+- **Fixed:** The live page also updates in a browser that blocks local storage.
+- **Fixed:** The stats page no longer shows 1144% friendly fire for war 159. The official data had
+  an error, and the correct value is 0.55%.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -238,7 +339,15 @@
 - The poller reports a `statistics.implausible` warning to the log and to GlitchTip when the official
   API sends a faction with more accidentals than deaths. It still stores the row.
 
-## 0.98.1
+</details>
+
+## 0.98.1 - 2026-11-15
+
+- **Better:** Headings use a new font, Space Grotesk, and the glitch letters in the archives have a
+  new look.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -268,7 +377,14 @@
 - `.example.env` lists every key the app, the seed, the scripts and the smoke tests read, with the
   source of each value and the `<KEY>_FILE` convention. Its `WORKER_ENABLED` note describes the lease.
 
-## 0.98.0
+</details>
+
+## 0.98.0 - 2026-11-04
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -301,7 +417,14 @@
   time. `/app/migrate` is root-owned, so the app user cannot change it, and
   `CHECKPOINT_DISABLE=1` stops the Prisma CLI's update check on every start.
 
-## 0.97.4
+</details>
+
+## 0.97.4 - 2026-11-04
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Security
 
@@ -313,7 +436,14 @@
   the head repository (code-scanning alert 18). This replaces #570, which only
   limited manual runs.
 
-## 0.97.3
+</details>
+
+## 0.97.3 - 2026-11-04
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -328,7 +458,14 @@
   and `.uat-shots/`. `.planning/debug/` stays tracked: GSD debug sessions are
   records.
 
-## 0.97.2
+</details>
+
+## 0.97.2 - 2026-11-04
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Security
 
@@ -358,7 +495,14 @@
   is still 7.10.1. `typescript` stays on 6.0.3: 7.0.2 fails
   `npm run typecheck` with 274 errors (#555).
 
-## 0.97.1
+</details>
+
+## 0.97.1 - 2026-11-02
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -367,7 +511,14 @@
   `cf-connecting-ip` as `payload.ip`, so Umami uses it for the session and the
   location. Relayed sessions get new ids once, at the switch.
 
-## 0.97.0
+</details>
+
+## 0.97.0 - 2026-10-25
+
+- **New:** Your profile shows when each API key was last used.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -382,7 +533,14 @@
 - Deploy the migration `20261025220000_app_instance_api_key_last_used` with
   `npx prisma migrate deploy`.
 
-## 0.96.4
+</details>
+
+## 0.96.4 - 2026-10-25
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -393,7 +551,14 @@
   (`Unable to parse JSON … [Context: getDmmf]`), so the v0.96.3 build published
   no app image and pinned nothing. Staging got the same fix in `98d7255a`.
 
-## 0.96.3
+</details>
+
+## 0.96.3 - 2026-10-25
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Security
 
@@ -406,7 +571,14 @@
   React Compiler lint rules; `babel-plugin-react-compiler` and
   `reactCompiler: true` are unchanged.
 
-## 0.96.2
+</details>
+
+## 0.96.2 - 2026-10-25
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -417,7 +589,14 @@
   included, serves `User-Agent: *` / `Disallow: /` with no sitemap line.
   `.example.env` and `/docs/infrastructure` describe the switch.
 
-## 0.96.1
+</details>
+
+## 0.96.1 - 2026-10-25
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -429,7 +608,14 @@
   production Git Sync row is created only after a pin of the filled compose
   exists.
 
-## 0.96.0
+</details>
+
+## 0.96.0 - 2026-10-25
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -446,7 +632,14 @@
 - `deploy/README.md` § Production: the stack, its secrets, the tunnel, the
   pin, rollback and the migration rule.
 
-## 0.95.9
+</details>
+
+## 0.95.9 - 2026-10-24
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -460,7 +653,14 @@
 - The visual regression job stays on the Playwright image's own Node (24 in
   v1.64.1) until a Playwright image ships Node 26.
 
-## 0.95.8
+</details>
+
+## 0.95.8 - 2026-10-23
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Security
 
@@ -470,7 +670,14 @@
   within hours. Same glibc runtime, same uid 65532. `/nodejs/bin/node` stays
   as a symlink so the production compose healthcheck keeps working.
 
-## 0.95.7
+</details>
+
+## 0.95.7 - 2026-10-21
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -496,7 +703,14 @@
   viewport size (1280 px desktop, 390 px mobile). Vitest 5 no longer scales
   the test frame down, so the old baselines no longer matched.
 
-## 0.95.6
+</details>
+
+## 0.95.6 - 2026-10-20
+
+- **Fixed:** You can disconnect a sign-in provider from your profile again.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -522,7 +736,14 @@
   id, as `better-auth` 1.7 requires. The old provider and account id pair no
   longer type-checks.
 
-## 0.95.5
+</details>
+
+## 0.95.5 - 2026-10-20
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -530,7 +751,14 @@
   4.39.0, `docker/setup-buildx-action` 4.4.1 and `actions/setup-node` 7.1.0
   (Dependabot #543).
 
-## 0.95.4
+</details>
+
+## 0.95.4 - 2026-10-20
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Security
 
@@ -539,7 +767,14 @@
   rescan opened: credential headers are stripped again on cross-origin
   redirects.
 
-## 0.95.3
+</details>
+
+## 0.95.3 - 2026-10-20
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Security
 
@@ -562,7 +797,14 @@
   under `prisma` 7.9.1, and the `braces`, `micromatch`, `fast-glob`,
   `chokidar` chain under `@next/eslint-plugin-next` and `chokidar-cli`.
 
-## 0.95.2
+</details>
+
+## 0.95.2 - 2026-10-14
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -571,7 +813,16 @@
   from the Hetzner box to the homelab, and `umami.drunik.be` is being retired.
   Production's `UMAMI_SITE_URL` must be set to `umami.lav.ren` at deploy time.
 
-## 0.95.1
+</details>
+
+## 0.95.1 - 2026-10-13
+
+- **Fixed:** Your sign-in cookie is no longer sent to the statistics server.
+- **Fixed:** The switch against visitor statistics on the legal page tells you when it cannot save
+  your choice.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -587,7 +838,14 @@
   heatmaps are collected apart from recordings, and says the opt-out lasts per
   browser until its site data is cleared.
 
-## 0.95.0
+</details>
+
+## 0.95.0 - 2026-10-13
+
+- **New:** The legal page has a switch that turns off visitor statistics in your browser.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -629,7 +887,18 @@
   (the seed readme had blocked a bump). Seed data changes still count: they
   only land when the migrate container runs.
 
-## 0.94.0
+</details>
+
+## 0.94.0 - 2026-08-31
+
+- **Fixed:** The notifications button shows an error with a Retry button. Before, it could load
+  without end.
+- **Fixed:** The picture for shared links is always available, also when the drawing of the map
+  fails.
+- **Fixed:** Numbers and labels use the intended font, Space Mono.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -660,7 +929,14 @@
   the release and staging image builds, so push notifications work in the
   shipped bundle instead of the key silently going missing.
 
-## 0.93.1
+</details>
+
+## 0.93.1 - 2026-08-28
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -670,7 +946,15 @@
 - `holder_id` prefers the Swarm-provided node name (`SENTRY_SERVER_NAME`) over
   the container hostname, which in a container is just the container ID.
 
-## 0.93.0
+</details>
+
+## 0.93.0 - 2026-08-27
+
+- **Better:** The live data continues when one server stops. Another server takes the work within a
+  minute, and no notification is lost or sent twice.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -692,7 +976,14 @@
   module-level `lastSeasonObserved` is gone likewise. Heartbeat writes are
   holder-guarded `updateMany`s, never an unconditional upsert.
 
-## 0.92.0
+</details>
+
+## 0.92.0 - 2026-08-27
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -708,7 +999,15 @@
   "healthy" instance that never polls; the container healthcheck is only a DB
   ping, so this is what lets the orchestrator restart it.
 
-## 0.91.1
+</details>
+
+## 0.91.1 - 2026-08-13
+
+- **Better:** The source code has a new licence, AGPL-3.0. Everybody who runs a changed copy as a
+  service must share its source.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -722,7 +1021,14 @@
   existing contributions carry forward. `package.json` also gained the `license`
   field, which was previously unset.
 
-## 0.91.0
+</details>
+
+## 0.91.0 - 2026-08-08
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -776,7 +1082,14 @@
   A composite action runs inside the calling job and leaves the job name alone.
   `docker-publish` also skips QEMU setup for the two amd64-only migrate builds.
 
-## 0.90.16
+</details>
+
+## 0.90.16 - 2026-08-08
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -804,7 +1117,14 @@
   `prisma/seed/readme.md` and the infrastructure docs — all three still
   described the `db.h1_season.count()` comparison replaced in v0.90.15.
 
-## 0.90.15
+</details>
+
+## 0.90.15 - 2026-08-08
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -836,7 +1156,14 @@
   import time, so importing the module to test its pure helpers would have
   connected to the database and seeded it.
 
-## 0.90.14
+</details>
+
+## 0.90.14 - 2026-08-08
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -861,7 +1188,14 @@
 - **Infrastructure docs:** the production trigger was documented as `*.*.*`
   where the workflow actually matches `v*.*.*`.
 
-## 0.90.13
+</details>
+
+## 0.90.13 - 2026-08-08
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -895,7 +1229,14 @@
   triggered on a push to `main` and named a `changes` job that has been
   `detect-migration` for some time.
 
-## 0.90.12
+</details>
+
+## 0.90.12 - 2026-08-07
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -918,7 +1259,14 @@
   than a config-level exemption for `__tests__` — the exception stays visible
   in the file that needs it, and the config keeps one answer for the repo.
 
-## 0.90.11
+</details>
+
+## 0.90.11 - 2026-08-07
+
+- **Fixed:** The event log works again in older browsers, such as Firefox 115 on Windows 7 and 8.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -944,7 +1292,14 @@
   blind spot was found by probe in v0.90.10 — so a `no-restricted-syntax` rule
   covers them and names the replacement in its message.
 
-## 0.90.10
+</details>
+
+## 0.90.10 - 2026-08-07
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -966,7 +1321,15 @@
   hit cleared: `.toSorted()` and the third `Map.groupBy` are server-only, and
   `.at(-1)`/`structuredClone` predate the floor comfortably.
 
-## 0.90.9
+</details>
+
+## 0.90.9 - 2026-08-07
+
+- **Fixed:** A shared link shows a simple picture when the map picture fails. Before, it showed no
+  picture.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -995,7 +1358,19 @@
   meaningless names. `SENTRY_SERVER_NAME` overrides it, and the Swarm stack
   fills it with `{{.Node.Hostname}}`. Unset (local dev) keeps the old default.
 
-## 0.90.8
+</details>
+
+## 0.90.8 - 2026-08-07
+
+- **Better:** An event card shows when the bar will be full, or "Behind" when it will not be full in
+  time.
+- **Better:** The arrow for the pace always shows how many points an event is ahead or behind.
+- **Better:** The card of an enemy has a flashing red "!" during an event, and no longer repeats the
+  details of the event card.
+- **Fixed:** The time left on an event card fits on one line.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1037,7 +1412,14 @@
   done, the four sessions it blocked are unblocked, and S0a (post-release
   GlitchTip re-count) is now the entry point.
 
-## 0.90.7
+</details>
+
+## 0.90.7 - 2026-08-06
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1049,7 +1431,14 @@
   of stacking new ones, and it leaves the version bump and CHANGELOG entry to
   whoever merges — `--no-ff`, per the usual git workflow.
 
-## 0.90.6
+</details>
+
+## 0.90.6 - 2026-08-06
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1059,7 +1448,14 @@
   deploys get three more seasons of `/archives` history without waiting for
   on-demand backfill.
 
-## 0.90.5
+</details>
+
+## 0.90.5 - 2026-08-06
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -1082,7 +1478,14 @@
   `tonistiigi/binfmt:latest`, or a native arm64 runner) and verified on a real
   tag.
 
-## 0.90.4
+</details>
+
+## 0.90.4 - 2026-08-06
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1092,7 +1495,15 @@
   that frames stay minified until #497 lands, and that `DefeatedCard` was a
   confirmed #418 cause while `NextWaveCard` is cleared.
 
-## 0.90.3
+</details>
+
+## 0.90.3 - 2026-08-05
+
+- **Fixed:** Dates and times are in UTC for each visitor. Before, some visitors could see a
+  different day, and the page was drawn twice.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -1140,7 +1551,14 @@
   cleared: it did not exist at v0.67.1, and its `suppressHydrationWarning` does
   hold across two adjacent text children (now asserted, with a control).
 
-## 0.90.2
+</details>
+
+## 0.90.2 - 2026-08-05
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1164,7 +1582,15 @@
   [#496](https://github.com/elfensky/helldivers.bot/issues/496) (React #418
   hydration mismatch on `/`, ~266 production events).
 
-## 0.90.1
+</details>
+
+## 0.90.1 - 2026-08-05
+
+- **Better:** In the faction view, a card shows the name of the enemy and not the name of one
+  region.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1174,7 +1600,14 @@
   their action word and place name, because they really are about a place. The
   progress bar's `aria-label` follows the same title.
 
-## 0.90.0
+</details>
+
+## 0.90.0 - 2026-08-05
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1206,7 +1639,14 @@
 - **`@types/node` stays on 24.x.** `mise.toml` and `.node-version` pin the runtime
   to Node 24; types from 26 would describe APIs that do not exist at runtime.
 
-## 0.89.1
+</details>
+
+## 0.89.1 - 2026-08-04
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -1215,7 +1655,14 @@
   also linting every branch checked out there (496 warnings vs the 316 the
   checkout actually owns), making output depend on which worktrees existed.
 
-## 0.89.0
+</details>
+
+## 0.89.0 - 2026-08-04
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1230,13 +1677,28 @@
   suite in the same Playwright image on every PR and push to `main`/`develop`,
   uploading actual/diff PNGs as an artifact when a baseline fails.
 
-## 0.88.3
+</details>
+
+## 0.88.3 - 2026-08-04
+
+- **Better:** The prediction page has a table that shows which predictions are final and which can
+  still become better.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
 - **/docs/predict hub gains a data-status table** — which forecasts are final (at their ceiling) vs which upgrade as high-detail wars accumulate, in plain language.
 
-## 0.88.2
+</details>
+
+## 0.88.2 - 2026-08-03
+
+- **Better:** The prediction pages use plain language.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1247,7 +1709,18 @@
   analysis scripts. The handoff gains a register-split note with the
   translation glossary.
 
-## 0.88.1
+</details>
+
+## 0.88.1 - 2026-08-03
+
+- **New:** The prediction page explains how these results are calculated, with a live example.
+- **Better:** The result of an event appears only after a quarter of its time, because an earlier
+  result is often wrong.
+- **Fixed:** An event card shows how the event will end: the points come in time, or the time runs
+  out. Before, a lost event could show an end after its own deadline.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1303,7 +1776,14 @@
   — verdict accuracy runs ~73% in the opening quarter against 92.4% past
   halfway and 99.7% in the final quarter.
 
-## 0.88.0
+</details>
+
+## 0.88.0 - 2026-08-02
+
+- **New:** The prediction page compares the two types of prediction: exact clocks and estimates.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1324,7 +1804,15 @@
   (deterministic trigger + pace ETA + 48h constant + the eventForecast
   verdict) and that the SC9 ETA→timeout chain was tested and rejected.
 
-## 0.87.0
+</details>
+
+## 0.87.0 - 2026-08-02
+
+- **Better:** During an attack on a homeworld, the card for the next wave shows a clock for the
+  counterattack in place of an estimate.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1342,7 +1830,16 @@
   outside assaults, a COUNTERATTACK_CLOCK view (no band) during them.
   Docs updated to describe the split.
 
-## 0.86.0
+</details>
+
+## 0.86.0 - 2026-08-01
+
+- **New:** The prediction page has a list of the ten confirmed rules of the war, with sources.
+- **Better:** The card for the next wave shows the most probable time first, then the range, for
+  example "~20h (14-32h)".
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1357,7 +1854,14 @@
   are introduced and its card description matches the new median-first
   rendering.
 
-## 0.85.1
+</details>
+
+## 0.85.1 - 2026-08-01
+
+- **Fixed:** A number no longer keeps a loose comma, such as ",600", when it becomes smaller.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -1368,7 +1872,14 @@
   the comma behind and render `,600` — visible on the homeworld-assault event
   card's pace indicator. Digit-only ticks keep the same key and still animate.
 
-## 0.85.0
+</details>
+
+## 0.85.0 - 2026-08-01
+
+- **New:** The docs have a section about predictions, with pages about attacks and defends.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1396,7 +1907,14 @@
   `.gitguardian.yaml` — secret scanning is now GitHub-native (push protection + secret scanning +
   CodeQL), no third-party scanner. No version bump — notes accumulate under Unreleased.
 
-## 0.84.0
+</details>
+
+## 0.84.0 - 2026-07-31
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1416,7 +1934,14 @@
   card changes; revisit when ~30+ S157+ assaults with progress history
   exist. `/docs/predict/defend` and the findings doc updated.
 
-## 0.83.6
+</details>
+
+## 0.83.6 - 2026-07-31
+
+- **Better:** The event log says "Capturing", the same word as the cards and the notifications.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1424,7 +1949,15 @@
   (was "Attacking"), matching cards and toasts; completed entries keep
   their past-tense Captured/Lost/Defended forms.
 
-## 0.83.5
+</details>
+
+## 0.83.5 - 2026-07-31
+
+- **Better:** The enemy cards are always below each other on small and medium screens.
+- **Better:** Only the action word of a card flashes. The coloured line beside it is steady.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1437,14 +1970,28 @@
   push notifications, was "Attacking"), with the action word pulsing like
   the card titles.
 
-## 0.83.4
+</details>
+
+## 0.83.4 - 2026-07-31
+
+- **Better:** The time left is at the right edge of the event card.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
 - **Event countdown right-aligned**: the "time left" readout on event cards
   sits at the meta row's right edge, mirroring the pace indicator above it.
 
-## 0.83.3
+</details>
+
+## 0.83.3 - 2026-07-31
+
+- **Fixed:** The expected time is no longer cut on a tablet.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -1452,7 +1999,14 @@
   subtitle (`SECTOR_PROGRESS`) now ellipsizes instead of clipping the ETA
   beside it.
 
-## 0.83.2
+</details>
+
+## 0.83.2 - 2026-07-31
+
+- **Better:** An event card shows its expected end in the same place and style as the other cards.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1462,7 +2016,14 @@
   right-aligned "on track/behind · done ~Xh" verdict text. Stalled events
   show the pace arrow only.
 
-## 0.83.1
+</details>
+
+## 0.83.1 - 2026-07-31
+
+- **Fixed:** During an attack on a homeworld, the card always shows the progress of that attack.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -1472,7 +2033,14 @@
   toggle — no more 11-segment faction overview mixed with an event-level
   verdict. Matches the Super Earth defense card's interrupt behavior.
 
-## 0.83.0
+</details>
+
+## 0.83.0 - 2026-07-31
+
+- **New:** Cards show a rough expected time in days when a front is far from its goal.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1483,7 +2051,14 @@
   (`FAR_CAP_HOURS`); the tooltip flags "Rough at multi-day range" beyond
   the validated 48h. Stalled fronts (zero 24h pace) still show nothing.
 
-## 0.82.3
+</details>
+
+## 0.82.3 - 2026-07-31
+
+- **Fixed:** In the last sector, both views show the same expected time.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -1492,7 +2067,14 @@
   (`ETA ~2h (1-3h)`) instead of an uncalibrated median (`~1h`) for the same
   target one toggle away.
 
-## 0.82.2
+</details>
+
+## 0.82.2 - 2026-07-31
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1501,14 +2083,30 @@
   toggle says "faction view". Internal view value stays `campaign` for
   preference/analytics continuity.
 
-## 0.82.1
+</details>
+
+## 0.82.1 - 2026-07-31
+
+- **Better:** Time ranges are shorter, for example "(4-16h)".
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
 - **ETA ranges write a shared unit once**: `(4-16h)` / `(30-54m)` instead of
   `(4h-16h)`; mixed-unit ranges keep per-bound suffixes (`(30m-2h)`).
 
-## 0.82.0
+</details>
+
+## 0.82.0 - 2026-07-31
+
+- **New:** In the sector view, a card shows when the next sector will probably be captured.
+- **New:** Event cards show if the event is on track or behind, with the expected end.
+- **Better:** Times below one hour are in minutes.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1531,7 +2129,15 @@
   fixing the `~0h` edge); range bounds carry their own unit (`(4h-16h)`).
   `EventCard`'s `assaultForecast` prop renamed to `etaForecast`.
 
-## 0.81.0
+</details>
+
+## 0.81.0 - 2026-07-31
+
+- **New:** During an attack on a homeworld, the card for the next wave shows when the counterattack
+  comes if the attack fails.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1546,7 +2152,15 @@
   timeout has passed. Mechanic explainer rides the hover title;
   `/docs/predict/defend` § What ships updated to match.
 
-## 0.80.0
+</details>
+
+## 0.80.0 - 2026-07-31
+
+- **New:** The page about attacks explains why the expected time is a range, with a chart that you
+  can move.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1565,7 +2179,15 @@
   telemetry as promising-but-unproven), dropping the past-correction
   narrative framing.
 
-## 0.79.0
+</details>
+
+## 0.79.0 - 2026-07-31
+
+- **New:** The page about defends explains the counterattack: it starts 48 hours after a homeworld
+  attack that fails.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1595,7 +2217,14 @@
   reconstruction, and a new "counterattack clock" section with the
   corrected-target gate table. Findings doc gains § Counterattack timing.
 
-## 0.78.3
+</details>
+
+## 0.78.3 - 2026-07-31
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1603,7 +2232,14 @@
   `Assault in ~9h (4-16h)`; "Assault ETA" context moved into the title
   tooltip.
 
-## 0.78.2
+</details>
+
+## 0.78.2 - 2026-07-31
+
+- **Better:** The expected attack shows the most probable time first, then the range.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1613,7 +2249,14 @@
   not a symmetric `±` form: the window is asymmetric near campaign completion
   (p75 up to 2× the median), and `±` would understate the late side.
 
-## 0.78.1
+</details>
+
+## 0.78.1 - 2026-07-31
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1634,7 +2277,14 @@
   telemetry" block after the what-did-not-help table, plus the script-12
   reproduce line.
 
-## 0.78.0
+</details>
+
+## 0.78.0 - 2026-07-31
+
+- **New:** The page about defends counts, each hour, which events ran at the same time in all wars.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1652,7 +2302,14 @@
   hazard gated during assaults; fixed 2.5h/48h event durations; counterattack lands at
   sector 9 "automatically").
 
-## 0.77.1
+</details>
+
+## 0.77.1 - 2026-07-31
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1662,7 +2319,14 @@
   separately), adds verification of attack-attack overlaps and the max-simultaneous-events
   question (owner recalls 2 attacks + 1 defend at once), and a new queueing-confound trap.
 
-## 0.77.0
+</details>
+
+## 0.77.0 - 2026-07-31
+
+- **New:** The predictions have separate pages for attacks and defends, with an interactive chart.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1704,7 +2368,14 @@
   pre-registered mechanical criterion, a corrected-target gate re-run, and the
   SC9→assault→counterattack pipeline model — for whenever that thread gets picked back up.
 
-## 0.76.0
+</details>
+
+## 0.76.0 - 2026-07-31
+
+- **Better:** The expected attack is on the same line as the label of the card.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1713,7 +2384,15 @@
   row below, and "ETA" became "in". The label and forecast are grouped so the row's
   `space-between` still pushes the pace indicator to the right edge.
 
-## 0.75.0
+</details>
+
+## 0.75.0 - 2026-07-30
+
+- **Better:** The expected attack appears up to 48 hours before, not only 24 hours.
+- **Fixed:** The icon on the card for the next wave has the correct shape.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1734,7 +2413,14 @@
   that fired on every render. Now 14×16, matching the source ratio and the 16px height of
   the square faction icons beside it.
 
-## 0.74.2
+</details>
+
+## 0.74.2 - 2026-07-30
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1742,7 +2428,14 @@
   (Space Mono never loads), flagged as a site-wide typography decision rather than a
   one-line import.
 
-## 0.74.1
+</details>
+
+## 0.74.1 - 2026-07-30
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -1759,7 +2452,16 @@
   Pre-existing and unrelated to this release; noted here because it was found while
   verifying the assault line.
 
-## 0.74.0
+</details>
+
+## 0.74.0 - 2026-07-30
+
+- **New:** Enemy cards show when the attack on the homeworld will probably start.
+- **Fixed:** The prediction page no longer says that attacks start at about 90%. They start within
+  minutes after the bar is full.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1801,7 +2503,14 @@
   horizon-clamp rates (a sharpness PASS can otherwise be an artifact of quantiles truncating
   at the horizon), and per-moment records so callers can compute alert-quality metrics.
 
-## 0.73.1
+</details>
+
+## 0.73.1 - 2026-07-30
+
+- **Better:** The card for the next wave is at the top of the event log, under "Future".
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1814,7 +2523,14 @@
   optional `futureSlot` prop (homepage-only; archives unchanged); placement follows the sort
   order (top when newest-first, bottom when oldest-first).
 
-## 0.73.0
+</details>
+
+## 0.73.0 - 2026-07-30
+
+- **New:** The live page shows when the next enemy wave will probably come.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1827,7 +2543,14 @@
   RUNNING LONG badge + explainer during the homeworld-assault window (maxSC==9).
   Updates on the existing 10s live poll; no API or DB changes.
 
-## 0.72.0
+</details>
+
+## 0.72.0 - 2026-07-28
+
+- **Better:** The prediction page has the results of the third study of enemy waves.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1856,7 +2579,14 @@
   that gap is closed for the new sweep, remaining only for the historical 01/05 scripts. Findings
   doc gains § Attempt 3; `scripts/README.md` documents 05–07 (05 was previously missing).
 
-## 0.71.2
+</details>
+
+## 0.71.2 - 2026-07-28
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1868,7 +2598,14 @@
   obvious untried angle: hour-of-day and weekend effects were measured on all 5,091 defends, 61%
   of which are mechanical follow-ups inheriting their start time — never on train starts alone.
 
-## 0.71.1
+</details>
+
+## 0.71.1 - 2026-07-28
+
+- **Better:** The prediction page has separate parts for attacks and defends.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1887,7 +2624,14 @@
     threshold and liberation rate is computable for ~99.6% of moments, so extrapolation is the right
     approach — but no forecast was built and no accuracy figure exists.
 
-## 0.71.0
+</details>
+
+## 0.71.0 - 2026-07-28
+
+- **New:** A new page in the docs explains whether you can predict the next event.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1911,7 +2655,14 @@
   reviewer re-ran the test by hand with same-season controls, not by the
   committed scripts.
 
-## 0.70.1
+</details>
+
+## 0.70.1 - 2026-07-28
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -1927,7 +2678,14 @@
     facts did fall out: across all 5,088 defends, two defends _never_ run concurrently
     (0 overlapping pairs), and a defend never runs while its own faction has an attack up.
 
-## 0.70.0
+</details>
+
+## 0.70.0 - 2026-07-27
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -1972,7 +2730,14 @@
     script is `scripts/analysis/04-train-baseline.mjs`, documented in
     `scripts/README.md` under `## analysis/`.
 
-## 0.69.0
+</details>
+
+## 0.69.0 - 2026-07-27
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -2009,7 +2774,14 @@
     analysis scripts behind the numbers are documented in `scripts/README.md`
     under `## analysis/`.
 
-## 0.68.0
+</details>
+
+## 0.68.0 - 2026-07-27
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -2024,7 +2796,14 @@
   rather than plaintext env vars (which leak into `docker inspect`, logs, and error reports). A
   directly-set `<KEY>` still wins, so local `.env` is untouched. Unit-tested.
 
-## 0.67.6
+</details>
+
+## 0.67.6 - 2026-07-27
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -2033,7 +2812,14 @@
   self-hosted runner being up. The pipeline scaffold and the `*_FILE` Swarm-secrets bridge
   live on `feature/deploy-rpi-staging`.
 
-## 0.67.5
+</details>
+
+## 0.67.5 - 2026-07-27
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -2044,7 +2830,14 @@
   the `next build` step proves too slow, the follow-up is native arm64 runners
   (`ubuntu-24.04-arm`, free for this public repo).
 
-## 0.67.4
+</details>
+
+## 0.67.4 - 2026-07-27
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -2075,7 +2868,14 @@
     fixture is even, so a `t % 2` moment filter excluded nothing and the test
     passed while proving nothing.
 
-## 0.67.3
+</details>
+
+## 0.67.3 - 2026-07-27
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -2090,7 +2890,14 @@
     may come from a season at or after the test season, since leakage there
     produces beautiful, wrong numbers.
 
-## 0.67.2
+</details>
+
+## 0.67.2 - 2026-07-27
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -2112,7 +2919,14 @@
   under Track E. (Merged in `8c63b02`, which named v0.67.2 in its message without
   bumping the version — recorded here under the number it claimed.)
 
-## 0.67.1
+</details>
+
+## 0.67.1 - 2026-07-27
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Added
 
@@ -2131,7 +2945,14 @@
     already-implemented (#274 war narrative, #157 intro-order — the event-log half)
     while #269 and #462 overlap.
 
-## 0.67.0
+</details>
+
+## 0.67.0 - 2026-07-26
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -2235,7 +3056,15 @@
   tests that do not exist, and `CLAUDE.md`'s `bucketing.mjs` path and
   `BUCKET_SIZE` default (900s, not one hour).
 
-## 0.66.2
+</details>
+
+## 0.66.2 - 2026-07-25
+
+- **Better:** API: the docs say which options of `/api/v1/h1/status` work only for the history. The
+  answers do not change.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -2271,7 +3100,15 @@
   same token returns `400` under `mode=history`. Correcting it would break
   requests that succeed today.
 
-## 0.66.1
+</details>
+
+## 0.66.1 - 2026-07-25
+
+- **Fixed:** The archives no longer show a war with missing events after an import that stopped
+  halfway.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -2302,7 +3139,15 @@
   throws into warnings would have removed three alerting channels rather than
   adding any. The throw is correct; the reads were the problem.
 
-## 0.66.0
+</details>
+
+## 0.66.0 - 2026-07-25
+
+- **Fixed:** The war story mentions each enemy that joined a war. Before, one was missing in every
+  war.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -2342,7 +3187,14 @@
   the database, which is why the suite stayed green through the bug. Corrected,
   plus two new tests covering the late-arrival clamp.
 
-## 0.65.8
+</details>
+
+## 0.65.8 - 2026-07-25
+
+- **Fixed:** Events are always in the same order, on the site and in the API.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -2379,7 +3231,14 @@
   `ArchivesClient` no longer imports it and `ArchiveStats` is stubbed, so the
   `mockReturnValue` calls falsely implied the war outcome affected that render.
 
-## 0.65.7
+</details>
+
+## 0.65.7 - 2026-07-25
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Security
 
@@ -2406,14 +3265,28 @@
   investigated and disabled as false positives / duplicates of
   `react-hooks/exhaustive-deps`.
 
-## 0.65.6
+</details>
+
+## 0.65.6 - 2026-07-25
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
 - Pinned `@types/node` back to `^24` to match the active-LTS runtime
   (mise pins `node@24`); the previous `26` bump was ahead of the runtime.
 
-## 0.65.5
+</details>
+
+## 0.65.5 - 2026-07-25
+
+- **Better:** Security updates for the software behind the site.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Security
 
@@ -2448,7 +3321,15 @@
 - **ESLint 9→10**: `eslint-plugin-react@7.37.5` (latest) peers only up to
   eslint `^9.7`; pinned at ^9 until the plugin supports 10.
 
-## 0.65.4
+</details>
+
+## 0.65.4 - 2026-07-25
+
+- **New:** The event log on the live page shows when each enemy joined the war.
+- **Fixed:** The event log shows the enemy that started the war on day 1.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -2467,7 +3348,16 @@
   they were archives-only. `buildIntroMarkers` moved to `features/timeline`
   since both callers share it.
 
-## 0.65.3
+</details>
+
+## 0.65.3 - 2026-07-25
+
+- **Fixed:** The page is no longer drawn twice for visitors whose browser writes numbers in another
+  style.
+- **Fixed:** After an update, an open page reloads itself when it needs newer files.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -2497,7 +3387,14 @@
       Detection is extracted to `src/shared/utils/isChunkError.mjs` with unit
       coverage pinned to the verbatim production error shape.
 
-## 0.65.2
+</details>
+
+## 0.65.2 - 2026-07-24
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -2510,7 +3407,14 @@
   it is a plain GitHub Actions variable, not a secret. Requires adding the
   `NEXT_PUBLIC_SENTRY_DSN` repo variable in CI.
 
-## 0.65.1
+</details>
+
+## 0.65.1 - 2026-07-23
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -2526,7 +3430,15 @@
 - Removed stale doc references to the deleted `buildEngagementSeries` module; corrected the snapshot-shape doc on the conquest beats (no null holes through `getCampaign`).
 - Local unit-test runs no longer fail with "localStorage is undefined" under Node 22+ — vitest setup replaces Node's experimental Web Storage stub with a working in-memory Storage for jsdom-environment tests.
 
-## 0.65.0
+</details>
+
+## 0.65.0 - 2026-06-29
+
+- **New:** The war story tells about jumps in the number of players, about captured ground, and
+  gives the war in numbers. Its text differs for each war.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -2537,7 +3449,14 @@
   telemetry beat. Computed server-side, so `getCampaign` and the rest of the app
   are untouched; telemetry-backed beats appear only for seasons with telemetry.
 
-## 0.64.1
+</details>
+
+## 0.64.1 - 2026-06-28
+
+- **Better:** The war story has a clear Show and Hide button.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -2546,7 +3465,14 @@
   expanded, replacing the chevron `<details>` affordance. The Ministry subtitle
   stays visible in both states; only the beats list toggles.
 
-## 0.64.0
+</details>
+
+## 0.64.0 - 2026-06-28
+
+- **New:** The event log in the archives shows when each enemy joined the war.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -2556,7 +3482,15 @@
   `--color-faction-*` tokens. Archives-only and opt-in: `EventLog` takes a new
   `introMarkers` prop defaulting to `[]`, so the homepage's output is unchanged.
 
-## 0.63.0
+</details>
+
+## 0.63.0 - 2026-06-28
+
+- **New:** The archives have a chart with the number of players during the war, with a dot for each
+  event.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -2570,7 +3504,14 @@ outcome` tooltip. `getCampaign` gains an additive `playerTimeseries` field
   historical seasons that predate telemetry. Chart math lives in the
   unit-tested pure helper `buildPlayerLine`.
 
-## 0.62.0
+</details>
+
+## 0.62.0 - 2026-06-28
+
+- **New:** The archives tell the story of each war, in the voice of the Ministry of Truth.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -2580,7 +3521,15 @@ outcome` tooltip. `getCampaign` gains an additive `playerTimeseries` field
   toggle state, keyboard-accessible), reusing the `.event-log-section` visual
   language, and hidden when there is no narrative to tell.
 
-## 0.61.0
+</details>
+
+## 0.61.0 - 2026-06-28
+
+- **New:** A click on a series of lost sectors in the archives shows its events in the log. You can
+  share the link.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -2591,7 +3540,16 @@ outcome` tooltip. `getCampaign` gains an additive `playerTimeseries` field
   the highlight rehydrates on direct load and browser back/forward. Scroll
   targeting reads live DOM order, so it stays correct under either log sort.
 
-## 0.60.0
+</details>
+
+## 0.60.0 - 2026-06-26
+
+- **New:** The stats page has charts for friendly fire and accuracy in each war, and the number of
+  shots for each planet.
+- **New:** The archives show the three defends that came closest to success.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -2627,7 +3585,14 @@ outcome` tooltip. `getCampaign` gains an additive `playerTimeseries` field
   `RangeError` on large event arrays), and the telemetry ratios guard missing
   BigInt fields with `?? 0n`.
 
-## 0.59.2
+</details>
+
+## 0.59.2 - 2026-06-24
+
+- **Better:** After you sign in, you go directly to your profile.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -2637,7 +3602,14 @@ outcome` tooltip. `getCampaign` gains an additive `playerTimeseries` field
   `callbackURL`s now point straight at `/profile`, and the redirect-only
   `/dashboard` route (plus its `robots.txt` disallow) is deleted.
 
-## 0.59.1
+</details>
+
+## 0.59.1 - 2026-06-24
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -2646,7 +3618,16 @@ outcome` tooltip. `getCampaign` gains an additive `playerTimeseries` field
   recharts 3.9's ranged-area form (a `[expected, bufferCeiling]` tuple dataKey)
   plus a separate dashed `<Line>` for the +10% ceiling edge — visual unchanged.
 
-## 0.59.0
+</details>
+
+## 0.59.0 - 2026-06-23
+
+- **New:** API: the docs describe each public address, with its options and answers.
+- **Better:** API: `/api/h1/campaign` is out of date. Use the addresses under `/api/v1/h1/`.
+- **Better:** The list of lost series starts at four lost sectors, because three is too common.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -2672,7 +3653,16 @@ stats,season,map}` are now registered in the OpenAPI spec with query params,
   noteworthy and made the board noisy. `getCascadeLeaderboard` drops its explicit
   override and uses the new default.
 
-## 0.58.0
+</details>
+
+## 0.58.0 - 2026-06-22
+
+- **New:** API: there is a limit for the number of requests, and each answer says how many you have
+  left.
+- **Better:** API: a war that is missing is imported when you ask for it.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -2699,7 +3689,14 @@ stats,season,map}` are now registered in the OpenAPI spec with query params,
   `src/config/policy.mjs` so they can be imported without tripping
   `config/server.mjs`'s eager env validation; `server.mjs` re-exports them.
 
-## 0.57.1
+</details>
+
+## 0.57.1 - 2026-06-22
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Refactor
 
@@ -2712,7 +3709,16 @@ stats,season,map}` are now registered in the OpenAPI spec with query params,
   `getCacheControl('live')` for consistency with the other read tiers. No
   response-shape changes; `/live` stays the dashboard's rich internal feed.
 
-## 0.57.0
+</details>
+
+## 0.57.0 - 2026-06-22
+
+- **Better:** API: answers can be cached, so repeated requests are faster.
+- **Better:** API: the map gives a list of regions for each front, and the status gives a percentage
+  from 0 to 100.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -2739,7 +3745,16 @@ stats,season,map}` are now registered in the OpenAPI spec with query params,
   input (400). A dedicated totals endpoint can be added if a real consumer needs
   one.
 
-## 0.56.0
+</details>
+
+## 0.56.0 - 2026-06-21
+
+- **New:** API: `/api/v1/h1/season` gives the details of one or more wars. You need an API key.
+- **New:** API: `/api/v1/h1/map` gives the full state of the galaxy map, with each region and the
+  active events. You need an API key.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -2755,7 +3770,15 @@ stats,season,map}` are now registered in the OpenAPI spec with query params,
   deferred), `enemy` filter, `events=active|none`. Returns the actual 3-front data
   model rather than the spec's flat `sectors[]`/`homeworld` shape.
 
-## 0.55.0
+</details>
+
+## 0.55.0 - 2026-06-21
+
+- **New:** API: `/api/v1/h1/stats` gives the statistics of a war over time, such as missions, kills,
+  deaths and players. You need an API key.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -2772,7 +3795,15 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
 - Extract the keyset pagination cursor into `src/shared/utils/api/cursor.mjs`,
   shared by the `/v1` history endpoints (status now re-exports from it).
 
-## 0.54.0
+</details>
+
+## 0.54.0 - 2026-06-21
+
+- **New:** API: `/api/v1/h1/status` gives the progress and player count of each faction, now or over
+  time. You need an API key.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -2788,7 +3819,15 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
   surface (reused by the remaining `/v1/h1/*` endpoints). Cache headers (#436) and
   rate-limiting (#435) layer on later.
 
-## 0.53.1
+</details>
+
+## 0.53.1 - 2026-06-21
+
+- **New:** The API docs explain the purpose of each address. They also explain how the API handles
+  versions and breaking changes.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Documentation
 
@@ -2801,7 +3840,14 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
   (deprecated), `/api/h1/update` (internal). Authentication blurb updated for `/v1`
   key-gating.
 
-## 0.53.0
+</details>
+
+## 0.53.0 - 2026-06-21
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -2824,7 +3870,14 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
   now (hot-path / boot-critical, well-tested); `config` is the canonical typed source and
   remaining `process.env` reads can migrate incrementally.
 
-## 0.52.9
+</details>
+
+## 0.52.9 - 2026-06-20
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixes
 
@@ -2850,7 +3903,14 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
   smoke-suite alias. New tests cover the db singleton, package scripts,
   `.example.env`, and the typecheck include scope.
 
-## 0.52.8
+</details>
+
+## 0.52.8 - 2026-06-20
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changes
 
@@ -2858,7 +3918,14 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
   issues + milestones + labels only (`CLAUDE.md` Task Tracking). The board was unused and
   has been deleted.
 
-## 0.52.7
+</details>
+
+## 0.52.7 - 2026-06-20
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixes
 
@@ -2869,7 +3936,14 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
   docs that claimed production used a (now-removed) `ACCESS_TOKEN`; production uses
   `GITHUB_TOKEN` with `contents: write`.
 
-## 0.52.6
+</details>
+
+## 0.52.6 - 2026-06-20
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Security
 
@@ -2878,7 +3952,14 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
   (high, CRLF injection), `dompurify` (moderate, XSS bypasses), `js-yaml` (moderate, DoS),
   and `@babel/core` (low, arbitrary file read). `npm audit` now reports 0 vulnerabilities.
 
-## 0.52.5
+</details>
+
+## 0.52.5 - 2026-06-20
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changes
 
@@ -2905,32 +3986,67 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
 - Add unit tests for three previously-untested pure-logic modules: `computePulseDelays`,
   the `sortOrder` validators, and the `getKillsTrend` DB query. (#404)
 
-## 0.52.4
+</details>
+
+## 0.52.4 - 2026-06-19
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changes
 
 - Bump `eslint-plugin-jsdoc` from 62.9.0 to 63.0.2.
 - Bump `hono` from 4.12.18 to 4.12.25.
 
-## 0.52.3
+</details>
+
+## 0.52.3 - 2026-06-19
+
+- **Better:** The stats page shows the All-Time Records above the Cascade Failures.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changes
 
 - Move the All-Time Records section above Cascade Failures on the stats page.
 
-## 0.52.2
+</details>
+
+## 0.52.2 - 2026-06-11
+
+- **Fixed:** Profile pictures and icons load again. Before, the server failed to prepare them.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixes
 
 - **Fix image-optimizer 500s (broken avatars/icons; 502s at the edge) caused by Sharp's native binary not loading on the Chainguard runtime.** A latent bug unmasked by the 0.52.1 `.next/cache` permission fix: with the cache now writable, the Next.js image optimizer finally runs far enough to load **Sharp** — and fails. `Dockerfile.app` built on `node:24-alpine` (musl) and stripped Sharp's glibc binaries, but the runtime image `cgr.dev/chainguard/node` is **glibc** (Wolfi), so only `@img/sharp-linuxmusl-x64` shipped into a glibc runtime → `Could not load the "sharp" module using the linux-x64 runtime` → every `/_next/image` request 500s. Fixed by building on a glibc base (`node:24` Debian) and removing the musl-only strip, so Sharp's glibc binary (`@img/sharp-linux-x64`) is installed, traced into the standalone output, and loads at runtime. Verified by building the production `linux/amd64` image and confirming Sharp both loads and encodes a WebP. (Prisma was unaffected because it uses the `@prisma/adapter-pg` JS driver, not a native query engine.)
 
-## 0.52.1
+</details>
+
+## 0.52.1 - 2026-06-10
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixes
 
 - **Fix the `EACCES: permission denied, mkdir '/app/.next/cache'` flood in the production container by chowning the runtime image by numeric uid instead of the unresolvable name `nonroot`.** Root cause: the Chainguard runtime (`cgr.dev/chainguard/node:latest`) has **no `nonroot` entry in `/etc/passwd`** — uid 65532 is named `node` — so the runner-stage `COPY --from=builder --chown=nonroot:nonroot …` lines silently fell back to root (`0:0`). That left `/app/.next` root-owned (mode 755), and since the container runs as uid 65532, the Next.js image optimizer's first remote-avatar optimization (`mkdir('.next/cache/images', { recursive: true })` in `next/dist/server/lib/disk-lru-cache.external.js`, triggered by Discord/GitHub/Google/Gravatar avatars) failed with `EACCES` and rejected on every subsequent cacheable image request. `Dockerfile.app` now uses `--chown=65532:65532` (numeric IDs need no passwd lookup) on all three runner COPY lines, so the runtime user owns the standalone tree as intended and creates `.next/cache` on demand. Verified by reproducing the exact production state (`/app/.next` `uid=0`, `mkdir FAILED:EACCES`) and confirming the numeric-chown image yields `uid=65532` and a successful write. No application code or schema change; the image cache is ephemeral (Postgres holds all persistence). Requires a rebuilt image to deploy — production was on `v0.47.7`, which carries the same defect.
 
-## 0.52.0
+</details>
+
+## 0.52.0 - 2026-05-24
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -2940,7 +4056,17 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
 
 - **Promote `forceHijack` from the dead `window.__ministry_test__` debug hook to a first-class `MinistryContext` method.** The dev-only `useEffect` that exposed `forceHijack(predicate)` on `window` was orphaned after the Playwright spec it served was replaced with Vitest smoke tests in commit `4ef57c3c`. Repurposed the existing logic into a `useCallback` on the `MinistryContext` value (memoized against `warTone`), updated the context JSDoc to document the new method, and deleted the dead window hook entirely. Public consumer is the new admin-trigger widget; the underlying behavior — pick the first eligible registered descriptor matching the predicate, fire `onHijack(altText)`, reset idle after `CYCLE_MS` — is unchanged. Five new tests in `MinistryProvider.test.jsx` cover the success path, predicate filtering, no-match, `warTone: null`, and scope rejection.
 
-## 0.51.7
+</details>
+
+## 0.51.7 - 2026-05-24
+
+- **Fixed:** API: `/api/h1/rebroadcast` answers with error 503 when the database is down. Before, it
+  said that your API key was not valid.
+- **Fixed:** Your profile page shows an error message when an export, an account deletion or the
+  list of API keys fails.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changes
 
@@ -2960,43 +4086,100 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
 
     - **Six smaller correctness fixes.** (1) `generateApiKey` returned the Prisma model instance after mutating it (`newApiKey['key'] = key`); now returns `{ ...newApiKey, key }` as a fresh DTO to keep the RSC serialization boundary clean. (2) `getSystemStats` did `currentSeason ? <SQL> : Promise.resolve(0)` — falsy-zero would skip the active-factions count when season 0 (a valid early-war value referenced by `sendTestNotification`) was current; fixed to `currentSeason !== null ?`. (3-5) Three server actions (`updateUserRole`, `adminGetUserApiKeys`, `deleteApiKey`) used raw `formValues.*` for DB queries and ownership checks instead of the validated `check.data.*`; switched to `check.data.*` everywhere to match the `toggleUserBan` / `generateApiKey` convention and pre-empt fragility if a future `.trim()` or `.transform()` is ever added to any of those schemas. (6) `src/app/docs/data-flow/page.mdx` code samples called `isValidStatus(fetchedData)` and `isValidSeason(fetchedData)` as if the validators were callable functions; both are `z.object({...})` instances — switched the doc to `.safeParse(...)` so a reader copy-pasting the example doesn't immediately hit `TypeError: isValidStatus is not a function`.
 
-## 0.51.6
+</details>
+
+## 0.51.6 - 2026-05-24
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changes
 
 - **Drop the redundant `rootSchema` intermediate from `isValidStatus.mjs` and `isValidSeason.mjs` — all 5 Zod validators now export their schema directly.** Three of the five `src/validators/isValid*.mjs` files (`isValidContentType`, `isValidNumber`, `isValidFormData`) wrote `export const isValidX = z.<schema>(...)` directly. The other two bound the root schema to a local `const rootSchema = ...` first and re-exported it on the next line — an unused indirection (the name was never referenced elsewhere in the file). Converged on the direct-export form. The `@typedef {z.infer<typeof isValidStatus>} StatusPayload` / `@typedef {z.infer<typeof isValidSeason>} SeasonPayload` annotations continue to work unchanged because they reference the exported name. Pure refactor — no runtime behavior change. Closes the `validator-protocol-unification` cluster and 3 `contract_coherence` findings from /desloppify (issue #406).
 
-## 0.51.5
+</details>
+
+## 0.51.5 - 2026-05-24
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changes
 
 - **Split `src/db/queries/` by responsibility — pure data-access stays, server actions and boundary helpers move out.** The `src/db/queries/` directory had drifted into a misleading mix of pure DB queries (`get*` / `upsert*`), auth-gated server actions (`admin.mjs`, `api.mjs`, `account.mjs`), and HTTP-boundary helpers (`validateApiKey.mjs`, `_authGuards.mjs`) — all behind a "queries" label. Now reorganized so each layer lives next to its consumer: the seven admin server actions (`getAllUsers`, `updateUserRole`, `toggleUserBan`, `adminGetUserApiKeys`, `adminRevokeApiKey`, `getSystemStats`, `getAllApiKeys`) merge into the existing `src/features/admin/actions.mjs` (next to its UI), the three API-key actions (`getApiKeysByUserId`, `generateApiKey`, `deleteApiKey`) plus the two account lifecycle actions (`exportUserData`, `deleteUserAccount`) consolidate into a new `src/features/account/actions.mjs` (next to `ApiForm.jsx` / `AccountActions.jsx`), the three auth guard helpers (`requireSession` / `requireUser` / `requireAdmin`) move to `src/shared/utils/api/authGuards.mjs` next to `responses.mjs` and `methodNotAllowed.mjs`, and the API-key request validator (`validateApiKey`) moves to `src/shared/utils/api/validateApiKey.mjs` alongside it. After the relocation `src/db/queries/` contains only the pure data-access set (`getCampaign`, `getCascadeLeaderboard`, `getCrossSeasonStats`, `getKillsTrend`, `getPlayersAvg24h`, `rebroadcast`, `upsertEvent*` / `upsertSeason` / `upsertStatistic` / `upsertStatus`). Pure relocation — no behavior changes; imports updated across 9 source files, 7 test files, and 2 docs MDX pages. Closes `db-queries-actions-split` cluster + `db_queri` + `admin_ac` design_coherence findings from /desloppify (issue #406).
 
-## 0.51.4
+</details>
+
+## 0.51.4 - 2026-05-23
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changes
 
 - **Desloppify mechanical cleanup** — closes three filed issues in one PR. (1) Adds JSDoc `@param` descriptions to `CascadeLog.jsx` (`props`) and `seasonAnalytics.mjs` (`opts`), clearing the two `jsdoc/require-param-description` lint warnings (#400). (2) Renames the cross-file `makeFactionMap` test helpers — `EventCard.test.jsx` uses `makeSectorMap` (it builds a per-faction sectors map for one event card) and `DashboardClient.test.jsx` uses `makeDashboardMap` (it builds the full mapState shape including region 0/11) — each helper is a genuinely different shape (regions 1-11 vs 1-10 vs 0-11 with different field sets), so renaming is more honest than extracting a fake shared abstraction; the third occurrence in `computeFrontier.test.mjs` is already scoped inside a `describe()` block (#401). (3) Annotates the two intentional empty-`catch` swallows in `MinistryProvider.jsx` (flicker scheduler) and `useLiveData.mjs` (`saveCachedState`) — both now capture `err` and `console.debug` it so the swallow is visible during diagnosis, with the existing rationale promoted from inline comment to a fuller multi-line explanation of why each path is non-critical (#399). No runtime behavior change.
 
-## 0.51.3
+</details>
+
+## 0.51.3 - 2026-05-23
+
+- **Fixed:** API: `/api/h1/rebroadcast` answers with error 404 when a war does not exist. Before, it
+  answered with error 500.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changes
 
 - **`/api/h1/rebroadcast` reconstruction logic extracted to `src/db/queries/rebroadcast.mjs`; `SEASON_NOT_FOUND` sentinel becomes a named export; rebroadcast snapshots path returns `404` for missing seasons instead of `500`.** The rebroadcast route inlined ~130 LOC of `reconstructCampaignStatus` + `reconstructSnapshots` alongside the POST handler — the same DISTINCT-ON + bucket-merge logic already encapsulated in `db/queries/`, just producing a different wire shape. Moves both functions out into `src/db/queries/rebroadcast.mjs` so the route file becomes pure orchestration (147 LOC → 152 LOC handler kept; ~140 LOC of data-access removed from route layer). The `SEASON_NOT_FOUND` magic string used as `Error.cause` in `src/update/season.mjs` was previously a hand-typed literal duplicated across the throw site and the campaign-route consumer (`fetchError.cause === 'SEASON_NOT_FOUND'`); now exported as a named constant from `src/update/season.mjs` and imported by both campaign and rebroadcast routes — typos fail at `tsc --noEmit` time. **Behavior change:** the rebroadcast `get_snapshots` backfill path previously returned `500` when the requested season didn't exist on the HD1 API; now correctly returns `404`, matching the campaign route's existing behavior. Closes the `rebroadcast-getcampaign-consolidation` cluster + `rebroadcast-churn-hotspot-decoupling` strategic issue from /desloppify (issue #406).
 
-## 0.51.2
+</details>
+
+## 0.51.2 - 2026-05-23
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changes
 
 - **Type-safety: Zod-inferred validator types + shared enum literal typedefs + tightened JSDoc across the event pipeline.** Adds `@typedef {z.infer<typeof Schema>} TypeName` exports to `isValidStatus.mjs` (`StatusPayload`), `isValidSeason.mjs` (`SeasonPayload`), and `isValidFormData.mjs` (`FormDataPayload`) so downstream consumers can reference the real wire-format shape instead of typing as `object`. Adds five literal-union typedefs (`EventType`, `EventStatus`, `CampaignStatus`, `MapStatus`) plus a shared `Event` shape and `EventChangeKind` union (`'event_started'|'event_won'|'event_lost'|'catch_up'`) to `src/shared/enums/events.mjs`. Tightens previously widened JSDoc on `detectChanges.mjs` (return shape now refers to the shared `Event` type instead of `event: object`), `EventToast.jsx` (both `toastLabel` and `showEventToast` now consume `Event` + `EventChangeKind`), and consolidates the duplicate `LiveStatus` typedef declaration between `useLiveData.mjs` and `LiveDataContext.mjs` — the hook is now the single source of truth and the context imports via `@typedef {import('...').LiveStatus} LiveStatus`. Pure refactor — no runtime behavior change; protects momentum on the only improving high-weight desloppify dimension (type_safety 55 → 68 → 71).
 
-## 0.51.1
+</details>
+
+## 0.51.1 - 2026-05-23
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changes
 
 - **Shared auth-guard helpers (`requireSession` / `requireUser` / `requireAdmin`) replace 5+ inlined session+ownership patterns across `src/db/queries/` and `src/features/`.** The auth-guard pattern (`if (!auth) → session lookup → optional ownership/role check → return uniform error envelope`) was duplicated 5 times in `api.mjs` (`getApiKeysByUserId`, `generateApiKey`, `deleteApiKey`), 2 times in `account.mjs` (`exportUserData`, `deleteUserAccount`), and reimplemented inline in `features/archives/reseedSeason.mjs` and `features/admin/actions.mjs` (`sendTestNotification`) — each with a slightly different error string for the same auth-failure condition (`'No session found'`, `'User does not match'`, `"You must be signed in to generate an API key"`, `"You don't have permission to delete this API key"`, `'Unauthorized'`, `'Forbidden'`). Extracted to a new `src/db/queries/_authGuards.mjs` module returning a `{ user, error }` discriminated-union with both keys always present (one nullable) — matching how callers were already destructuring the previous `requireAdmin` and fixing a long-standing JSDoc lie. Error strings standardize to `'Auth not configured'` / `'Not authenticated'` / `'Not authorized'` / `'Forbidden'`, which also distinguishes "no session at all" from "wrong user" in places (e.g. `deleteApiKey`) that previously collapsed both into one generic "permission" message. Closes the auth_consistency 87.5 → 80.0 strict-score regression flagged by `/desloppify`. Affected tests updated to assert the new uniform strings.
 
-## 0.51.0
+</details>
+
+## 0.51.0 - 2026-05-23
+
+The stats page and the archives show the worst series of lost defenses.
+
+- **New:** The stats page lists the worst cascades of all wars. A cascade is three or more failed
+  defenses in a row against one faction.
+- **New:** The archives show the cascades of each war below the statistics. This list replaces the
+  old worst cascade card.
+- **New:** You can sort the cascades by worst or by most recent. Select a cascade on the stats page
+  to open its war in the archives.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -3006,13 +4189,39 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
 
 - **`findWorstCascade` and the `WORST_CASCADE` stat card on `/archives` are removed.** The legacy detection helper had no time-gap awareness and accepted length-2 sequences with arbitrary spacing, so it could surface stale streaks weeks apart as "cascades". Replaced by the stricter `findAllCascades` algorithm above, with the dedicated `<CascadeLog>` panel taking over the storytelling that the lone stat card used to gesture at. The archives extras grid keeps OUTCOME, DEFENSE_RATE, ATTACK_RATE, and AVG_DIFFICULTY; the cascade story moves into its own section directly below.
 
-## 0.50.0
+</details>
+
+## 0.50.0 - 2026-05-23
+
+- **New:** Now and then, a heading glitches and shows a hacked message for a few seconds. The
+  message depends on how many wars humanity won.
+- **Better:** The old glitch effect in the archives and its button are gone. The new effect stays
+  off if your device asks for less motion.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
 - **Sitewide "Ministry Interference" easter egg replaces the archives-only Cyberstan effect.** A single root-level `<MinistryProvider>` (mounted inside the existing `<LiveDataProvider>` in `layout.jsx`) drives two `setTimeout`-based schedulers across the whole app: a **rare hijack** every 2-5 minutes picks one opt-in `<Hijackable>` element at random and runs a 2.6-second `takeover → hold → restore` glitch cycle on it; a separate **ambient micro-flicker** every 15-30 seconds swaps one random character of one random element to a Cyberstan glyph for 150-300ms. Both schedulers honor `prefers-reduced-motion: reduce` (no manual toggle survives — the old `EffectsToggle` ⚡ button is gone). Tone is computed server-side from humanity's all-time war record via the existing `getCrossSeasonStats()` (React-`cache()`d, no extra DB hit): `'winning'` (≥50% completed wars won) → sardonic Resistance hackers mock the regime's victory framing; `'losing'` → an Underground pirate-radio broadcast cuts in with surveillance-state imagery aimed at the regime. On DB errors or zero completed wars `getWarTone()` returns `null` and the effect disables entirely rather than forcing a tone. Accessibility-first: during a hijack the wrapper element keeps an `sr-only` truth sibling so assistive tech always reads the real text, while the propaganda is rendered in an `aria-hidden` overlay (no visible/accessible-name divergence, no WCAG 2.5.3 risk). Banned categories (`nav`, `button`, `link`) throw in dev mode. **96 propaganda strings** across 8 pools (4 categories × 2 tones), 12-entry minimum enforced via a Vitest assertion. **v1 wrapping scope** is intentionally narrow — h1/h2 headings on the dashboard, archives header (h1 + body), archives OUTCOME card, `/stats`, `/legal`, `/docs/brandkit`, `/sign-in` — with nav/buttons/footer/stat-values deferred until layout-shift is measured. The existing `GlitchText.jsx` rendering machinery is reused unchanged; the old `useGlitchCycle`, `useCyberstanEffects`, `resistanceMessages`, `CyberstanInterference.css`, and `EffectsToggle` are deleted. The full design went through a 3-round adversarial AI debate before implementation; spec and plan archived under `docs/superpowers/specs/` and `docs/superpowers/plans/`.
 
-## 0.49.0
+</details>
+
+## 0.49.0 - 2026-05-22
+
+A new stats page compares all the wars of Helldivers 1.
+
+- **New:** The new stats page shows which faction is the most dangerous, based on the win rate
+  against each one.
+- **New:** The stats page shows total victories and defeats, the longest streaks and a timeline with
+  the result of each war.
+- **New:** The stats page shows all-time records, such as the longest war and the war with the most
+  events.
+- **Better:** The extra cards in the archives use the full width of the page, like the cards above
+  them.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -3022,31 +4231,73 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
 
 - **Archives extras grid now matches the homepage hero's auto-fit layout.** `ArchiveStats` (the per-faction / per-war extras grid on `/archives`) was hard-capped at `lg:grid-cols-3`, so its 4th and subsequent cards wrapped to a new row below the hero's wider auto-fit grid — visually inconsistent with the 6-across `StatGrid` directly above it. Switched to the same `.stat-grid` class (`repeat(auto-fit, minmax(11rem, 1fr))`), and made the previously-implicit CSS dependency on `StatGrid.css` explicit. Both grids now breathe with the viewport identically; at typical desktop widths every extras card sits on one row.
 
-## 0.48.0
+</details>
+
+## 0.48.0 - 2026-05-22
+
+- **Better:** The archives show the same statistics cards as the homepage, with a few extra cards
+  below them.
+- **Better:** Old wars without combat data show "Data redacted" on the affected cards. Before, they
+  showed misleading zeros.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
 - **`/archives` statistics now reuse the homepage `StatGrid`, with a Ministry of Truth redaction for pre-telemetry seasons (#391).** The archives page carried its own `ArchiveStats` (global) and `FactionStats` (per-faction) components — a parallel, partly-duplicated reimplementation of the homepage hero's per-faction `StatGrid` that had drifted from it. The archives stats section now renders the shared `StatGrid` itself for the six core cards (`HELLDIVERS_ONLINE`, `ENEMIES_KILLED`, `HELLDIVERS_LOST`, `MISSIONS_WON`, `EVENTS`, `WAR_DURATION`) — one source of truth, no drift — above a slim archives-only extras grid (`OUTCOME`, `DEFENSE_RATE`, `ATTACK_RATE`, `AVG_DIFFICULTY`, `WORST_CASCADE`; plus `HOTSPOT`, `CONQUEST`, `AVG_BATTLE` on a faction tab). `ArchiveStats` and `FactionStats` collapse into one component and the duplicated cards (`DURATION`, `KILLS`, `BATTLES`, `K/D`) are dropped. `StatGrid` gains an additive `archived` prop (default off, so the homepage is byte-for-byte unchanged): on seasons that predate combat-stat collection, the four telemetry cards render a censored `DATA REDACTED — MINISTRY OF TRUTH` treatment instead of misleading zeros. A new shared `formatRatio` formatter was extracted; built test-first throughout.
 
-## 0.47.17
+</details>
+
+## 0.47.17 - 2026-05-22
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixes
 
 - **Pagespeed workflow pins `lowlighter/metrics` to the `v3.34` release tag.** The workflow used `lowlighter/metrics@v4`, which has no matching release tag — `@v4` silently resolved to the action's long-running `v4` rewrite _branch_. A push to that branch removed the root `action.yml`, so runs began failing with `Can't find 'action.yml', 'action.yaml' or 'Dockerfile'`. Pinned to `@v3.34`, the latest stable release, restoring reproducible runs.
 
-## 0.47.16
+</details>
+
+## 0.47.16 - 2026-05-21
+
+- **New:** Point at the territory of a faction on the galaxy map to highlight its cards on the
+  homepage.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
 - **Hovering a faction's map territory highlights its dashboard card(s) (#390).** Completes the bidirectional hover link from #185, which shipped the card → map direction only. Hovering anywhere in a faction's galaxy-map territory now firms up that faction's sidebar card border — `var(--color-ghost)` → `rgba(255,255,255,0.55)`, the mirror of the dim → bright lift the card → map direction gives the map's lost sectors. A faction's frontier and homeworld cards both highlight; during a Super Earth defense the attacking faction's card (filed under Super Earth) carries a `data-attacker-index` so hovering the attacker's own territory highlights it too. Implemented by extending `sectorLink.mjs` with `highlightCard`/`clearCardHighlight` — DOM class toggling on the card `<li>`s, no React state, zero re-renders — and `onMouseEnter`/`onMouseLeave` on the map's faction `<g>` groups. TDD: 6 new `cardLink` tests.
 
-## 0.47.15
+</details>
+
+## 0.47.15 - 2026-05-21
+
+- **Better:** When you point at a region card, the galaxy map no longer goes dim. The territory of
+  that faction becomes brighter instead.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changes
 
 - **Region card → map hover highlight is additive instead of dimming (#185).** Hovering a dashboard region card previously dimmed the whole galaxy map to `opacity: 0.25` and spared the hovered area — a three-tier _subtractive_ focus. It now leaves every sector at full opacity and instead firms up the hovered faction's see-through `.lost` sectors — their translucent ghost stroke and near-invisible fill gain opacity so the faction's full reach reads at a glance. Gold (`.captured`/`.in_progress`) strokes are left untouched so they stay gold, and the one active sector takes a heavier 3px outline. Nothing on the map dims. The highlight changes only stroke and fill — never `filter` — and its lost-sector rule never matches an active sector, so it composes cleanly with the red pulse animation. Purely a `Map.css` restyle; the `sectorLink.mjs` class-toggling logic and its 5 tests are unchanged.
 
-## 0.47.14
+</details>
+
+## 0.47.14 - 2026-05-21
+
+- **New:** The enemies killed card compares the last 24 hours with the 24 hours before. An arrow
+  shows if the pace goes up or down.
+- **Better:** Numbers from one million are shorter, for example 3.5M, so they fit on the cards.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -3056,7 +4307,19 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
 
 - **`formatNumber` applies the `M` suffix from 1M, not 10M.** A 7-digit locale-grouped number (`3,522,088`) overflowed the dashboard stat-card subtitles; numbers ≥ 1M now collapse to `X.XM` (`3.5M`). Since this is the shared number formatter, 1M–10M values also compact on the archive stat cards, the admin overview, and event-card point totals. Numbers below 1M are unchanged (still locale-grouped).
 
-## 0.47.13
+</details>
+
+## 0.47.13 - 2026-05-21
+
+Region cards and the galaxy map work together, and two stat cards are clearer.
+
+- **New:** Point at a region card on the homepage to highlight its location on the galaxy map.
+- **Better:** The war duration card shows the date when the war started, or the date when the
+  faction joined it.
+- **Better:** The Helldivers lost card shows accidental deaths as "Martyrs", without a percentage.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -3067,31 +4330,70 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
 - **War-duration card shows a start date.** The `WAR_DURATION` stat card's subtitle now shows the date the span began — war start on the global tab, faction introduction date on a faction tab (`DD MONTH`, UTC) — rather than a repeated humanised duration, so the value and subtitle read as a coherent pair.
 - **`HELLDIVERS_LOST` teamkill subtitle relabelled "Martyrs".** The accidental-death subtitle showed the count plus its rate as a percentage of total deaths; it now shows the count with a `Martyrs` label and drops the percentage.
 
-## 0.47.12
+</details>
+
+## 0.47.12 - 2026-05-21
+
+- **New:** A new card on the homepage shows how long the current war lasts. For one faction, it
+  shows how long that faction is in the war.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
 - **War-duration stat card on the dashboard (#386).** A 6th `WAR_DURATION` card joins the `StatGrid`: on the **global** tab it shows how long the current war has been running (`season_duration`); on a **faction** tab it shows how long that faction has been deployed — total war duration minus the span it spent `hidden` before introduction. `getCampaign` now derives a per-faction `first_seen` (the earliest non-`hidden` `h1_status` bucket) and a top-level `war_start`. The non-`hidden` filter is essential: `updateStatus` writes an `h1_status` row for all 3 factions every poll, so a pre-introduction faction carries `hidden` rows from war start — a plain `min(time)` would report day 0 for everyone. Mirrors the archives `DURATION` card; the `auto-fit` stat grid absorbs the 6th card with no layout change.
 
-## 0.47.11
+</details>
+
+## 0.47.11 - 2026-05-21
+
+- **Better:** The homepage statistics react faster when you select a different faction.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
 - **Stats faction-tab switch no longer blocks the interaction frame (#388).** Switching the `FactionTabs` selection fans a re-render across ~10 `react-slot-counter` instances in `StatGrid` at once; a DevTools profile measured a ~41ms synchronous block (72ms INP) — a visible hitch. `setFaction` is now wrapped in React's `startTransition`, marking the re-render non-urgent so React can yield through it rather than blocking the frame. Measured INP for a Global→Bugs switch dropped 72ms → 39ms. The odometer roll itself is unchanged. (The obvious `key`-remount approach was profiled and rejected — it was 10× worse, 722ms, from layout thrashing as ~10 slot counters re-measured glyph width on mount.)
 
-## 0.47.10
+</details>
+
+## 0.47.10 - 2026-05-21
+
+- **Fixed:** The event log no longer shows an empty "Today" heading on days without events.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
 - **Empty "Today" section no longer renders in the event log (#385).** `groupEventsByDay` injected a synthetic empty `{ label: 'TODAY', events: [] }` group whenever the homepage event log had no events for the current day — it rendered as a bare "TODAY" header with no cards beneath it. Removed the mechanism outright: the `includeToday` option (archives already passed `false`, and the homepage relied on the `true` default), the injection block, the `.event-log-day--no-events` className branch in `EventLog` (only ever reachable via the injected group), and its two CSS rules. A real event starting today is unaffected — it is still grouped and labelled "TODAY" by `formatDayLabel`, which is wholly independent of the removed injection (covered by a new regression test).
 
-## 0.47.9
+</details>
+
+## 0.47.9 - 2026-05-21
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Documentation
 
 - **`timeago.js` adoption rationale documented in code (#360).** Added a comment to `formatTimeAgo.mjs` explaining that `timeago.js` is a deliberate dependency — it replaced a hand-rolled `Intl.RelativeTimeFormat` helper that lacked edge-case handling — and why a prior "save ~4.2KB by reverting to native `Intl.RelativeTimeFormat`" suggestion was rejected, so a future desloppify pass does not re-flag it. The optional dynamic-import sub-task was not pursued: `formatTimeAgo` is a synchronous helper used by two components, and making it async to defer a ~4.2KB import would ripple through callers for a marginal gain.
 
-## 0.47.8
+</details>
+
+## 0.47.8 - 2026-05-21
+
+- **Better:** The homepage, the archives and the profile page show a placeholder immediately while
+  they load.
+- **Better:** Your browser keeps images and icons for longer, so it does not download them again on
+  your next visit.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Performance
 
@@ -3104,50 +4406,111 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
 - **`loading.jsx` skeletons added to high-traffic routes (#358).** No route had a `loading.jsx`, so client-side navigation showed a frozen page while the server component streamed. Added a shared `PageSkeleton` component and `loading.jsx` for `/` (campaign + 24h aggregations), `/archives` (campaign + on-demand season backfill) and `/profile` (auth + DB queries). Next.js wraps each in a `<Suspense>` boundary, giving instant navigation feedback and enabling streaming.
 - **Static asset cache headers bumped to 1-year immutable (#359).** `/icons`, `/images` and `/svgs` served `Cache-Control: public, max-age=604800` (7 days). These files never change without a redeploy, so they now use `max-age=31536000, immutable` — matching `/fonts` — eliminating repeat downloads on return visits.
 
-## 0.47.7
+</details>
+
+## 0.47.7 - 2026-05-21
+
+Event cards are easier to read, also with a screen reader.
+
+- **Better:** Event cards show with an arrow and a color if an attack or defense is ahead, behind or
+  on track.
+- **Fixed:** The number and the word next to it no longer run together on event cards.
+- **Fixed:** Screen readers announce what each progress bar is for.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
 - **Pace indicator adopts the ▲/▼/▪ glyph pattern (#357).** The event pace label ("175,259 behind") routed a single mixed number-plus-word string through `AnimatedStat` → `react-slot-counter`, which slots every character individually and visually compressed the space between the number and the status word into "175,259behind". `evaluateProgress` no longer returns a presentation `label` string — it returns pure data (`status`, `delta`, rates), and a new `PaceIndicator` component in `EventCard` renders a colour-coded ▲ (ahead, green) / ▼ (behind, red) / ▪ (on_track) glyph as a separate inline-flex sibling of the slotted number. Because the glyph and the digits are now distinct flex children, the slot counter only ever animates digits and the gap can no longer collapse. This also aligns the pace display with the existing `StatGrid` delta-subtitle pattern. The `label` field was consumed only by `EventCard`; the OpenGraph image route reads `pace.status`, which is unchanged.
 - **Progress bars now expose an accessible name (#361).** A Lighthouse accessibility audit flagged the `role="progressbar"` bars in `EventCard` and `DefeatedCard` for having no accessible name, leaving screen-reader users with an unlabelled control. Added `aria-label` to both — `"{region} {action} progress"` (e.g. "Super Earth defending progress") for `EventCard` and `"{faction} defeat progress"` for `DefeatedCard` — alongside the existing `aria-valuenow`/`aria-valuemin`/`aria-valuemax`.
 
-## 0.47.6
+</details>
+
+## 0.47.6 - 2026-05-21
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Chores
 
 - **TypeScript strict mode enabled, plus two JSDoc lint rules turned on.** Flipped `jsconfig.json` from `"strict": false` (with an explicit `"noImplicitAny": false`) to `"strict": true`. Because `npm run typecheck` has long been a mandatory merge gate running with `checkJs: true`, the codebase was already strict-clean — `tsc --noEmit` reports zero errors under all seven strict sub-flags (verified with both `strictNullChecks` alone and full `strict` via `--showConfig`). No type-checker fixes were needed; this just stops leaving `strictNullChecks` and friends switched off. Separately enabled `jsdoc/require-param-description` and `jsdoc/reject-any-type` in `eslint.config.mjs` (both previously explicitly `off`). The first surfaced 30 `@param` tags that had a type but no prose description across 21 files — all filled in. The second surfaced 5 `@param {*}` (`any`) annotations in `src/db/queries/account.mjs`, `src/db/queries/api.mjs`, and `src/shared/utils/api/responses.mjs`; each was a genuine "could be anything" boundary (an unused server-action `prevState` arg, the `error`/`data` response payloads) and was retyped `{unknown}` — type-safe, forces narrowing at any use site, and needed no `eslint-disable`. `npm run lint` remains at zero warnings.
 
-## 0.47.5
+</details>
+
+## 0.47.5 - 2026-05-21
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Chores
 
 - **CLAUDE.md milestone-status note de-staled.** The Task Tracking section claimed "Phases 4, 7, and 11 are closed" and capped the phase range at 11 — all three points were stale: Phase 11 is open with 10 issues, milestones now run to Phase 13, and every phase 0–8 is closed. Replaced the enumerated, snapshot-style claim with a range note that points readers at the GitHub milestones list as the source of truth, so it stops rotting on every milestone change. Docs-only; no code or behavior change.
 
-## 0.47.4
+</details>
+
+## 0.47.4 - 2026-05-19
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Chores
 
 - **`postcss` pinned to `^8.5.10` via `package.json#overrides`** to remediate the GHSA-qx2v-qp2m-jg93 / CVE-2026-41305 advisory (PostCSS XSS via unescaped `</style>` in stringified CSS output, < 8.5.10). The vulnerable copy came in transitively via `next@16.2.6 → postcss@8.4.31`; Tailwind 4's own `@tailwindcss/postcss` dependency already pulled `postcss@8.5.14`, proving the 8.5.x line works in our build pipeline. Real-world exploit risk for this app is essentially zero (the vuln requires processing **user-submitted CSS** through PostCSS's stringifier and embedding the output in an HTML `<style>` tag — we author all our own CSS via Tailwind utilities and design tokens), but the override is a one-line hygiene fix that drops us from 1 moderate dependabot alert to 0. After install all three postcss consumers (Tailwind, Next, Vite) dedupe onto `8.5.15`. Verified end-to-end with the local `docker compose -f docker-compose.ci.yml up --build` stack.
 
-## 0.47.3
+</details>
+
+## 0.47.3 - 2026-05-19
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug fixes
 
 - **Second migrate-container crash from the v0.46.4 validator-protocol cleanup.** The v0.46.4 "Validator protocol unified to raw-schema exports" change turned `isValidSeason` from `(data) => rootSchema.safeParse(data)` (callable wrapper) into a raw Zod schema (`export const isValidSeason = rootSchema`). The CHANGELOG noted that callers in `src/update/season.mjs` and `src/update/status.mjs` plus tests were updated — but the `prisma/seed/seed.mjs:51` caller was missed. With v0.47.0 in production, the migrate container ran the seed and crashed with `TypeError: isValidSeason is not a function`. v0.47.1 fixed the prior `@/shared` import error in the same file but only verified the file LOADED under raw Node, not that downstream callers EXECUTED — so this latent bug surfaced only on the next docker-compose-up. Fix: changed the single seed call to `isValidSeason.safeParse(seasonData)` to match every other caller in the codebase. Verified end-to-end with a full local `docker compose -f docker-compose.ci.yml up --build` run that brought the stack to healthy (the exact verification step the v0.47.1 hotfix should have done).
 
-## 0.47.2
+</details>
+
+## 0.47.2 - 2026-05-18
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Chores
 
 - **Docker smoke CI for main PRs.** New `.github/workflows/main-pr-docker-smoke.yml` (scoped to `pull_request: branches: [main]` only) brings up the full production-shaped stack — postgres + migrate + helldiversbot, all built from the working-tree Dockerfiles — and asserts both that migrate exits 0 and that the app's `/api/healthcheck` returns a sensible payload. Backed by a new `docker-compose.ci.yml` (standalone, not an override) that swaps `image: ghcr.io/...` for `build:` and replaces `env_file: .env.development` with inline `environment:` blocks so CI can inject stub credentials. Closes the gap exposed by the v0.47.1 hotfix, where `npm run lint`/`typecheck`/`test:unit`/`build` all passed locally while the production migrate container crashed on a jsconfig-alias import (`@/shared/...`) that only fails under raw Node. The compose file is also usable locally — `docker compose -f docker-compose.ci.yml up --build` reproduces the exact CI check before pushing. Cold-cache cost is ~7 minutes per main PR; no GHA build cache configured yet (revisit if it becomes painful).
 
-## 0.47.1
+</details>
+
+## 0.47.1 - 2026-05-18
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug fixes
 
 - **Migrate container crashed at seed step on `@/shared` import.** The v0.46.x "enum migration" replaced inline string enums in `src/validators/isValidSeason.mjs` and `isValidStatus.mjs` with `import { CAMPAIGN_STATUS, EVENT_STATUS } from '@/shared/enums/events.mjs'`. The `@/*` alias is a `jsconfig.json` construct honored by Next.js and Vitest but not by raw Node — so `npm run build` and `npm run test:unit` passed locally while the production migrate container (which runs `node --experimental-strip-types prisma/seed/seed.mjs` after `prisma migrate deploy`) crashed with `ERR_MODULE_NOT_FOUND: Cannot find package '@/shared' imported from /app/src/validators/isValidSeason.mjs`. Fix: switched both validator imports to relative paths (`../shared/enums/events.mjs`), added a clarifying comment on the seed-loaded file documenting the constraint, and updated `Dockerfile.migrate` to also `COPY src/shared/enums/events.mjs` alongside the validator (the enums module has no further imports, so the copy chain terminates there).
 
-## 0.47.0
+</details>
+
+## 0.47.0 - 2026-05-18
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -3166,7 +4529,15 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
 
 - **Service worker push and notificationclick handlers report errors via a client bridge.** The SW context can't import the Sentry browser SDK (separate worker context, no DOM), so failures inside `src/sw.js` previously surfaced only in `chrome://serviceworker-internals`. Both handlers are now wrapped: synchronous throws and promise rejections from `showNotification` / `clients.matchAll` postMessage a structured `{ type: 'sw-error', error: { message, name, stack }, context }` payload to all controlled clients. A new `src/shared/utils/swErrorBridge.mjs` (`handleSwErrorMessage` + `registerSwErrorBridge`) listens on `navigator.serviceWorker` from `instrumentation-client.js`, reconstructs the Error, and calls `reportError(err, { source: 'sw', ...context })`. When no client is open (push received with all tabs closed), the SW falls back to `console.error` — the only path left, since there's no SDK to invoke. Original handler behavior preserved: errors are re-thrown after the postMessage, so the SW event loop still sees the rejection. 5 new tests under `swErrorBridge.test.mjs` cover the message reconstruction, type guard, malformed-event tolerance, and the missing-fields fallback. Closes [#371](https://github.com/elfensky/helldivers.bot/issues/371).
 
-## 0.46.4
+</details>
+
+## 0.46.4 - 2026-05-17
+
+- **Better:** API: `/api/h1/live` returns its data in the same standard format as the other
+  addresses.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Chores
 
@@ -3203,19 +4574,40 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
 
 - **`LiveToasts` catch-up branch was unreachable.** `getDismissedEvents()` returns `Record<string, {status, ts}>` but the catch-up loop was comparing that whole object to `event.status` (and to `EVENT_STATUS.ACTIVE`), so both branches always evaluated `false` — fully-suppressed events and the "dismissed at active → now transitioned" path never fired. The unit test masked it by mocking the legacy string shape (`{1: 'active'}`) that production never produces. Fixed by reading `dismissed[id]?.status` once per iteration and comparing the string against the string. Test mocks updated to `{status, ts}` so future regressions surface.
 
-## 0.46.3
+</details>
+
+## 0.46.3 - 2026-05-17
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Chores
 
 - **Soft CDN cache header on HTML page routes** — `next.config.mjs` now emits `Cache-Control: public, s-maxage=30, stale-while-revalidate=60` for all non-API, non-asset paths so a shared cache (e.g. Cloudflare) can collapse concurrent visitors into one origin render per 30s window, and serve the stale copy for another 60s while it refetches. `s-maxage` targets shared caches only, so browsers still revalidate normally and `useLiveData` keeps polling `/api/h1/live` for fresh game state. The source pattern uses a negative lookahead to exclude `/api/*` (preserves `no-store` on live data), `/_next/*` (content-hashed), the asset directories that already have `immutable` long-TTL headers, `/sw.js`, `/workers/*`, and `/profile/*` (per-user content that must not be shared). Note: Cloudflare ignores `s-maxage` on HTML by default — a Cache Rule with "Respect existing headers" is required for this to take effect at the edge.
 
-## 0.46.2
+</details>
+
+## 0.46.2 - 2026-05-16
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Chores
 
 - **GitHub Actions pin format switched from SHA → semver tag** across all six workflows (`ci.yml`, `codeql.yml`, `dependency-review.yml`, `metrics.yml`, `release.docker.yml`, `staging.docker.yml`). Bumped each action to its latest released tag at the same time: `actions/checkout@v6.0.2`, `actions/setup-node@v6.4.0`, `github/codeql-action/*@v4.35.5`, `docker/setup-buildx-action@v4.0.0`, `docker/login-action@v4.1.0`, `docker/build-push-action@v7.1.0`, `dorny/paths-filter@v4.0.1`, `lowlighter/metrics@v3.34`. `actions/dependency-review-action@v5.0.0` and `snok/container-retention-policy@v3.0.1` were already current — only the pin format changed. Dependabot's `github-actions` ecosystem will now bump these in-place without needing SHA resolution.
 
-## 0.46.1
+</details>
+
+## 0.46.1 - 2026-05-16
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Chores
 
@@ -3235,7 +4627,14 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
 
 - **Added `computeMapStateAtEvent` test coverage** — 7 cases covering hidden-state fallback for empty/null inputs, nearest-snapshot selection by time delta, snapshot fallback when none precedes the event, gap-event replay between snapshot and selected time, active-event overlay, and the `campaign.points_max` fallback path.
 
-## 0.46.0
+</details>
+
+## 0.46.0 - 2026-05-17
+
+- **Fixed:** An open page reloads itself after an update of the site. Before, the page could crash.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -3255,7 +4654,14 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
 - **Dead `start = performance.now()` declarations** removed from `getCampaign.mjs` and `initializeWorker.mjs` (leftover timing scaffold with no `performanceTime(start)` callers).
 - **Unused destructures** in `admin.mjs` simplified — `{ user, error: authError } = await requireAdmin()` shortened to `{ error: authError }` in paths where `user` was never read.
 
-## 0.45.2
+</details>
+
+## 0.45.2 - 2026-05-14
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Chores
 
@@ -3270,7 +4676,14 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
 - **Async test stabilization** — inlined archive seed data, fixed `act()` usage and suppressed spurious log noise.
 - **LastUpdated test timing fix** — adjusted test timing to account for `timeago.js` formatting behavior.
 
-## 0.45.1
+</details>
+
+## 0.45.1 - 2026-05-13
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -3290,7 +4703,20 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
 - **Hardened app runtime** — production runner stage switched from `node:24-alpine` to `cgr.dev/chainguard/node:latest` (Chainguard Wolfi-based, near-zero CVEs). Build stages remain Alpine. Removed tini (Next.js standalone handles SIGTERM natively). Healthcheck switched from wget to Node.js `fetch()` for shell-less compatibility.
 - **CI deduplication** — added concurrency groups to prevent redundant CI and CodeQL workflow runs; renamed Build Staging workflow to Build Develop.
 
-## 0.45.0
+</details>
+
+## 0.45.0 - 2026-05-13
+
+The homepage statistics show more totals, and the numbers move when they change.
+
+- **New:** The global statistics show the missions won. The card also shows the total number of
+  missions.
+- **New:** The events card shows the total number of events below the wins and losses.
+- **New:** The digits of the homepage statistics roll when a value changes.
+- **Better:** Numbers below ten million show all their digits, for example 5,000,000.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -3307,7 +4733,14 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
 - **Supply chain quarantine** — new `npm run update:safe` script uses `npx npm-check-updates --cooldown 7d` to only bump to package versions published at least 7 days ago, giving the community time to detect compromised releases.
 - **Dependency bumps** — all npm dependencies updated to latest versions.
 
-## 0.44.1
+</details>
+
+## 0.44.1 - 2026-05-13
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### CI & dev tooling
 
@@ -3315,7 +4748,23 @@ shots, hits, players }` (BigInt counts → JSON-safe numbers; `bucketSize` sourc
 - **GitGuardian secret scanning excludes test fixtures** — synthetic VAPID-shaped keys, push subscription endpoints, and JWT-shaped tokens in `src/__tests__/**`, `**/*.test.{js,jsx,mjs,ts,tsx}`, `**/*.spec.{js,jsx,mjs,ts,tsx}`, `**/__fixtures__/**`, and `**/__mocks__/**` are now excluded from secret scanning via `.gitguardian.yaml`. These fixtures are designed to look real so the code-under-test exercises the same validation paths it would in production, but they're random/hand-crafted and not valid anywhere.
 - **VAPID test fixtures use obvious placeholder strings** — `notifications-subscribe.test.mjs` previously used an 87-char base64url-shaped `p256dh` that was indistinguishable in shape from a real VAPID public key (GitGuardian flagged it). Replaced both keys with `TEST_*_PLACEHOLDER` strings that still satisfy the Zod regex + length constraints. Suite still 1244/1244.
 
-## 0.44.0
+</details>
+
+## 0.44.0 - 2026-04-18
+
+The homepage shows more statistics and opens with your own choices.
+
+- **New:** The players online card compares the current number with the average of the last 24
+  hours.
+- **Better:** Your selected faction, region view and event log order appear immediately. Before, the
+  page showed the default choices for a moment.
+- **Better:** The heading above the region cards shows the number of the current war. The event log
+  follows directly below the statistics.
+- **Fixed:** The statistics of each faction include the enemies killed. Before, only the global
+  statistics showed them.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -3357,14 +4806,36 @@ Suite went from **882 → 1244 tests** (+362 high-signal). Coverage moved from *
 - `#322` `vitest.setup.mjs` `after()` mock auto-invokes synchronously (hides response-timing bugs)
 - `#323` `public/workers/*` needed local `package.json` with `type: commonjs` (fixed in this release)
 
-## 0.43.1
+</details>
+
+## 0.43.1 - 2026-05-12
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Chores
 
 - **Dependency bumps (npm minor/patch group)** — `next` & `@next/mdx` 16.2.4 → 16.2.6 (multiple HIGH-severity security advisories: SSRF via WebSocket upgrades, middleware/proxy bypasses, RSC DoS, RSC cache poisoning), `@prisma/client` & `@prisma/adapter-pg` & `prisma` 7.7.0 → 7.8.0, `@sentry/nextjs` 10.49.0 → 10.52.0, `@serwist/next` 9.5.7 → 9.5.11, `better-auth` 1.6.5 → 1.6.10, `axios` 1.15.0 → 1.16.0 (resolves `follow-redirects` 1.15.11 → 1.16.0 transitively), `react` & `react-dom` 19.2.5 → 19.2.6, `@tailwindcss/postcss` 4.2.2 → 4.3.0, `@vitest/coverage-v8` 4.1.4 → 4.1.5, `jsdom` 29.0.2 → 29.1.1, `prettier-plugin-tailwindcss` 0.7.2 → 0.8.0.
 - **GitHub Actions bumps (actions group)** — `actions/setup-node` 6.3.0 → 6.4.0, `github/codeql-action` 3.30.6 → 3.30.8, `actions/dependency-review-action` 4.8.0 → 4.8.2, `docker/build-push-action` 6.21.1 → 6.22.0.
 
-## 0.43.0
+</details>
+
+## 0.43.0 - 2026-04-18
+
+The homepage has a second view for the regions, and the site remembers your faction.
+
+- **New:** A new campaign view on the homepage shows the progress against each faction as one bar
+  with 11 parts.
+- **New:** The site remembers your selected faction. The homepage and the archives share this
+  choice.
+- **Better:** The time since the last update counts every second and is at the top of the homepage.
+- **Fixed:** The title and text of a lost war in the archives appear immediately. Before, they
+  appeared after the rest of the page.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -3390,7 +4861,15 @@ Suite went from **882 → 1244 tests** (+362 high-signal). Coverage moved from *
 - **`evaluateProgress`** JSDoc now documents the linear-rate model and its known bias in early/late-season reads.
 - **`countOutcomes`** locked in with a unit test asserting strict `status ∈ {'success','fail'}` matching (no case-folding, no loose match on `'won'`/`'lost'`).
 
-## 0.42.0
+</details>
+
+## 0.42.0 - 2026-04-16
+
+- **New:** You can sign in with Google, and you can link your Google account to your profile.
+- **Fixed:** Old data no longer overwrites the live progress of the current war.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -3405,14 +4884,32 @@ Suite went from **882 → 1244 tests** (+362 high-signal). Coverage moved from *
 - Added `@references/` to `.gitignore` to prevent accidental commit of local SQL dumps containing secrets.
 - Removed implemented `h1-tables-cleanup` design spec.
 
-## 0.41.1
+</details>
+
+## 0.41.1 - 2026-04-16
+
+- **Fixed:** The galaxy map no longer shows finished events as active when the event log is out of
+  view.
+- **Fixed:** Your browser checks for a new version of the site when you open a page. Before, you
+  could see an old version after an update.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixes
 
 - **Galaxy map** — fixed false active-event indicator when the event timeline was off-screen. `useScrollEvent` now checks actual viewport visibility instead of pixel distance, preventing completed events from being shown as active on the map.
 - **Service worker caching** — added `Cache-Control: no-cache` header on `/sw.js` so browsers always check for updates on navigation, preventing stale app code after deploys.
 
-## 0.41.0
+</details>
+
+## 0.41.0 - 2026-04-16
+
+- **Better:** API: `/api/h1/rebroadcast` no longer includes the four event counts in its statistics.
+  You can calculate them from the events.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Database
 
@@ -3441,7 +4938,14 @@ Suite went from **882 → 1244 tests** (+362 high-signal). Coverage moved from *
 
 - Updated DataFlowDiagram component, CLAUDE.md architecture section, and `/docs` pages (database, data-flow, utilities) for the new 5-table schema.
 
-## 0.40.7
+</details>
+
+## 0.40.7 - 2026-04-15
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Documentation
 
@@ -3466,7 +4970,14 @@ Suite went from **882 → 1244 tests** (+362 high-signal). Coverage moved from *
   `seed.mjs` short-circuit behavior (`dbCount === jsonFiles.length`)
   and the `FORCE_SEED=true` override.
 
-## 0.40.6
+</details>
+
+## 0.40.6 - 2026-04-15
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -3507,7 +5018,15 @@ Suite went from **882 → 1244 tests** (+362 high-signal). Coverage moved from *
     Fresh deploys using `prisma db seed` now get complete historical data
     for all 156 completed seasons instead of the partial Apr 4 snapshot.
 
-## 0.40.5
+</details>
+
+## 0.40.5 - 2026-04-15
+
+- **Fixed:** The site saves the last update of a war when a new war starts. Before, this update was
+  missing from the archives.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -3565,7 +5084,14 @@ Suite went from **882 → 1244 tests** (+362 high-signal). Coverage moved from *
   section updated to reference `updateSeason`; new "Season transition
   closing pass" subsection added.
 
-## 0.40.4
+</details>
+
+## 0.40.4 - 2026-04-15
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -3619,7 +5145,16 @@ Suite went from **882 → 1244 tests** (+362 high-signal). Coverage moved from *
       current-season signal, and `queryUpsertEvent` has the skip guard
       as a safety net.
 
-## 0.40.3
+</details>
+
+## 0.40.3 - 2026-04-15
+
+- **Fixed:** The archives no longer crash when you open some wars.
+- **Fixed:** The archives show the correct number of total players for a war. Before, the number was
+  three times too high.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -3663,7 +5198,14 @@ BigInt and other types` for seasons that have both events and
   `sumBigInt` and are always BigInt, but the strict-equality check was
   brittle against any future caller passing a plain Number.
 
-## 0.40.2
+</details>
+
+## 0.40.2 - 2026-04-14
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Documentation
 
@@ -3680,7 +5222,15 @@ BigInt and other types` for seasons that have both events and
   Going forward, doing the merge-back after every release keeps the
   topology clean.
 
-## 0.40.1
+</details>
+
+## 0.40.1 - 2026-04-14
+
+- **Better:** The archives show all statistics in one section. It opens with the whole war, and you
+  can then select a faction.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changed
 
@@ -3696,7 +5246,22 @@ BigInt and other types` for seasons that have both events and
   Composition change only — `ArchiveStats`, `FactionStats`, and
   `FactionTabs` internals are unchanged.
 
-## 0.40.0
+</details>
+
+## 0.40.0 - 2026-04-14
+
+The archives describe the result of each war better.
+
+- **New:** The outcome card in the archives names the faction that Helldivers defeated last, or the
+  faction that won the war.
+- **Better:** The archives show separate win rates for defenses and attacks. The cards for the
+  narrowest win and loss are gone.
+- **Better:** The archives show the duration of a war in whole days, with weeks and days below it.
+- **Fixed:** The background of the pinned galaxy map no longer flickers when you scroll. The map
+  also has more space above it.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixed
 
@@ -3794,7 +5359,15 @@ first.time`. Event span remains as a fallback for archives with fewer
   name from `src/shared/enums/factions.mjs` as the card subtitle, or
   hides it when faction cannot be attributed.
 
-## 0.39.15
+</details>
+
+## 0.39.15 - 2026-04-13
+
+- **New:** The docs have a new page that explains the page layout and how the pinned galaxy map
+  works.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Documentation
 
@@ -3829,7 +5402,20 @@ first.time`. Event span remains as a fallback for archives with fewer
       that all user features are gated behind `BETTER_AUTH_SECRET` so
       auth is optional.
 
-## 0.39.14
+</details>
+
+## 0.39.14 - 2026-04-13
+
+The pinned galaxy map looks better and moves more naturally.
+
+- **Better:** The galaxy map slides in from behind the header when you pin it.
+- **Better:** The galaxy map shows at full size until you pin it.
+- **Better:** The galaxy map in the archives is pinned from the start. You can still unpin it with
+  the button.
+- **Better:** On tablets, the background of the pinned map matches the header.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
@@ -3839,7 +5425,15 @@ first.time`. Event span remains as a fallback for archives with fewer
 - **Pinned map background on tablet+ now mirrors the header's live state via CSS vars + a React hook.** Mobile (<md) keeps its solid `var(--color-surface-1)` + ghost border. At md+ (≥768px) where the header is transparent by default and gains `rgba(19, 19, 19, 0.85)` + `backdrop-filter: blur(8.8px)` when scroll-revealed mid-page, the map now reads `background: var(--header-bg, transparent)` directly from CSS via a custom property published on `<html>` by `headerGPU.js`'s new `setHeaderBg()` helper. The map's background tracks the header 1:1 at every scroll state with no separate JS coupling on the React side. The matching `backdrop-filter: blur(8.8px)` had to be applied via inline `style={{ backdropFilter, WebkitBackdropFilter }}` in `HomeClient.jsx` / `ArchivesClient.jsx` because Lightning CSS (Turbopack's CSS optimizer) strips `backdrop-filter` declarations that reference custom properties from the built stylesheet — same issue that bit v0.39.7. A new `useHeaderGlassFilter` hook (`src/shared/hooks/useHeaderGlassFilter.mjs`) reads the `--header-glass-filter` var and updates via `MutationObserver` on `<html>`'s style attribute, bailing on no-op re-renders so the 60-fps scroll updates to `--header-bg` don't cause React churn.
 - **Archives is pinned by default.** `ArchivesClient.jsx:isMapSticky` initial state flipped from `false` to `true`. The map starts in its natural flow position below the stats section; native `position: sticky` engages silently as the user scrolls down to it (same semantics as clicking the homepage FAB when already past the threshold). The slide animation deliberately does NOT play on first load because `isAnimating` remains `false` through mount. The FAB stays present on both pages — it still toggles pinned state, and re-pinning via the FAB plays the slide animation on both. Only the initial state differs.
 
-## 0.39.13
+</details>
+
+## 0.39.13 - 2026-04-13
+
+- **Fixed:** On tablets, the pinned galaxy map moves up when the header hides. Before, an empty band
+  stayed above the map.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
@@ -3847,7 +5441,15 @@ first.time`. Event span remains as a fallback for archives with fewer
 - Uses `transform` rather than mutating `top` so the browser's sticky-engagement math (which looks at the element's natural layout position, not its transform) continues to work, and shifts happen on the GPU without triggering layout recalcs during scroll.
 - `headerGPU.js` drops the custom property in `resetHeader()` when the breakpoint drops below `md`, so the fallback `0px` kicks in and the map visually sits at its normal sticky position — no stale offset bleeding between breakpoints. Desktop `lg+` reset block also explicitly sets `transform: none` for stale-class safety when a viewport resize from tablet to desktop leaves the `--sticky` modifier on.
 
-## 0.39.12
+</details>
+
+## 0.39.12 - 2026-04-13
+
+- **Fixed:** On phones and tablets, the galaxy map is centered and uses about half of the screen
+  height. Before, it could cover most of the screen.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
@@ -3855,7 +5457,15 @@ first.time`. Event span remains as a fallback for archives with fewer
 - **Horizontal centering was tricky** because `Map.jsx`'s SVG uses `preserveAspectRatio="xMaxYMid meet"` — when the SVG box has leftover horizontal space, that alignment pushes content hard against the right edge, which on a capped-height tablet layout would leave a big empty dark band on the left instead of centered content. Rather than change the preserveAspectRatio (which affects the desktop right-column map too), cap `max-width: calc(55dvh * 806.93 / 868.81)` so the SVG box itself matches the content's aspect ratio exactly — no leftover horizontal space inside the SVG for `xMax` to push into — and then `margin-inline: auto` centers the whole shrunk box inside the full-bleed sticky panel.
 - Applies to `.home-map #map > svg` and `.archives-map-col #map > svg` (scoped to the galaxy's Map.jsx wrapper so incidental icon SVGs elsewhere aren't caught). Explicit `max-height: none` / `max-width: none` / `margin-inline: 0` reset inside the `@media (min-width: 1024px)` block unwinds all three at desktop so the real grid cell is sized by its flex chain.
 
-## 0.39.11
+</details>
+
+## 0.39.11 - 2026-04-13
+
+- **Better:** On phones, the pinned galaxy map joins the header without a visible line and uses the
+  full width of the screen.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
@@ -3863,7 +5473,15 @@ first.time`. Event span remains as a fallback for archives with fewer
 - All four apply to `.home-map--sticky` (homepage) and `.archives-map-col--sticky` (archives) identically. The desktop `lg+` reset block explicitly unwinds all of them so a stale modifier class left over from a mobile→desktop viewport resize can't leak into the desktop grid column. Only the header's Tailwind class (`src/shared/components/Header/Header.jsx:15`) changes on the JSX side.
 - Grepped for `z-40` / `z-50` collisions before demoting the header: none found. BottomNav at `z-50` is bottom-of-viewport and doesn't visually overlap with the top-pinned map; the `focus:z-50` skip-to-content link (`src/app/layout.jsx:187`) still sits above both the demoted header and the pinned map when focused; Navigation's own inner `z-50` lives inside the header's own stacking context (now rooted at 40 globally) and is visually unaffected.
 
-## 0.39.10
+</details>
+
+## 0.39.10 - 2026-04-13
+
+- **Better:** The pinned map on a phone has the same background as the header, and slides out from
+  below it.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
@@ -3871,20 +5489,41 @@ first.time`. Event span remains as a fallback for archives with fewer
 - **Pin-in animation switched to a `clip-path: inset(0 0 100% 0) → inset(0 0 0 0)` reveal** instead of a `translateY` slide. The translate variant would have revealed the map's bottom edge first — with `position: sticky; top: 50px`, a negative translate shifts the whole box up so its bottom sits at y=50, meaning the _bottom half_ arrives first, not the top. The clip-path variant reveals top-down from the header's bottom edge, which is the intended "slide out from behind the header" feel. Duration bumped from 280ms → 400ms for the larger reveal. `@media (prefers-reduced-motion: reduce)` still disables the animation entirely.
 - Applies identically to `.home-map--sticky` and `.archives-map-col--sticky`.
 
-## 0.39.9
+</details>
+
+## 0.39.9 - 2026-04-13
+
+- **Fixed:** On a phone, the selected event is no longer hidden behind the pinned map.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
 - **Scroll-sync "selected event" anchor now sits at 75% of viewport height on mobile (<1024px), up from 38%.** On mobile, when the user pins the galaxy map to the top via the FAB, the pinned map occupies roughly the upper half of the viewport — with the previous 38% anchor, the scroll-sync hook selected whichever event card was closest to 38% down the visible area, which landed _behind_ the pinned map's drop-shadow halo. The selected card was effectively invisible. Bumping the mobile anchor to 75% keeps the highlighted card in the lower quarter of the viewport, always visible below the pinned map area. Desktop anchor stays at 38% because the map is in the right column there, not overlapping the event log. Drift range on mobile (`0.15`) is also tighter than desktop (`0.24`) so the anchor stays below 90% even at page bottom.
 - Single change to `src/features/archives/useScrollEvent.mjs` — self-detects mobile viewport via `window.innerWidth < 1024` inside the scroll handler, no caller changes.
 
-## 0.39.8
+</details>
+
+## 0.39.8 - 2026-04-13
+
+- **Better:** Around the pinned map on a phone, you can see the event log again.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changes
 
 - **Sticky mobile map now uses a CSS drop-shadow halo instead of a radial gradient fill.** v0.39.7 used `background: radial-gradient(...)` + `backdrop-filter: blur()` to create a frosted-glass effect, but the gradient filled the full rectangular map container and occluded content in corners. Replaced with a two-layer `filter: drop-shadow()` stack that casts a soft dark halo around the SVG galaxy's actual visible shape — the shadow follows the paths of the map and fades radially away from them. Content scrolling behind the map stays fully visible wherever the galaxy shape doesn't reach, so event log cards are clearly readable at the corners and sides; only the area immediately around the map's visible content is darkened. The double-layered shadow (24px blur + 8px blur, both near-black) gives the halo enough density to read against bright scrolling content without using any backdrop-filter or background fill. Applies to both `.home-map--sticky` and `.archives-map-col--sticky`, both now pure CSS (no inline-style workaround — `filter: drop-shadow` isn't stripped by Lightning CSS the way `backdrop-filter` was).
 
-## 0.39.7
+</details>
+
+## 0.39.7 - 2026-04-13
+
+- **Better:** The pinned map on a phone looks like frosted glass.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changes
 
@@ -3894,21 +5533,42 @@ first.time`. Event span remains as a fallback for archives with fewer
 
 - **`backdrop-filter` applied via inline style, not CSS.** Lightning CSS (the Turbopack-integrated optimizer) strips the un-prefixed `backdrop-filter` declaration from stylesheets and leaves only the `-webkit-backdrop-filter` prefix. Chrome does not apply the `-webkit-` prefix as a fallback for the standard property, so the blur ended up as a no-op when declared in `HomeClient.css`/`ArchivesLayout.css`. Declaring it via `style={{ backdropFilter, WebkitBackdropFilter }}` on the JSX elements bypasses Lightning CSS entirely.
 
-## 0.39.6
+</details>
+
+## 0.39.6 - 2026-04-13
+
+- **Better:** In the archives on a phone, you decide if the map stays in view.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Changes
 
 - **`/archives` mobile map toggle now matches the homepage's pin/unpin semantics** instead of show/hide. Default is **unpinned** — the archives galaxy map is at the top of the mobile flex column in normal flow and scrolls away as you read the event log, like a regular section. Tap the `.archives-map-toggle` FAB (📌 icon) to add the `.archives-map-col--sticky` modifier class, which applies `position: sticky; top: 50px` (80px at `sm+`), `z-index: 10`, `background: var(--color-surface-0)`, and a 280ms fade-in animation. The map pins at the top of the viewport and stays visible as you continue scrolling. Tap again (✕ icon) to unpin — map returns to normal flow.
 - This is a behavior change from the previous version where `.archives-map-col` was always sticky on mobile and the FAB toggled visibility via conditional rendering. The map is now always rendered (scroll-sync selection still fires) but only becomes sticky on opt-in. Matches `v0.39.5`'s homepage implementation exactly.
 
-## 0.39.5
+</details>
+
+## 0.39.5 - 2026-04-13
+
+- **New:** On a phone, a button keeps the map in view while you scroll on the live page.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
 - **Homepage mobile map pin/unpin toggle.** Added a floating-action button that toggles whether the galaxy map is sticky (pinned at the top of the viewport) or scrolls away with the page. Default is **unpinned** — the map renders in normal flow at the top of the mobile layout and scrolls away like it did before. Tap the FAB (📌 icon) to pin the map: `.home-map` gains the `.home-map--sticky` modifier class, which adds `position: sticky; top: 50px` (80px at `sm+`), `z-index: 10`, and `background: var(--color-surface-0)` — the map snaps to the top of the viewport below the header and stays visible as the user continues scrolling. Tap again (✕ icon) to unpin. A subtle 280ms fade-in + slide-down animation (`@keyframes home-map-pin-in`) softens the pinning transition when pinning an already-scrolled-past map, disabled under `prefers-reduced-motion: reduce`.
 - The FAB is fixed at the bottom-right of the viewport above the BottomNav, mirroring the `.archives-map-toggle` pattern. Hidden at `lg+` (desktop) since the desktop grid layout applies its own permanent sticky behavior to the map column regardless of this state.
 
-## 0.39.4
+</details>
+
+## 0.39.4 - 2026-04-13
+
+- **Fixed:** The bottom of the map is no longer cut on a computer screen.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
@@ -3919,19 +5579,40 @@ first.time`. Event span remains as a fallback for archives with fewer
 - DevTools verification on `/` at 1710×934: all four layers (`.home-map`, `#galaxy`, `#map`, `<svg>`) are now 822px tall with `bottom: 918px` (16px of breathing room before the viewport edge at 934). Before the fix the SVG was 854px and extended to 949.99 — 16px below the viewport.
 - DevTools verification on `/archives` at the same viewport: all layers in sync at 822px when unscrolled, and sticky map pins correctly when scrolled (clamped to whatever the max-height resolves to at the current scroll position).
 
-## 0.39.3
+</details>
+
+## 0.39.3 - 2026-04-13
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
 - **Homepage galaxy map no longer overflows its container at the bottom.** v0.39.1's new `.home-map` grid cell had `max-height: calc(100dvh - 80px - 2rem)` but no `display: flex` — so Galaxy's inner `<section class="h-full w-full">` had no concrete parent height to resolve `h-full` against, and the SVG fell back to its intrinsic size and spilled past the cell boundary into the viewport below. Fixed by making `.home-map` a flex column and setting `flex: 1; min-height: 0; min-width: 0` on its first child, matching the pattern `.archives-map-col` already uses.
 
-## 0.39.2
+</details>
+
+## 0.39.2 - 2026-04-13
+
+- **Better:** The archives no longer show the details of an event twice.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
 - **Removed the redundant "selected event" info card overlay on `/archives`.** The small card that displayed region + faction + duration + WON/LOST status below the map when an event was scroll-selected is now unnecessary — the event log itself (now in the left column of the scrollytelling grid with `border-l-primary` highlighting the selected card) already shows all that information more clearly. Dropped the unused `factions` and `getEventRegionLabel` imports that only fed that overlay.
 
-## 0.39.1
+</details>
+
+## 0.39.1 - 2026-04-13
+
+- **Better:** The map on the live page keeps its size while you scroll.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
@@ -3945,7 +5626,14 @@ first.time`. Event span remains as a fallback for archives with fewer
 - New `src/features/dashboard/HomeClient.css` owns the home grid: flex column at mobile, two-row grid with a spanning map column at `lg+`.
 - Removed the obsolete `galaxy` and `scroll-hint-button` assertions from `DashboardClient.test.jsx`.
 
-## 0.39.0
+</details>
+
+## 0.39.0 - 2026-04-13
+
+- **New:** On the live page, the map goes back in time while you scroll through the event log.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -3962,13 +5650,27 @@ first.time`. Event span remains as a fallback for archives with fewer
 
 - Mobile (<1024px) is unaffected: the inline galaxy map stays inside the hero, the event log stacks below it in normal flow, no sticky map or scroll-driven transitions. The `HomeGalaxyOverlay` is hidden via `display: none` below `lg:`.
 
-## 0.38.2
+</details>
+
+## 0.38.2 - 2026-04-13
+
+- **Better:** On a phone, notifications in the page are at the top. They no longer cover the menu.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Improvements
 
 - **Toasts now render at `top-center` on mobile, `bottom-right` on desktop.** Matches native iOS/Android push notification placement (where users instinctively look for "something just happened" feedback) and clears the bottom of the screen which is occupied by `BottomNav` on mobile. Desktop layout is unchanged. Implemented in `LiveToasts.jsx` by detecting viewport once on mount via `window.matchMedia('(max-width: 767px)')` and keying the `<Toaster>` so Sonner remounts with the correct `position` (it reads the prop only at first mount and ignores subsequent changes). Page-load detection only — resize-during-session is intentionally not supported. Closes #285.
 
-## 0.38.1
+</details>
+
+## 0.38.1 - 2026-04-13
+
+- **Fixed:** The map in the archives follows the event log again while you scroll.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
@@ -3976,7 +5678,15 @@ first.time`. Event span remains as a fallback for archives with fewer
 - **Fix:** `EventLog` gains an explicit `layout: 'grid' | 'stack'` prop. `ArchivesClient.jsx` passes `layout="stack"` to force a single-column flex layout at all widths via the new `.event-log-days--stack` class in `EventLog.css`. `useScrollEvent` is unchanged — once cards are stacked vertically again, the DOM-order assumption holds and scroll-sync works.
 - Removed stale `.archives-event-col .timeline-*` overrides from `ArchivesLayout.css` (they targeted classes that no longer exist).
 
-## 0.38.0
+</details>
+
+## 0.38.0 - 2026-04-13
+
+- **New:** You can sort the event log from new to old or from old to new.
+- **Better:** The live page and the archives have the same event log.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -3989,7 +5699,14 @@ first.time`. Event span remains as a fallback for archives with fewer
 - Extended `groupEventsByDay` with an optional `sortOrder: 'asc' | 'desc'` parameter; default remains `'desc'` for backwards compatibility.
 - Deleted `TimelineSection.css`, `Event.jsx`, `ArchiveEvent.jsx`, `ArchiveEventRail.jsx`, and their stale test files (`TimelineSection.test.jsx`, `ArchiveEventRail.test.jsx`, `Event.test.jsx`).
 
-## 0.37.11
+</details>
+
+## 0.37.11 - 2026-04-12
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Security
 
@@ -3999,7 +5716,14 @@ first.time`. Event span remains as a fallback for archives with fewer
 
 - Same change also resolves the recurring `SecretsUsedInArgOrEnv` BuildKit lint warning that has been present in every CI build since #283 added `# syntax=docker/dockerfile:1`.
 
-## 0.37.10
+</details>
+
+## 0.37.10 - 2026-04-12
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
@@ -4013,31 +5737,67 @@ first.time`. Event span remains as a fallback for archives with fewer
 
 Closes #283.
 
-## 0.37.9
+</details>
+
+## 0.37.9 - 2026-04-12
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Chores
 
 - **Synced `package-lock.json`** — committed the pending Next.js patch bump (`16.2.2 → 16.2.3`, plus matching `@next/env`, `@next/mdx`, and `@next/swc-*` platform variants) that had been sitting unstaged after an out-of-band `npm install`. Also corrected the lockfile's project `version` field, which had drifted from `0.33.0` because successive `package.json` version bumps weren't paired with `npm install` runs. Closes #282.
 
-## 0.37.8
+</details>
+
+## 0.37.8 - 2026-04-12
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Chores
 
 - **`Dockerfile.migrate` is now self-documenting.** Added detailed inline comments explaining each section: why this image exists separately from `Dockerfile.app`, why the install pattern looks unusual (project package.json on disk = npm pulls 1.2 GB of Next.js deps; the `/tmp` reference + minimal `package.json` workaround keeps the install to ~300 MB), why each of the 4 packages is needed, why everything is one big chained `RUN` (single image layer), and why `chown -R` was deliberately omitted (~1.4 GB of layer-doubling waste). No behavior change — purely documentation. Closes #281.
 
-## 0.37.7
+</details>
+
+## 0.37.7 - 2026-04-12
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Chores
 
 - **Removed commit SHA from the footer and build-time console.info.** Footer now shows only `v{version} – {environment}` instead of `v{version} – {sha} – {environment}`. Dropped the `COMMIT_SHA` computation and `NEXT_PUBLIC_COMMIT_SHA` env var from `next.config.mjs` entirely, along with the `console.info` line it used. Sentry's own release tracking is unaffected — it reads from distinct CI-provided env vars (`CI_COMMIT_SHA`, `VERCEL_GIT_COMMIT_SHA`, etc.).
 
-## 0.37.6
+</details>
+
+## 0.37.6 - 2026-04-12
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
 - **Admin push notification tester now supports stateful transitions** — same pattern as the toast tester in 0.37.5. Push `Started` creates a fresh notification with a new high-range random `event_id` (900M+ range, no collision with real ids). `Won`/`Lost` re-use the same `event_id`, which matches the existing pushNotifier tag convention (`tag: event-${event_id}` + `renotify: true`) so the browser replaces the previous notification in place. `sendTestNotification` server action accepts an optional `event_id` parameter; legacy calls without it still get a fresh random id.
 
-## 0.37.5
+</details>
+
+## 0.37.5 - 2026-04-12
+
+- **Better:** Notifications in the page have a close button.
+- **Fixed:** A notification that you close stays closed until the event changes.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
@@ -4050,25 +5810,55 @@ Closes #283.
 
 - `dismissedEvents` localStorage record changed from `Array<string>` to `Record<string, status>`. Legacy array entries are migrated in-place on first read — each id is assumed to have been dismissed while `active`, which is the only status a user could plausibly have dismissed prior to this change.
 
-## 0.37.4
+</details>
+
+## 0.37.4 - 2026-04-12
+
+- **Better:** The event log says what happened, for example "Defended" or "Captured", with the name
+  of the region.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
 - **Event log cards now show descriptive action verbs tied to the region** instead of generic `"Won defend Event"` / `"Failed attack Event"` status descriptors. New shared helper `getEventActionLabel` maps `(type, status)` → verb: `Attacking`/`Captured`/`Lost` for attack events, `Defending`/`Defended`/`Lost` for defend events. Applied to both live dashboard event log (`Event.jsx`) and archives event rail (`ArchiveEvent.jsx`). Dashboard card now reads e.g. `"DEFENDING SUPER EARTH"`; archive card reads e.g. `"CAPTURED"` with region on a separate line.
 
-## 0.37.3
+</details>
+
+## 0.37.3 - 2026-04-12
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Chores
 
 - **`Dockerfile.migrate` slimmed from ~4.7 GB to ~670 MB (86% reduction).** Two changes: (1) read project versions from a temp-path copy of `package.json` and run `npm install` against a minimal one in `/app` so npm only installs the 4 declared packages instead of inheriting the full Next.js dependency tree (1.2 GB → 306 MB `node_modules`); (2) drop the standalone `RUN chown -R node:node /app` step that was creating a full duplicate of `/app` in a second image layer — the `node` user reads root-owned files fine since migrate + seed are read-only against `/app`. Also clean npm cache + `/tmp` in the same `RUN` layer.
 
-## 0.37.2
+</details>
+
+## 0.37.2 - 2026-04-12
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
 - **`DefeatedCard` label now uses underscores** — `ALL SECTORS CAPTURED` → `ALL_SECTORS_CAPTURED` to match the convention used by all other bar labels (`SECTOR_PROGRESS`, `CAPITAL_DEFENSE`, `HOMEWORLD_ASSAULT`, `SUPER_EARTH_DEFENSE`).
 
-## 0.37.1
+</details>
+
+## 0.37.1 - 2026-04-12
+
+- **Fixed:** An attack on Super Earth shows the correct name on the map, the cards and in
+  notifications.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Bug Fixes
 
@@ -4076,7 +5866,19 @@ Closes #283.
 - **Dashboard now shows a "Defending Super Earth" card in place of the attacker's frontier card** while an SE defense is active (closes #279). Mirrors the existing sector-defend takeover pattern.
 - **Galaxy map hides the attacking faction's campaign progression during an SE defense.** `computeMapState` force-resets all sectors (1-11) of the attacker to `lost` state since in-game, no progression can occur for that faction while Super Earth is being defended. Super Earth itself continues to pulse red.
 
-## 0.37.0
+</details>
+
+## 0.37.0 - 2026-04-10
+
+The archives get a clearer set of numbers, and some interference.
+
+- **New:** The archives show the closest battles and the worst series of lost sectors of each war.
+- **New:** The archives of a lost war have a hidden message. You can turn the effect off.
+- **New:** A legal page explains the terms, the privacy and the cookies.
+- **Better:** The archives have fewer numbers, with clearer names.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -4109,7 +5911,15 @@ Closes #283.
 - Removed dead `statFlickers` code from hook and CSS.
 - Extracted resistance messages to `resistanceMessages.mjs` shared constants.
 
-## 0.36.0
+</details>
+
+## 0.36.0 - 2026-04-09
+
+- **New:** The archives show more than ten numbers for each war, also for each enemy.
+- **Fixed:** The map in the archives is more accurate for past events.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -4138,7 +5948,16 @@ Closes #283.
 - Moved SeasonSelector to archives feature directory.
 - Dependencies updated (Prisma 7.7, better-auth 1.6, vitest 4.1.3, etc).
 
-## 0.35.0
+</details>
+
+## 0.35.0 - 2026-04-09
+
+- **New:** The archives have a new layout: the story on one side and the map on the other. Select an
+  event to see the map at that moment.
+- **New:** You can share a link to one event.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -4154,7 +5973,14 @@ Closes #283.
 - **React hooks violation** — moved useRef/useEffect above early return in ArchiveEventRail.
 - **Event ID field** — corrected event.id → event.event_id with composite key (type+event_id) since event_id is not unique across attack/defend.
 
-## 0.34.0
+</details>
+
+## 0.34.0 - 2026-04-08
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
@@ -4164,51 +5990,112 @@ Closes #283.
 
 - Update author URL from `lavrenov.io` to `lav.ren` across all schemas, footer, and README.
 
-## 0.33.0
+</details>
+
+## 0.33.0 - 2026-04-08
+
+- **Better:** Notifications show the icon of the enemy and the name of the region.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
 - **Region-centric toasts** — replace plain-text toast labels with JSX content showing faction icons, region names as titles, and event type as subtitle. Switch animation from `toast-glow` box-shadow pulse to `action-flash` opacity flash for transition toasts; catch-up toasts are now static. Push notification payloads updated to match.
 
-## 0.32.0
+</details>
+
+## 0.32.0 - 2026-04-08
+
+- **New:** A defeated enemy keeps a card with "DEFEATED" and the length of its campaign.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
 - **Defeated faction cards** — show defeated factions in the Regions section with a muted gold "DEFEATED" label, faction name, full progress bar, and campaign duration instead of hiding them.
 
-## 0.31.1
+</details>
+
+## 0.31.1 - 2026-04-08
+
+- **Better:** The pace of an event is shorter, for example "1.2K ahead", and the time left counts
+  down live.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
 - **Pace status shorthand** — move pace indicator (ahead/behind/on track) to the event type label row (e.g. `CAPITAL_DEFENSE · 1.2K ahead`), right-aligned via `space-between`. Shorten format from verbose "Ahead by 1234 points" to compact "1.2K ahead". Add live countdown timer to EventCountdown.
 
-## 0.31.0
+</details>
+
+## 0.31.0 - 2026-04-08
+
+- **Better:** The region cards say in one line what happens where, for example "Defending Sirius
+  Region".
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
 - **Region card redesign** — merge action label and region name into a single title line (`Capturing Wise Region`, `Defending Sirius Region`). Flashing red action word during events replaces the `⚠` alert icon. Defend events now show event defense progress instead of frontier progress. Always-visible meta line with points, countdown, and pace for consistent card height. Bar labels use stat-style snake case (`SECTOR_PROGRESS`, `CAPITAL_DEFENSE`, `HOMEWORLD_ASSAULT`).
 - **Card accent width token** — extract `--card-accent-width: 6px` to `layout.css` theme. All card types (EventCard, StatGrid, timeline Event) now share a single accent bar width.
 
-## 0.30.0
+</details>
+
+## 0.30.0 - 2026-04-08
+
+- **New:** The timeline shows how long each event took.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Features
 
 - **Timeline duration blocks** — replace rail dots with proportional duration blocks that visualize event length. Cards show compact duration pills (`2d3h`, `14h22m`). Active events pulse with danger color scheme. Empty days fill gaps between event groups for proportional timeline spacing.
 
-## 0.29.2
+</details>
+
+## 0.29.2 - 2026-04-08
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixes
 
 - **Docs overview Mermaid diagram** — replace raw `mermaid` code block on `/docs` with the shared `MermaidDiagram` component so it actually renders as an interactive diagram with consistent styling, detail panels, and accessibility
 - **Notification flow `db` node** — add missing details entry for the Database node in the notification-flow diagram so it's clickable like all other nodes
 
-## 0.29.1
+</details>
+
+## 0.29.1 - 2026-04-08
+
+- **Fixed:** The page no longer fails when you go to another page during an update.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixes
 
 - **Defer poll emissions to `requestIdleCallback`** — prevents `enqueueModel` crashes caused by `setState` firing during RSC Flight stream processing on navigation. Coalesces rapid-fire emissions to skip intermediate status flickers.
 
-## 0.29.0 (retroactive)
+</details>
+
+## 0.29.0 - 2026-04-08
+
+- **Better:** The diagrams in the docs are interactive.
+- **Better:** You can delete your account without a confirmation mail.
+
+<details>
+<summary>Technical notes</summary>
+
+These notes were written after the release.
 
 ### Features
 
@@ -4228,7 +6115,16 @@ Closes #283.
 
 - Comprehensive docs update — add Mermaid diagrams, fix wiki refs, correct outdated content
 
-## 0.28.0 (retroactive)
+</details>
+
+## 0.28.0 - 2026-04-08
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
+
+These notes were written after the release.
 
 ### Features
 
@@ -4239,7 +6135,18 @@ Closes #283.
 
 - Delete ServiceWorkerRegister.jsx — Serwist handles registration automatically via `register: true`
 
-## 0.27.0 (retroactive)
+</details>
+
+## 0.27.0 - 2026-04-08
+
+- **New:** Each page receives the live data, not only the live page.
+- **New:** A dot shows if the data is live, late or offline.
+- **Better:** When a part of the page fails, the rest continues to work.
+
+<details>
+<summary>Technical notes</summary>
+
+These notes were written after the release.
 
 ### Features
 
@@ -4267,7 +6174,18 @@ Closes #283.
 
 - Enable production source maps and upload to GlitchTip
 
-## 0.26.0 (retroactive)
+</details>
+
+## 0.26.0 - 2026-04-08
+
+- **New:** Your profile page shows your sign-in providers and API keys. You can download your data
+  or delete your account.
+- **New:** A message shows the events that already run when you open the page.
+
+<details>
+<summary>Technical notes</summary>
+
+These notes were written after the release.
 
 ### Features
 
@@ -4300,7 +6218,16 @@ Closes #283.
 - Apply Prettier formatting to source and test files
 - npm update (dependency refresh)
 
-## 0.25.1 (retroactive)
+</details>
+
+## 0.25.1 - 2026-04-08
+
+- **New:** The API has a new, faster documentation page.
+
+<details>
+<summary>Technical notes</summary>
+
+These notes were written after the release.
 
 ### Features
 
@@ -4324,7 +6251,15 @@ Closes #283.
 - Add logo originals and normalize formatting in compose and client
 - Remove unused assets and fix footer links
 
-## 0.25.0 (2026-04-04)
+</details>
+
+## 0.25.0 - 2026-04-04
+
+- **Better:** The site has a new sign-in page for Discord and GitHub. Accounts and API keys from
+  before this version no longer exist.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Phase 10: Auth Migration
 
@@ -4355,7 +6290,14 @@ Closes #283.
 - Update env validation in `initialize.env.mjs`
 - Update all test mocks for BetterAuth session pattern
 
-## 0.24.1 (2026-04-04)
+</details>
+
+## 0.24.1 - 2026-04-04
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Fixes
 
@@ -4370,7 +6312,19 @@ Closes #283.
 - Remove Prettier formatting check from CI
 - Normalize `docker-compose.yml` indentation, update host port
 
-## 0.24.0 (2026-04-04)
+</details>
+
+## 0.24.0 - 2026-04-04
+
+The live page updates itself, and tells you when something happens.
+
+- **New:** The live page updates without a reload.
+- **New:** You get a notification when an event starts, is won or is lost, also when the browser is
+  closed.
+- **New:** The site shows the last known data when you are offline.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Phase 8: Real-Time Updates
 
@@ -4420,7 +6374,14 @@ Closes #283.
 - `VAPID_SUBJECT` — VAPID subject (mailto: email)
 - `NEXT_PUBLIC_VAPID_PUBLIC_KEY` — client-side VAPID public key
 
-## 0.23.0 (2026-04-04)
+</details>
+
+## 0.23.0 - 2026-04-04
+
+- **New:** The docs have one place for all information: about, questions, architecture and API.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Security
 
@@ -4445,7 +6406,14 @@ Closes #283.
 - Remove standalone /discord page (absorbed into /docs/about)
 - Update HeaderNav, BottomNav, Footer, and sitemap to reference /docs routes
 
-## 0.22.3 (2026-04-04)
+</details>
+
+## 0.22.3 - 2026-04-04
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### CI & Infrastructure
 
@@ -4481,11 +6449,25 @@ Closes #283.
 - Explain why Production always builds migrate image (#217)
 - Clarify Prettier pre-commit command and CI check; fix README indent
 
-## 0.22.2 (2026-04-03)
+</details>
+
+## 0.22.2 - 2026-04-03
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 - Include Docker pull commands in GitHub Release notes
 
-## 0.22.1 (2026-04-03)
+</details>
+
+## 0.22.1 - 2026-04-03
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Release Workflow Fix
 
@@ -4494,7 +6476,16 @@ Closes #283.
 - Add GitHub Release job with changelog extraction to Production workflow
 - Fix changelog extraction: use state-machine awk, add empty-body validation
 
-## 0.22.0 (2026-04-02)
+</details>
+
+## 0.22.0 - 2026-04-02
+
+- **New:** The docs explain how the site calculates if an event is on track.
+- **Better:** The timeline shows events in proportion to their time.
+- **Better:** The map stays in view while you scroll on a computer.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Phase 9: Dashboard & Timeline Polish
 
@@ -4537,7 +6528,14 @@ Closes #283.
 - Consolidate CSS files and reintroduce responsive header scroll-hide
 - Replace gutters wrapper with fragment on home page
 
-## 0.21.0 (2026-04-02)
+</details>
+
+## 0.21.0 - 2026-04-02
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Infrastructure & Code Quality
 
@@ -4566,7 +6564,15 @@ Closes #283.
 
 - Disable link prefetching, reorganize README security section
 
-## 0.20.0 (2026-03-31)
+</details>
+
+## 0.20.0 - 2026-03-31
+
+- **New:** The live page has a timeline with the events of each day.
+- **New:** The live page shows how many events were won and lost.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Phase 8: Timeline Visual Redesign
 
@@ -4585,7 +6591,15 @@ Closes #283.
 - Match sidebar-map column gap to page gutters (6rem / 96px)
 - Timeline rail polish — alignment, breakpoints, grid scaling
 
-## 0.19.0 (2026-03-30)
+</details>
+
+## 0.19.0 - 2026-03-30
+
+- **Better:** The history page has a new name and address: `/archives`.
+- **Better:** The site works better on tablets, on wide screens and on very small phones.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Phase 7b: Responsive Polish & SEO
 
@@ -4618,7 +6632,15 @@ Closes #283.
 - Simplify responsive overrides after review
 - Extract map callbacks to named functions
 
-## 0.18.0 (2026-03-30)
+</details>
+
+## 0.18.0 - 2026-03-30
+
+- **Better:** On a computer, the information is beside the map and the menu is in the header.
+- **Better:** The site works better with a screen reader.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Phase 7a: Tablet Responsive & Accessibility
 
@@ -4646,7 +6668,15 @@ Closes #283.
 - Delete unused Button component (#169)
 - Clean up api-reference documentation
 
-## 0.17.0 (2026-03-29)
+</details>
+
+## 0.17.0 - 2026-03-29
+
+- **New:** Event cards show if an event is ahead or behind.
+- **New:** On a phone, you swipe through the events of a war.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Phase 6b: Mobile Polish & Documentation
 
@@ -4674,7 +6704,14 @@ Closes #283.
 - Move loadout builder spec + plan to GitHub issue #162
 - Add grouping and schedule alignment to dependabot config
 
-## 0.16.0 (2026-03-28)
+</details>
+
+## 0.16.0 - 2026-03-28
+
+- **Fixed:** The map shows all captured sectors. Before, a finished defend could hide some of them.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Infrastructure
 
@@ -4694,7 +6731,18 @@ Closes #283.
 
 - Used Chrome DevTools MCP to parse live DOM sector classes and extract RSC payload data, comparing `points` vs `points_taken` field values across all three factions to identify the root cause
 
-## 0.15.0 (2026-03-28)
+</details>
+
+## 0.15.0 - 2026-03-28
+
+The site gets its own look, made for a phone first.
+
+- **New:** A phone has a menu at the bottom of the screen.
+- **New:** You can show the numbers for all enemies or for one enemy.
+- **Better:** The colours of the enemies are the same as in the game.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Phase 5: Design System
 
@@ -4718,7 +6766,15 @@ Closes #283.
 - Migrate `.card` class from Tailwind hardcoded to design tokens
 - Update war outcome badge to use design tokens
 
-## 0.14.0 (2026-03-27)
+</details>
+
+## 0.14.0 - 2026-03-27
+
+- **New:** You can share a link to one event in a war.
+- **Better:** Pages load faster.
+
+<details>
+<summary>Technical notes</summary>
 
 ### Security
 
@@ -4752,7 +6808,14 @@ Closes #283.
 - Remove deprecated `TODO.md`
 - Run prettier formatting pass
 
-## 0.13.0 (2026-03-26)
+</details>
+
+## 0.13.0 - 2026-03-26
+
+- **New:** A shared link shows a picture of the galaxy map with the current war.
+
+<details>
+<summary>Technical notes</summary>
 
 - Dynamic OG image generation showing galaxy map with live war progress
 - Extract SVG path geometry into shared `src/enums/mapPaths.mjs`
@@ -4760,7 +6823,14 @@ Closes #283.
 - Refactor `Map.jsx` to consume shared path data
 - Add OG route smoke test
 
-## 0.12.0 (2026-03-26)
+</details>
+
+## 0.12.0 - 2026-03-26
+
+- **Fixed:** The site gives the correct result for old wars.
+
+<details>
+<summary>Technical notes</summary>
 
 - Add Vitest testing infrastructure with node environment, v8 coverage, and `@`/`@test-utils` path aliases
 - Add global mocks for NextAuth v5 `auth()`, Prisma client (all models), and Next.js modules
@@ -4771,7 +6841,15 @@ Closes #283.
 - Add starter unit tests for `tryCatch` utility (100% coverage)
 - Fix war outcome detection: data-derived algorithm replaces lookup table, verified against 137 wiki seasons (0 mismatches)
 
-## 0.11.0 (2026-03-26)
+</details>
+
+## 0.11.0 - 2026-03-26
+
+- **New:** Each past war shows victory or defeat, and a slider moves the map through time.
+- **Better:** API: `/api/h1/rebroadcast` needs an API key.
+
+<details>
+<summary>Technical notes</summary>
 
 - Phase 3: Gate `/api/h1/rebroadcast` behind API key validation (Bearer token + MD5 hash lookup)
 - Phase 4: War Outcome & Interactive Timeline on `/war?season=N`
@@ -4792,7 +6870,15 @@ Closes #283.
 - Fix rebroadcast `after()` closure bug and analytics URL copy-paste error
 - Fix documentation inaccuracies across all 5 doc files
 
-## 0.10.0 (2026-03-26)
+</details>
+
+## 0.10.0 - 2026-03-26
+
+- **New:** The homepage is a live dashboard with the galaxy map, the numbers and the events.
+- **New:** You can look at each past war. All 156 are there.
+
+<details>
+<summary>Technical notes</summary>
 
 - Restructure homepage as live war dashboard (galaxy map, faction stats, event timeline)
 - Repurpose `/war` as historical season browser with season selector
@@ -4813,7 +6899,14 @@ Closes #283.
 - Add ESM `"type": "module"` to `package.json`
 - Add Vitest smoke tests (`npm run test:smoke`)
 
-## 0.8.0 (2025-12-09)
+</details>
+
+## 0.8.0 - 2025-12-09
+
+- **Better:** The site has a new layout, with a menu for phones.
+
+<details>
+<summary>Technical notes</summary>
 
 - Completely rework the website layout and structure
     - Add Active component
@@ -4832,31 +6925,67 @@ Closes #283.
 - Update Umami tracking to only run in production.
 - Remove NodeMailer and email/password login from auth.
 
-## 0.7.4 (2025-12-09)
+</details>
+
+## 0.7.4 - 2025-12-09
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 - fix react2shell
 
-## 0.7.3 (2025-06-24)
+</details>
+
+## 0.7.3 - 2025-06-24
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 - Add Github Action to generate PageSpeed Insights Metrics
 - Update favicon.ico so there's less whitespace (more icon)
 - Add loaderio verification file
 
-## 0.7.2 (2025-06-20)
+</details>
+
+## 0.7.2 - 2025-06-20
+
+- **Fixed:** The Cyborg sectors are in the correct order on the map.
+
+<details>
+<summary>Technical notes</summary>
 
 - Update Timeline to display nothing when no events are present.
 - Fix Cyborg map order
 - Update and reorganise README.md
 - Add CodeQL and Dependabot badges to README.md
 
-## 0.7.1 (2025-06-17)
+</details>
+
+## 0.7.1 - 2025-06-17
+
+- **Better:** Only sectors with an attack pulse red on the map.
+
+<details>
+<summary>Technical notes</summary>
 
 - Update Umami tracking code(s)
 - Update Tooltip to always show inside body
 - Hidden campaigns now correctly display as 0 progress
 - "in_progress" (contested region) doesn't pulse red. Only "active" (Defend & Attack Events) should pulse red.
 
-## 0.7.0 (2025-06-16)
+</details>
+
+## 0.7.0 - 2025-06-16
+
+- **New:** The map shows running attacks and defends.
+- **Better:** The page refreshes itself each 30 seconds.
+
+<details>
+<summary>Technical notes</summary>
 
 - Add reload.js to reload the page in client every 30 seconds.
 - Update Map
@@ -4876,13 +7005,27 @@ Closes #283.
     - WebP Fixes
     - Caching
 
-## 0.6.3 (2025-06-11)
+</details>
+
+## 0.6.3 - 2025-06-11
+
+- **New:** Events show their time, a progress bar and an icon.
+
+<details>
+<summary>Technical notes</summary>
 
 - add human readable time to attack and defend events
 - add progress bar with points and percentage
 - add event type icons
 
-## 0.6.2 (2025-06-11)
+</details>
+
+## 0.6.2 - 2025-06-11
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 - remove console.logs
 - fix bug showing 0% Sol System
@@ -4894,7 +7037,14 @@ Closes #283.
 - add proper favicons
 - fix layout
 
-## 0.6.1 (2025-06-09)
+</details>
+
+## 0.6.1 - 2025-06-09
+
+- **New:** The page shows the numbers of the war.
+
+<details>
+<summary>Technical notes</summary>
 
 - Fixes to get Docker working (again).
 - Responsive fixes
@@ -4909,7 +7059,15 @@ Closes #283.
     - proper styling
 - Create War Stats
 
-## 0.6.0 (2025-06-09)
+</details>
+
+## 0.6.0 - 2025-06-09
+
+- **New:** The map shows captured and lost regions, with their names.
+- **New:** A timeline lists all attacks and defends.
+
+<details>
+<summary>Technical notes</summary>
 
 - Update Galaxy.jsx functionality
     - show captured regions (yellow border, yellow color)
@@ -4920,7 +7078,14 @@ Closes #283.
 - Create Timeline.jsx component
     - show list of all defend/attack events, sorted by start_time
 
-## 0.5.4 (2025-06-08)
+</details>
+
+## 0.5.4 - 2025-06-08
+
+- **New:** API: `/api/h1/campaign` gives the data of the current war or of a past war.
+
+<details>
+<summary>Technical notes</summary>
 
 - rewrite update logic to avoid having to generate complete season list.
 - update worker to use .env variables for key and interval
@@ -4930,7 +7095,14 @@ Closes #283.
     - working GET /api/h1/campaign
     - working GET /api/h1/campaign?season=[season]
 
-## 0.5.3 (2025-05-31)
+</details>
+
+## 0.5.3 - 2025-05-31
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 - rebroadcast now attempts to fetch data if it's not available locally before erroring out on season (get_snapshots) requests.
     - it will not fetch data for status (get_campaign_status) requests, because that data is continiously updated by the worker.
@@ -4940,14 +7112,28 @@ Closes #283.
 - GET /api/h1/campaign/ -> complete current/latest season data
 - GET /api/h1/campaign?season=[season] -> complete specific season data
 
-## 0.5.2 (2025-05-30)
+</details>
+
+## 0.5.2 - 2025-05-30
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 - add server-side umami tracking to api routes
 - adjust instrumentation.js
     - to make use of the new update functions to initialize the database with the current campaign
     - to add a node.js worker that will continiously update the database every 20 seconds
 
-## 0.5.1 (2025-05-30)
+</details>
+
+## 0.5.1 - 2025-05-30
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 - rework update functions
     - add `/api/h1/update` route to test update functionality
@@ -4967,7 +7153,14 @@ Closes #283.
         - upsertSnapshots.mjs
         - upsertStatistics.mjs
 
-## 0.5.0 (2025-05-28)
+</details>
+
+## 0.5.0 - 2025-05-28
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 - status badges in README.md
 - /docs works in SSR mode
@@ -4983,7 +7176,14 @@ Closes #283.
     - edited release.docker.yml, added NODE_ENV=production to build-args
     - adjusted Dockerfile to support build-arg "NODE_ENV"
 
-## 0.4.2 (2025-05-28)
+</details>
+
+## 0.4.2 - 2025-05-28
+
+- **New:** The site is online for testing, with its first galaxy map.
+
+<details>
+<summary>Technical notes</summary>
 
 - migrate openapi generation to instrumentation.js -> npm run build removes all comments from the code, so it cannot be generated live.
 - add umami.js
@@ -4992,12 +7192,26 @@ Closes #283.
 - Docker fixes
 - Hosted and available at staging.helldivers.bot
 
-## 0.4.1 (2025-05-20)
+</details>
+
+## 0.4.1 - 2025-05-20
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 - create `/api/openapi` route.js that uses swagger-jsdoc and the JSDoc comments in `/api/h1/\*\*/\*.js` to generate an OpenAPI spec.
 - create `/docs` page.jsx that uses swagger-ui-dist to render the OpenAPI spec.
 
-## 0.4.0 (2025-05-20)
+</details>
+
+## 0.4.0 - 2025-05-20
+
+- **New:** API: the first version gives the status of the war and its history.
+
+<details>
+<summary>Technical notes</summary>
 
 - implement Prisma Models for helldivers1 data
 - POST /api/h1/rebroadcast
@@ -5007,7 +7221,14 @@ Closes #283.
 - updateSnapshot.mjs
 - validate works in docker
 
-## 0.3.3 (2025-05-19)
+</details>
+
+## 0.3.3 - 2025-05-19
+
+- **New:** You can make and delete API keys.
+
+<details>
+<summary>Technical notes</summary>
 
 - Flesh out the Dashboard
     - Show list of API keys
@@ -5016,7 +7237,14 @@ Closes #283.
 - zod for validation
 - Validate works in docker
 
-## 0.3.2 (2025-05-15)
+</details>
+
+## 0.3.2 - 2025-05-15
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 - Add nodemailer provider to auth
 - Flesh out Frontend layout
@@ -5024,18 +7252,39 @@ Closes #283.
 - Create Posts button ("use server")
 - Show Posts
 
-## 0.3.1 (2025-05-12)
+</details>
+
+## 0.3.1 - 2025-05-12
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 - Validate auth still works in docker
 
-## 0.3.0 (2025-05-12)
+</details>
+
+## 0.3.0 - 2025-05-12
+
+- **New:** You can sign in.
+
+<details>
+<summary>Technical notes</summary>
 
 - Add dependencies for next-auth
 - Configure [Auth](https://authjs.dev/getting-started/installation?framework=Next.js)
 - Adjust Prisma Schema to support authentication
 - Add pages and components to handle authentication
 
-## 0.2.0 (2025-05-11)
+</details>
+
+## 0.2.0 - 2025-05-11
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 - Change Github Actions to only build for amd64 -> this is so I can properly use the Labels in the Dockerfile, without requiring the use of annotations. [read more](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#adding-a-description-to-multi-arch-images)
 - Added and configured PrismaORM
@@ -5043,7 +7292,14 @@ Closes #283.
 - Switched whole project to JavaScript (once again I am convinced typescript doesn't actually help, but only put spokes in your wheels).
 - Working Docker build with PrismaORM
 
-## 0.1.0 (2025-05-10)
+</details>
+
+## 0.1.0 - 2025-05-10
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
 
 - initialize project with `npx create-next-app@latest`
 - Configure next.config.js to use output: 'standalone', which will be used by the container
@@ -5057,3 +7313,5 @@ Closes #283.
     - src/app -> routable content
     - src/components -> reusable components
 - Add Github Action to automatically build and push the container to Github Container Registry on every tagged commit, and create a new release on Github.
+
+</details>
