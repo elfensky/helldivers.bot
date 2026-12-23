@@ -7,6 +7,16 @@ has no tag.
 
 ## Unreleased
 
+<details>
+<summary>Technical notes</summary>
+
+### Fixed
+
+- Production reads the Discord client secret from the Swarm secret `helldiversbot_auth_discord_secret_v2`. The
+  old value stopped working when the secret was reset, so sign-in with Discord failed with `invalid_code`.
+
+</details>
+
 ## 0.102.0 - 2026-12-23
 
 - **New:** Connect a Discord channel on your profile page. Hellbot then posts there when a war is won,

@@ -149,7 +149,7 @@ The Git Sync row for the production stack is created only after a pin of the fil
 | `helldiversbot_update_key`              | `UPDATE_KEY_FILE`                     |
 | `helldiversbot_vapid_private_key`       | `VAPID_PRIVATE_KEY_FILE`              |
 | `helldiversbot_better_auth_secret`      | `BETTER_AUTH_SECRET_FILE`             |
-| `helldiversbot_auth_discord_secret`     | `AUTH_DISCORD_SECRET_FILE`            |
+| `helldiversbot_auth_discord_secret_v2`  | `AUTH_DISCORD_SECRET_FILE`            |
 | `helldiversbot_auth_github_secret`      | `AUTH_GITHUB_SECRET_FILE`             |
 | `helldiversbot_auth_google_secret`      | `AUTH_GOOGLE_SECRET_FILE`             |
 | `helldiversbot_glitchtip_heartbeat_url` | `GLITCHTIP_HEARTBEAT_URL_FILE`        |
