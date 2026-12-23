@@ -232,7 +232,7 @@ Roles are stored in `User.role` (string, default `"user"`). Admins can change ro
 
 ## 6. API Key Authentication
 
-API keys provide a separate authentication mechanism for the `/api/h1/rebroadcast` endpoint. They are independent of BetterAuth sessions.
+API keys provide a separate authentication mechanism for the `/api/h1/rebroadcast` endpoint. They are independent of BetterAuth sessions, but a ban of the owner stops them too (403). An unban makes them work again.
 
 `src/shared/utils/api/validateApiKey.mjs`
 
@@ -243,7 +243,7 @@ graph LR
     HASH --> LOOKUP["Query ApiKey table<br/><small>by hash</small>"]
     LOOKUP -->|"Found + enabled"| OK["✓ Authenticated<br/><small>{userId, keyId}</small>"]
     LOOKUP -->|"Not found"| FAIL["✗ Invalid"]
-    LOOKUP -->|"Disabled"| DISABLED["✗ Disabled"]
+    LOOKUP -->|"Disabled, or owner banned"| DISABLED["✗ Disabled"]
 
     style REQ fill:#1e293b,stroke:#3b82f6,color:#60a5fa
     style OK fill:#0f1a0f,stroke:#22c55e,color:#4ade80

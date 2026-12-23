@@ -5,7 +5,7 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
-## 0.103.1 - 2026-12-23
+## Unreleased
 
 - **New:** Your profile has its own pages for your account, Discord and API keys, with a row of links between them.
 - **New:** On a phone, your profile picture in the top bar opens your profile.
@@ -13,11 +13,9 @@ has no tag.
 - **Better:** After you connect a Discord channel, the page shows that channel first with its settings open.
 - **Better:** A new Discord channel starts with the name of your server, if Discord gives it.
 - **Better:** The profile page asks you first when you open a link or reload with Discord settings that you did not save.
-- **Better:** The profile page now says that the Discord announcements stop if you remove Hellbot from your server.
-- **Better:** The diagrams in the docs have bold titles and clearer line labels.
 - **Better:** The Discord settings open at once. Only the list of roles can come a moment later.
 - **Fixed:** With 10 Discord channels, you can connect one of them again. Before, the page refused it.
-- **Fixed:** A banned account can no longer use its profile. Before, a ban had no effect on an open session.
+- **Fixed:** A banned account can no longer use its profile or its API keys. Before, a ban had no effect on them.
 - **Fixed:** If you cannot disconnect a way to sign in, the page now tells you why. Before, nothing happened.
 
 <details>
@@ -25,16 +23,6 @@ has no tag.
 
 ### Changed
 
-- All packages are at their latest version, except `prisma` 8 (`@prisma/client` has no version 8, and `better-auth`
-  accepts 7 at most) and `typescript` 7 (#555). `next` 16.4.6 to 16.5.3, `better-auth` 1.7.28 to 1.7.31,
-  `@sentry/nextjs` 11.19.0 to 11.29.0, `axios` 1.21.1 to 1.23.0. This closes the open Dependabot alerts for
-  `vite`, `mysql2`, `dompurify` and `semver` (an override for `@serwist/next`).
-- `mermaid` 13 draws labels as SVG text: the definitions use `<b>` in place of `<small>`, and `MermaidDiagram`
-  finds nodes, edges and edge labels by `data-id`. `dompurify` is no longer installed.
-- `web-push` 4 has named exports only. `pushNotifier.contract.test.mjs` uses the real module, because the other
-  tests mock it.
-- `playwright` 1.66.1, together with the image of the visual tests. The Vitest configs set the JSX runtime,
-  because Vite 8.4 follows `jsx: preserve` in `jsconfig.json`.
 - `/profile` is split into `/profile` (account), `/profile/discord`, `/profile/api-keys` and `/profile/admin`. Each
   page calls `requireProfileUser()` or `requireProfileAdmin()`, because a layout does not run again between
   sibling pages. A user who is not an admin is redirected before any admin data is read.
@@ -55,12 +43,36 @@ has no tag.
 
 - `banned` is declared in `user.additionalFields` of `src/auth.js`. better-auth drops undeclared columns from the
   session, so the ban check never saw a ban. `requireSession()` now refuses a banned user too, so server actions and
-  API routes do the same. API keys of a banned user are not affected.
+  API routes do the same.
+- `validateApiKey()` answers `disabled` (403) for a key of a banned user. After an unban the key works again.
 
 ### Removed
 
 - The permanent redirect from `/profile/admin` to `/profile`. A browser that stored the old redirect can need an
   empty cache to open the new page.
+
+</details>
+
+## 0.103.1 - 2026-12-23
+
+- **Better:** The profile page now says that the Discord announcements stop if you remove Hellbot from your server.
+- **Better:** The diagrams in the docs have bold titles and clearer line labels.
+
+<details>
+<summary>Technical notes</summary>
+
+### Changed
+
+- All packages are at their latest version, except `prisma` 8 (`@prisma/client` has no version 8, and `better-auth`
+  accepts 7 at most) and `typescript` 7 (#555). `next` 16.4.6 to 16.5.3, `better-auth` 1.7.28 to 1.7.31,
+  `@sentry/nextjs` 11.19.0 to 11.29.0, `axios` 1.21.1 to 1.23.0. This closes the open Dependabot alerts for
+  `vite`, `mysql2`, `dompurify` and `semver` (an override for `@serwist/next`).
+- `mermaid` 13 draws labels as SVG text: the definitions use `<b>` in place of `<small>`, and `MermaidDiagram`
+  finds nodes, edges and edge labels by `data-id`. `dompurify` is no longer installed.
+- `web-push` 4 has named exports only. `pushNotifier.contract.test.mjs` uses the real module, because the other
+  tests mock it.
+- `playwright` 1.66.1, together with the image of the visual tests. The Vitest configs set the JSX runtime,
+  because Vite 8.4 follows `jsx: preserve` in `jsconfig.json`.
 
 </details>
 
