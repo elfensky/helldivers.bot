@@ -1,4 +1,5 @@
 'use client';
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -9,13 +10,45 @@ const PAGES = [
 ];
 const ADMIN = { href: '/profile/admin', label: 'Admin', track: 'profile-nav-admin' };
 
-/** @param {{ preventDefault: () => void }} event - Sent before the page changes. */
-function keepChanges(event) {
-    if (
-        document.querySelector('form[data-unsaved]') &&
-        !window.confirm('You have unsaved changes. Leave this page?')
-    )
+const hasUnsaved = () => Boolean(document.querySelector('form[data-unsaved]'));
+
+/**
+ * Ask before the visitor loses changes: at each link of the site, and at a reload or a
+ * closed tab. ponytail: the Back button between two pages of the site does not ask,
+ * because Next.js has no event for it.
+ *
+ * @returns {() => void} Stops the listeners.
+ */
+function guardChanges() {
+    let agreed = false;
+    /** @param {MouseEvent} event - A click, before `<Link>` gets it. */
+    const onClick = (event) => {
+        const link = /** @type {Element} */ (event.target).closest('a');
+        const opensElsewhere =
+            link?.target === '_blank' ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey;
+        if (!link || opensElsewhere || link.pathname === window.location.pathname) return;
+        if (!hasUnsaved()) return;
+        agreed = window.confirm('You have unsaved changes. Leave this page?');
+        if (agreed) return;
         event.preventDefault();
+        event.stopPropagation();
+    };
+    /** @param {BeforeUnloadEvent} event - The browser shows its own question. */
+    const onUnload = (event) => {
+        if (hasUnsaved() && !agreed) event.preventDefault();
+    };
+    // `window` comes before `document`, where the Umami script takes each click on a tracked
+    // link and opens it itself.
+    window.addEventListener('click', onClick, true);
+    window.addEventListener('beforeunload', onUnload);
+    return () => {
+        window.removeEventListener('click', onClick, true);
+        window.removeEventListener('beforeunload', onUnload);
+    };
 }
 
 /**
@@ -26,6 +59,8 @@ function keepChanges(event) {
  */
 export default function ProfileNav({ isAdmin }) {
     const pathname = usePathname();
+    // Here, because each profile page has this row exactly once.
+    useEffect(guardChanges, []);
     return (
         <nav
             aria-label="Profile"
@@ -38,7 +73,6 @@ export default function ProfileNav({ isAdmin }) {
                         key={href}
                         href={href}
                         prefetch={false}
-                        onNavigate={keepChanges}
                         aria-current={active ? 'page' : undefined}
                         data-umami-event={track}
                         className={`-mb-px flex min-h-11 items-center border-b-2 whitespace-nowrap hover:text-primary ${

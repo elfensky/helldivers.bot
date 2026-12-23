@@ -127,7 +127,7 @@ function MyComponent() {
 ### Session Revocation
 
 ```js
-await auth.api.revokeSession({ headers: await headers() });
+await auth.api.revokeSessions({ headers: await headers() });
 ```
 
 Used in `requireProfileUser()` to revoke the sessions of banned users.
@@ -215,7 +215,7 @@ Ensures users can only act on their own resources (API keys, account data).
 
 ### Navigation Integration
 
-`src/shared/components/Navigation/Navigation.jsx` is a server component that checks the session at request time. When authenticated, it renders the user's avatar and a `<SignOut>` button. When unauthenticated, it renders a `<SignIn>` button.
+`src/shared/components/Navigation/Navigation.jsx` renders `UserSection`, a client component that reads the session with `useSession()`. A signed-in user sees the avatar, which links to `/profile`, and a `<SignOut>` button. A visitor sees a `<SignIn>` button. On a phone the header shows the avatar only: `<SignOut>` is on the profile page, and `<SignIn>` does not show.
 
 ---
 
@@ -259,7 +259,7 @@ graph LR
 4. Returns `{ userId, keyId }` on success, or error state (`'missing'`, `'invalid'`, `'disabled'`)
 5. A valid, enabled key gets `lastUsedAt` stamped in `after()`, at most once a minute, shown as "Last used" in the profile and admin key tables
 
-**Management:** Users can create (max 5), enable/disable, and delete API keys on `/profile/api-keys`. The plaintext key is shown once at creation and never stored.
+**Management:** Users can create (max 5) and delete API keys on `/profile/api-keys`. The plaintext key is shown once at creation and never stored.
 
 See [API Reference](/docs/api) section 4 for the rebroadcast endpoint's full authentication flow.
 

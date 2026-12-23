@@ -13,18 +13,20 @@ const MAX_DESCRIPTION_LENGTH = 32;
  *
  * @param {object} props - Component props.
  * @param {string} props.userId - The signed-in user.
- * @param {boolean} [props.isFull] - The user has the maximum number of keys. A key that was just made stays visible.
+ * @param {string[]} props.keyIds - The keys of the user. A new key shows only while it exists.
+ * @param {boolean} [props.isFull] - The user has the maximum number of keys.
  */
-export function GenerateApiKeyForm({ userId, isFull = false }) {
+export function GenerateApiKeyForm({ userId, keyIds, isFull = false }) {
     /** @type {[import('@/features/account/actions.mjs').ApiKeyActionState | null, (formData: FormData) => void, boolean]} */
     const [state, formAction, pending] = useActionState(generateApiKey, null);
     const [descLength, setDescLength] = useState(0);
     const errors = state?.errors;
+    const newKey = keyIds.includes(String(state?.data?.id)) ? state?.data?.key : null;
     const general = errors?.general ?? errors?.auth;
 
     return (
         <>
-            {state?.data?.key && <NewKey key={state.data.key} value={state.data.key} />}
+            {newKey && <NewKey key={newKey} value={newKey} />}
             {general && (
                 <p role="alert" className="mb-0! text-danger">
                     {general}

@@ -144,6 +144,7 @@ describe('DiscordChannelForm', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent('Bad ping');
         expect(pingChoice()).toHaveValue(ROLE);
         expect(pingChoice()).toBeInvalid();
+        expect(pingChoice()).toHaveAccessibleDescription(/Bad ping/);
         expect(screen.getByLabelText('Name on this page')).toHaveValue('Mods');
     });
 
@@ -158,6 +159,25 @@ describe('DiscordChannelForm', () => {
         click('Save');
         await screen.findByText(/^Saved\./);
         expect(testButton).toBeEnabled();
+        expect(container.querySelector('form[data-unsaved]')).toBeNull();
+    });
+
+    test('a save locks the fields and keeps the warning until the answer', async () => {
+        /** @type {(value: object) => void} */
+        let answer = () => {};
+        vi.mocked(saveDiscordChannel).mockReturnValue(
+            new Promise((resolve) => (answer = resolve)),
+        );
+        const { container } = await show();
+        const box = screen.getByRole('checkbox', { name: /^Sectors/ });
+        fireEvent.click(box);
+        await act(async () => click('Save'));
+        expect(box).toBeDisabled();
+        expect(screen.getByLabelText('Name on this page')).toBeDisabled();
+        expect(container.querySelector('form[data-unsaved]')).not.toBeNull();
+
+        await act(async () => answer({ data: { saved: true } }));
+        expect(box).toBeEnabled();
         expect(container.querySelector('form[data-unsaved]')).toBeNull();
     });
 
@@ -218,6 +238,7 @@ describe('DiscordChannelForm', () => {
         click('Stop news in this channel');
         expect(await screen.findByRole('alert')).toHaveTextContent('Also delete');
         expect(screen.queryByRole('button')).toBeNull();
+        expect(screen.getByRole('link', { name: 'Add to Discord' })).toBeInTheDocument();
     });
 
     test('asks before it removes', async () => {

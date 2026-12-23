@@ -138,8 +138,8 @@ describe('GET /api/discord/callback', () => {
     });
 
     test.each([
-        ['a new owner clears the ping of a person', 'u2', true],
-        ['the same owner keeps the ping', 'u1', false],
+        ['a new owner gets a new name, and no ping of a person', 'u2', true],
+        ['the same owner keeps the name and the ping', 'u1', false],
     ])('%s', async (_name, user_id, cleared) => {
         vi.mocked(db.discord_webhook.findUnique).mockResolvedValue({
             ...OLD,
@@ -153,6 +153,8 @@ describe('GET /api/discord/callback', () => {
         expect(vi.mocked(db.discord_webhook.updateMany).mock.calls).toEqual(
             cleared ? [[clear]] : [],
         );
+        const [{ update }] = vi.mocked(db.discord_webhook.upsert).mock.calls[0];
+        expect(update.label).toBe(cleared ? 'War room' : undefined);
         // After the change of the owner, the old owner cannot save a ping any more.
         if (cleared)
             expect(

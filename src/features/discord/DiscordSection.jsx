@@ -42,12 +42,16 @@ const STEPS = [
  */
 export default async function DiscordSection({ result, connectedId }) {
     const { data } = await getDiscordChannels();
-    const message = typeof result === 'string' ? RESULTS.get(result) : undefined;
     const channels = data?.channels ?? [];
     // Only an own channel can match, because the list holds nothing else.
     const connected =
         result === 'connected' ?
             channels.find(({ id }) => id === connectedId)
+        :   undefined;
+    // The address keeps the result, also after the user removes the new channel.
+    const message =
+        typeof result === 'string' && (result !== 'connected' || connected) ?
+            RESULTS.get(result)
         :   undefined;
     const sorted =
         connected ? [connected, ...channels.filter((c) => c !== connected)] : channels;
