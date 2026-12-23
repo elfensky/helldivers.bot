@@ -6,10 +6,11 @@ import { methodNotAllowed } from '@/shared/utils/api/methodNotAllowed.mjs';
 import { reportError } from '@/shared/utils/observability.mjs';
 import { getClientIp } from '@/shared/utils/api/clientIp.mjs';
 import { enforceRateLimit } from '@/shared/utils/api/rateLimit.mjs';
+import { isValidPushEndpoint } from '@/validators/isValidPushEndpoint.mjs';
 import db from '@/db/db';
 
 const subscriptionSchema = z.object({
-    endpoint: z.string().url().max(2048),
+    endpoint: isValidPushEndpoint,
     keys: z.object({
         p256dh: z
             .string()

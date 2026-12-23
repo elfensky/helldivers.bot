@@ -1,5 +1,6 @@
 import { generateKeyPairSync, createECDH } from 'node:crypto';
-import { createServer } from 'node:net';
+import https from 'node:https';
+import { connect, createServer } from 'node:net';
 import { expect, test, vi } from 'vitest';
 
 vi.mock('@/db/db', () => ({ default: {} }));
@@ -29,11 +30,15 @@ test('the real web-push takes the VAPID keys and sends to the endpoint', async (
     });
     await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(null)));
     const { port } = /** @type {import('node:net').AddressInfo} */ (server.address());
+    // Only the known push services are allowed, so the connection goes to the local server here.
+    const createConnection = vi
+        .spyOn(https.Agent.prototype, 'createConnection')
+        .mockImplementation(() => connect(port, '127.0.0.1'));
 
     await sendWithConcurrencyLimit(
         [
             {
-                endpoint: `https://127.0.0.1:${port}/push`,
+                endpoint: 'https://fcm.googleapis.com/fcm/send/1',
                 keys_p256dh: createECDH('prime256v1').generateKeys('base64url'),
                 keys_auth: Buffer.alloc(16, 1).toString('base64url'),
             },
@@ -43,4 +48,8 @@ test('the real web-push takes the VAPID keys and sends to the endpoint', async (
     server.close();
     vi.unstubAllEnvs();
     expect(connections).toBe(1);
+    expect(createConnection.mock.calls[0][0]).toMatchObject({
+        host: 'fcm.googleapis.com',
+    });
+    createConnection.mockRestore();
 });

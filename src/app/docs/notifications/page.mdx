@@ -180,14 +180,14 @@ Server-initiated notifications that work when the browser is closed:
 1. User clicks "Enable notifications" (`NotificationToggle` component — enables both web notifications and push in one action)
 2. `subscribeToPush` waits for `navigator.serviceWorker.ready` (the worker that `ServiceWorkerRegister` registered on page load), then `pushManager.subscribe()` creates a subscription
 3. `POST /api/notifications/subscribe` stores it in `push_subscription` table
-4. Validated with Zod: endpoint URL max 2048 chars, keys base64 max 256 chars
+4. Validated with Zod: the endpoint is an `https` address of a known push service (Google, Mozilla, Apple or Microsoft; list in `src/validators/isValidPushEndpoint.mjs`), max 2048 chars; keys base64 max 256 chars
 
 ### Push Delivery
 
 1. After each poll, `notifyPush()` gets the list of the [server-side detector](#server-side-detector)
 2. It drops the sector changes (too many for a push) and the war results that were sent before
 3. Builds payload with faction icon (Super Earth for war changes), badge, tag (`event-<id>`, `war-<number>` or `faction-<id>`), and renotify flag
-4. Fans out via `web-push` library with 50 concurrent request limit
+4. Skips stored endpoints outside the known push services, then fans out via `web-push` library with 50 concurrent request limit
 5. Stale subscriptions (410/404 responses) are automatically deleted
 
 Notifications for the same event (e.g., started → won) replace each other via matching `tag`, with `renotify: true` ensuring the user is re-alerted.
