@@ -142,6 +142,7 @@ erDiagram
     User ||--o{ Session : "sessions"
     User ||--o| Settings : "settings"
     User ||--o{ ApiKey : "apiKeys"
+    User ||--o{ discord_webhook : "discordWebhooks"
 
     User {
         String   id            PK
@@ -203,6 +204,27 @@ erDiagram
         DateTime lease_until          "nullable"
         Json     prev_events          "nullable"
         Int      last_season_observed "nullable"
+        Json     prev_fronts          "nullable"
+        Int      last_war_pushed      "nullable"
+    }
+
+    discord_webhook {
+        String   id         PK
+        String   token
+        String   user_id    FK
+        String   guild_id
+        String   channel_id UK
+        String   label
+        String   ping_type  "nullable"
+        String   ping_id    "nullable"
+        Boolean  war_won
+        Boolean  war_lost
+        Boolean  war_started
+        Boolean  factions
+        Boolean  battles
+        Boolean  sectors
+        Int      last_war
+        DateTime created_at
     }
 
     app_instance {
@@ -569,13 +591,31 @@ Stores Web Push API subscriptions for server-initiated push notifications. Subsc
 
 **Used by:** `src/update/pushNotifier.mjs` (queries all subscriptions on event transitions), `src/app/api/notifications/subscribe/route.js` (CRUD).
 
+### discord_webhook
+
+One row per connected Discord channel. A user connects a channel from the profile page through Discord's own menu, and Discord returns a webhook for that channel.
+
+| Column                                                                 | Type     | Constraints                      | Description                                                                              |
+| ---------------------------------------------------------------------- | -------- | -------------------------------- | ---------------------------------------------------------------------------------------- |
+| `id`                                                                   | String   | PK                               | Discord's webhook ID                                                                     |
+| `token`                                                                | String   | Required                         | Discord's webhook token. It never goes to the browser, a log or an error report          |
+| `user_id`                                                              | String   | FK → `User`, cascade, indexed    | The user who connected the channel                                                       |
+| `guild_id`                                                             | String   | Required                         | Discord server ID                                                                        |
+| `channel_id`                                                           | String   | Unique                           | Discord channel ID. A channel has one connection at most                                 |
+| `label`                                                                | String   | Required                         | Name that the user gives the connection                                                  |
+| `ping_type`, `ping_id`                                                 | String?  | Nullable                         | `role` or `user`, and its ID. The ping goes only with a war result                       |
+| `war_won`                                                              | Boolean  | Default `true`                   | Send a won war                                                                           |
+| `war_lost`, `war_started`, `factions`, `battles`, `sectors`            | Boolean  | Default `false`                  | The other toggles                                                                        |
+| `last_war`                                                             | Int      | Required                         | Newest war result that this channel handled. It moves only after Discord accepts the message, or when the toggle is off |
+| `created_at`                                                           | DateTime | Default `now()`                  | Connection time                                                                          |
+
 ---
 
 ## 7. Worker Health
 
 ### worker_heartbeat
 
-The poller lease. The table holds one row, with `worker_type = 'cron_api_poller'` (`WORKER_TYPE` in `src/update/lease.mjs`). Every replica runs the worker thread, and every poll first tries to claim this row with one atomic upsert. `holder_id` and `lease_until` name the replica that polls: the claim succeeds only for the current holder, after `lease_until` has passed, or while `lease_until` is unset, and the TTL is 60 s (`LEASE_TTL_S`). A replica that does not win the claim answers standby and stops. `started_at` resets when the holder changes. `prev_events` and `last_season_observed` carry the poller state across handovers, so a new holder neither misses nor repeats an event transition or the closing snapshot of a season. See [Data Flow](/docs/data-flow) section "Poller lease" for the sequence.
+The poller lease. The table holds one row, with `worker_type = 'cron_api_poller'` (`WORKER_TYPE` in `src/update/lease.mjs`). Every replica runs the worker thread, and every poll first tries to claim this row with one atomic upsert. `holder_id` and `lease_until` name the replica that polls: the claim succeeds only for the current holder, after `lease_until` has passed, or while `lease_until` is unset, and the TTL is 60 s (`LEASE_TTL_S`). A replica that does not win the claim answers standby and stops. `started_at` resets when the holder changes. `prev_events`, `last_season_observed`, `prev_fronts` and `last_war_pushed` carry the poller state across handovers, so a new holder neither misses nor repeats an event transition or the closing snapshot of a season. See [Data Flow](/docs/data-flow) section "Poller lease" for the sequence.
 
 | Field                  | Prisma Type | PostgreSQL Type | Constraints / Notes                                                                                   |
 | ---------------------- | ----------- | --------------- | ----------------------------------------------------------------------------------------------------- |
@@ -589,6 +629,8 @@ The poller lease. The table holds one row, with `worker_type = 'cron_api_poller'
 | `lease_until`          | `DateTime?` | `TIMESTAMP(3)`  | Nullable. The lease is free once this time has passed; each holder poll renews it by 60 s             |
 | `prev_events`          | `Json?`     | `JSONB`         | Nullable. Last event snapshot, the baseline for push-notification transitions                         |
 | `last_season_observed` | `Int?`      | `INTEGER`       | Nullable. Last season the poller saw; a higher value triggers the closing pass for the previous season |
+| `prev_fronts`          | `Json?`     | `JSONB`         | Nullable. Season, and status and held sectors per faction: the baseline for faction and sector changes |
+| `last_war_pushed`      | `Int?`      | `INTEGER`       | Nullable. Newest war result that web push handled, so each war is pushed once                         |
 
 **Relationships:** None (standalone table, not linked to game data or users).
 
@@ -674,6 +716,9 @@ This table enumerates every uniqueness constraint and index across the schema.
 | `ApiKey`            | `@unique`       | `hash`                     | SHA-256 hash lookup                          |
 | `push_subscription` | `@unique`       | `endpoint`                 | One subscription per push endpoint           |
 | `push_subscription` | `@@index`       | `[endpoint]`               |                                              |
+| `discord_webhook`   | `@id`           | `id`                       | Discord's webhook ID                         |
+| `discord_webhook`   | `@unique`       | `channel_id`               | One connection per Discord channel           |
+| `discord_webhook`   | `@@index`       | `[user_id]`                |                                              |
 | `worker_heartbeat`  | `@id`           | `worker_type`              | One lease row (`cron_api_poller`)            |
 | `app_instance`      | `@id`           | `id`                       | One row per running process (HOLDER_ID)      |
 | `seed_state`        | `@id`           | `id`                       | One row (id 1)                               |
