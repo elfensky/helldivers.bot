@@ -30,14 +30,14 @@ jobs:
         # ubuntu-latest runner with `playwright install` has different fonts and
         # would fail every baseline on noise. This tag, the `playwright`
         # devDependency, and the script must move together.
-        container: mcr.microsoft.com/playwright:v1.65.1-noble
+        container: mcr.microsoft.com/playwright:v1.66.1-noble
 
         steps:
             - name: Checkout code
               uses: actions/checkout@v7.0.1
 
             # No setup-node: the suite runs on the image's own Node (26 in
-            # v1.65.1, the same major as .node-version); Chromium renders the
+            # v1.66.1, the same major as .node-version); Chromium renders the
             # baselines, so Node moves with the image tag. The visual suite
             # needs no Prisma client.
             - name: Install dependencies

@@ -2,22 +2,22 @@ import { buildMermaidDefinition } from '@/app/docs/_diagram.mjs';
 
 const BODY = `
     %% Server write path
-    hd1_api["Official HD1 API<br/><small>~1s updates</small>"]
-    worker["Worker Thread<br/><small>polls every ~20s</small>"]
+    hd1_api["<b>Official HD1 API</b><br/>~1s updates"]
+    worker["<b>Worker Thread</b><br/>polls every ~20s"]
     post_update["POST /api/h1/update"]
-    update_status["updateStatus()<br/><small>DB writes: h1_status, h1_event, h1_statistic</small>"]
+    update_status["<b>updateStatus()</b><br/>DB writes: h1_status, h1_event, h1_statistic"]
 
     %% Client poll path
-    poll["Client poll<br/><small>every 10s via setInterval</small>"]
+    poll["<b>Client poll</b><br/>every 10s via setInterval"]
     live_api["GET /api/h1/live"]
-    get_campaign["getCampaign() + computeMapState()<br/><small>JSON response</small>"]
-    hook["useLiveData hook<br/><small>fetch + state replacement</small>"]
+    get_campaign["<b>getCampaign() + computeMapState()</b><br/>JSON response"]
+    hook["<b>useLiveData hook</b><br/>fetch + state replacement"]
     rerender["React re-render"]
-    detect_changes["detectChanges<br/><small>client-side diff</small>"]
+    detect_changes["<b>detectChanges</b><br/>client-side diff"]
 
     %% Notification outputs
-    sonner_toast["Sonner Toast<br/><small>always</small>"]
-    web_noti["Web Notification<br/><small>tab hidden + leader + permission</small>"]
+    sonner_toast["<b>Sonner Toast</b><br/>always"]
+    web_noti["<b>Web Notification</b><br/>tab hidden + leader + permission"]
 
     %% Server write flow
     hd1_api -->|"lease holder fetches"| post_update

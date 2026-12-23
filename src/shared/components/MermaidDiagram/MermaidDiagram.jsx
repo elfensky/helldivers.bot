@@ -6,19 +6,8 @@ import { useMermaidRender } from './useMermaidRender.mjs';
 import DetailPanel from './DetailPanel';
 import './MermaidDiagram.css';
 
-/**
- * Extract the original node ID from Mermaid's rendered SVG element.
- * Mermaid v12 assigns IDs like "mermaid-data-flow-1-flowchart-api_status-0".
- * We extract the node ID between "flowchart-" and the trailing "-N" suffix.
- */
-function extractNodeId(nodeElement) {
-    const rawId = nodeElement.id || '';
-    // Match "flowchart-{nodeId}-{index}" anywhere in the ID
-    const match = rawId.match(/flowchart-(.+)-\d+$/);
-    if (match) return match[1];
-    // Fallback: try data-id attribute
-    return nodeElement.getAttribute('data-id') || rawId;
-}
+/** The ID of the node in the definition. Mermaid 13 writes it as `data-id`. */
+const extractNodeId = (nodeElement) => nodeElement.getAttribute('data-id') ?? '';
 
 /**
  * Extract source and target node IDs from a Mermaid edge's data-id attribute.
@@ -46,10 +35,10 @@ function parseEdgeEndpoints(dataId, knownNodeIds) {
 
 /**
  * Apply dim/highlight classes to SVG nodes and edges based on active flow filter.
- * Mermaid v12 DOM structure:
- *   - Nodes: g.node (each with a unique ID containing the node key)
- *   - Edges: path.flowchart-link with data-id="L_{source}_{target}_{index}"
- *   - Edge labels: g.edgeLabel elements
+ * Mermaid v13 DOM structure:
+ *   - Nodes: g.node with data-id="{node}"
+ *   - Edges: g.flowchart-link with data-id="L_{source}_{target}_{index}"
+ *   - Edge labels: g.edgeLabel with the data-id of their edge
  *   - Subgraphs: g.cluster elements (never dimmed — opacity cascades to children)
  */
 function applyFlowFilter(container, activeView, flows) {
@@ -82,32 +71,15 @@ function applyFlowFilter(container, activeView, flows) {
         }
     });
 
-    // Mermaid v12 renders multiple .edgeLabel elements per edge (background + text).
-    // Compute stride to map each edge path to its corresponding label group.
-    const labelsPerEdge =
-        allEdgePaths.length > 0 ?
-            Math.round(allEdgeLabels.length / allEdgePaths.length)
-        :   1;
-
-    // Highlight edges + their labels
-    allEdgePaths.forEach((edge, i) => {
-        const dataId = edge.getAttribute('data-id');
-        const endpoints = parseEdgeEndpoints(dataId, allNodeIds);
+    // An edge and its label carry the same data-id.
+    [...allEdgePaths, ...allEdgeLabels].forEach((el) => {
+        const endpoints = parseEdgeEndpoints(el.getAttribute('data-id'), allNodeIds);
         const isActive =
             endpoints &&
             activeNodeIds.has(endpoints.source) &&
             activeNodeIds.has(endpoints.target);
-
-        const applyClass = (el, active) => {
-            if (!el) return;
-            el.classList.remove(active ? 'diagram-dimmed' : 'diagram-highlighted');
-            el.classList.add(active ? 'diagram-highlighted' : 'diagram-dimmed');
-        };
-
-        applyClass(edge, isActive);
-        for (let j = 0; j < labelsPerEdge; j++) {
-            applyClass(allEdgeLabels[i * labelsPerEdge + j], isActive);
-        }
+        el.classList.remove(isActive ? 'diagram-dimmed' : 'diagram-highlighted');
+        el.classList.add(isActive ? 'diagram-highlighted' : 'diagram-dimmed');
     });
 }
 
@@ -190,10 +162,13 @@ export default function MermaidDiagram({
             if (config.details[nodeId]) {
                 node.setAttribute('tabindex', '0');
                 node.setAttribute('role', 'button');
-                const labelEl = node.querySelector('.nodeLabel');
-                if (labelEl) {
-                    node.setAttribute('aria-label', labelEl.textContent.trim());
-                }
+                // One <tspan> per line. A label of one line is plain text in <text>.
+                const spans = node.querySelectorAll('text > tspan');
+                const lines = [...(spans.length ? spans : node.querySelectorAll('text'))];
+                node.setAttribute(
+                    'aria-label',
+                    lines.map((line) => line.textContent.trim()).join(' '),
+                );
                 node.style.cursor = 'pointer';
             }
         });

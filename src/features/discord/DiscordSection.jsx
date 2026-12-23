@@ -30,6 +30,10 @@ export default async function DiscordSection({ result }) {
                 need the permission Manage Server. Discord asks you for the server and the
                 channel.
             </p>
+            <p className="max-w-prose text-body text-text-muted">
+                Keep Hellbot in your server. If you remove it, the announcements stop, and
+                you must connect the channel again.
+            </p>
             {/* Not <Link>: Next.js would prefetch it, and each visit starts a sign-in. */}
             <a
                 href="/api/discord/connect"

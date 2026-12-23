@@ -59,10 +59,14 @@
 }
 
 /* Edge styling — thicker strokes matching standard Mermaid/GitHub look.
-   Uses svg[id] to match Mermaid's scoped selector specificity. */
-.diagram-canvas svg .flowchart-link {
-    stroke-width: 2px !important;
+   Mermaid sets the width on the group of all edges, and the edges inherit it. */
+.diagram-canvas .flowchart-link {
+    stroke-width: 2px;
     transition: opacity 0.3s;
+}
+
+.diagram-canvas .edgeLabel rect {
+    rx: 0;
 }
 
 /* Dim/highlight for filter views */

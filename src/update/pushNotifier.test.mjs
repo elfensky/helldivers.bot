@@ -3,9 +3,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // --- Dependency mocks ---
 
-vi.mock('web-push', () => ({
-    default: { setVapidDetails: vi.fn(), sendNotification: vi.fn() },
-}));
+vi.mock('web-push', () => ({ setVapidDetails: vi.fn(), sendNotification: vi.fn() }));
 
 import { buildPayload, sendWithConcurrencyLimit } from '@/update/pushNotifier.mjs';
 
@@ -171,7 +169,7 @@ describe('sendWithConcurrencyLimit', () => {
 
     beforeEach(async () => {
         vi.clearAllMocks();
-        webpush = (await import('web-push')).default;
+        webpush = await import('web-push');
         db = (await import('@/db/db')).default;
     });
 
@@ -457,7 +455,7 @@ describe('ensureVapid', () => {
         vi.stubEnv('VAPID_PUBLIC_KEY', 'pub-key');
         vi.stubEnv('VAPID_PRIVATE_KEY', 'priv-key');
         vi.stubEnv('VAPID_SUBJECT', 'mailto:admin@example.com');
-        const webpush = (await import('web-push')).default;
+        const webpush = await import('web-push');
         webpush.setVapidDetails.mockClear();
 
         const { ensureVapid } = await import('@/update/pushNotifier');
@@ -475,7 +473,7 @@ describe('ensureVapid', () => {
         vi.stubEnv('VAPID_PUBLIC_KEY', 'pub-key');
         vi.stubEnv('VAPID_PRIVATE_KEY', 'priv-key');
         vi.stubEnv('VAPID_SUBJECT', 'mailto:admin@example.com');
-        const webpush = (await import('web-push')).default;
+        const webpush = await import('web-push');
         webpush.setVapidDetails.mockClear();
 
         const { ensureVapid } = await import('@/update/pushNotifier');
@@ -499,7 +497,7 @@ describe('notifyPush', () => {
     /** Load the module fresh, with one subscriber. */
     async function setup() {
         const dbModule = (await import('@/db/db')).default;
-        const webpush = (await import('web-push')).default;
+        const webpush = await import('web-push');
         dbModule.push_subscription.findMany.mockReset();
         dbModule.push_subscription.findMany.mockResolvedValue([subscription]);
         webpush.sendNotification.mockReset();

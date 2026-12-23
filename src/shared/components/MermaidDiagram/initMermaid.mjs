@@ -5,9 +5,6 @@ export async function ensureMermaidInit() {
     const mermaid = (await import('mermaid')).default;
     mermaid.initialize({
         startOnLoad: false,
-        // 'loose' enables HTML labels (<br/>, <small>) in node text.
-        // Safe here: all definitions are static source code, never user-supplied.
-        securityLevel: 'loose',
         theme: 'base',
         themeVariables: {
             darkMode: true,
@@ -16,13 +13,16 @@ export async function ensureMermaidInit() {
             primaryBorderColor: '#2a2a2a',
             primaryTextColor: 'hsl(0, 0%, 80%)',
             lineColor: '#6b7280',
+            // Without these two, mermaid calculates the colour with CSS that older browsers lack.
+            nodeTextColor: 'hsl(0, 0%, 80%)',
+            flowchartEdgeLabelColor: 'hsl(0, 0%, 80%)',
             fontFamily: 'Inter, Arial, sans-serif',
             fontSize: '13px',
         },
         flowchart: {
             useMaxWidth: true,
             curve: 'basis',
-            htmlLabels: true,
+            wrappingWidth: 220,
         },
     });
     initialized = true;
