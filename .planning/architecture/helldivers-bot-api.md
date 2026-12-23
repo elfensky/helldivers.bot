@@ -43,10 +43,10 @@ not hold yet backfills it through the update pipeline's `updateSeason()`.
   (`src/shared/utils/api/methodNotAllowed.mjs`) for unsupported methods.
 - Rate limiting is `src/shared/utils/api/rateLimit.mjs`, a fixed-window counter in Postgres. The
   limit for each group is in `src/config/policy.mjs`. The `public_read`, `history_read`,
-  `backfill_trigger` and `push` groups use `getClientIp`: the first `X-Forwarded-For` hop, then
-  `X-Real-IP`. The rebroadcast group uses the API key id.
-  `getClientIp` assumes that the proxy removes an `X-Forwarded-For` header that the client sent
-  (`src/shared/utils/api/clientIp.mjs`); unverified for the Cloudflare Tunnel in front of both stacks.
+  `backfill_trigger` and `push` groups use `getClientIp`: `CF-Connecting-IP`, else the first
+  `X-Forwarded-For` hop, then `X-Real-IP`. The rebroadcast group uses the API key id.
+  `getClientIp` trusts `CF-Connecting-IP` because both stacks are reachable only through their
+  Cloudflare Tunnel (`src/shared/utils/api/clientIp.mjs`). A client can write the fallback headers.
 - Live map reads must go through `computeLiveMap` (`src/shared/utils/game/computeMapState.mjs`) so
   internal and public map endpoints cannot drift.
 
