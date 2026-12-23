@@ -102,6 +102,14 @@ when a defence starts, and "captured" when it succeeds. Therefore the attacked s
 its owner while the defend event runs, and the sectors behind it count as held. When the event ends, a won defence gives no sector
 line. After a lost defence, "Battles" reports the loss, and "Sectors" reports it only if "Battles" is off.
 
+Rules for battles (review of 2026-12-23):
+
+- A battle that is over when it is first seen, for example after an outage, gives no message.
+- The baseline holds the battles of the two newest wars. A battle that ends with its war can therefore get its
+  result after the next war starts.
+- HD1 closes an attack that still runs at the end of a war as a success (wars 1, 2, 107 and 159). It counts as
+  active until its bar is full, so it gives no false capture.
+
 ## Win detection
 
 `getWarOutcome` returns `defeat` as a fallback when an ended war has no clear signal. The announcer must
@@ -160,7 +168,8 @@ Both senders use the same titles. Today those are in `buildPayload`; they move t
   off. A failure is tried again on the next poll. A crash between the two steps can give a second message.
   That is accepted: a double message is better than a lost victory.
 - **All other messages:** sent once, no retry.
-- `404` or `401` from Discord: the webhook is gone, so the row is deleted. `429` and network errors are
+- A `400` is not tried again, because the same message gets the same answer. It goes to GlitchTip.
+- `404` or `401` from Discord: the webhook is gone, so the row is deleted. `403`, `429` and network errors are
   expected conditions and are not reported as warnings. Other errors go to GlitchTip, without the token.
 
 ## Security and privacy

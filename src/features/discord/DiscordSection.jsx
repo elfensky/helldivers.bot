@@ -3,10 +3,7 @@ import DiscordChannelForm from '@/features/discord/DiscordChannelForm';
 
 /** What the callback route puts in `/profile?discord=…`. */
 const RESULTS = new Map([
-    [
-        'connected',
-        { ok: true, text: 'Channel connected. Hellbot reports when a war is won.' },
-    ],
+    ['connected', { ok: true, text: 'Channel connected. Its alerts are listed below.' }],
     ['cancelled', { ok: false, text: 'Cancelled. No channel is connected.' }],
     [
         'limit',
