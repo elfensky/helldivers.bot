@@ -13,6 +13,7 @@ import { updateSeason } from '@/update/season.mjs';
 import { loadWars } from '@/update/warState.mjs';
 import { detectWarChanges, startMarker } from '@/update/warChanges.mjs';
 import { notifyPush } from '@/update/pushNotifier.mjs';
+import { notifyDiscord } from '@/update/discordNotifier.mjs';
 import { computeBucket } from '@/shared/utils/bucketing.mjs';
 import { cleanupRateLimitWindows } from '@/shared/utils/api/rateLimit.mjs';
 import { isWorkerEnabled } from '@/shared/utils/initializeWorker.mjs';
@@ -73,7 +74,10 @@ async function announceChanges({ prevEvents, prevFronts, lastWarPushed }) {
     if (!saved) return;
 
     /** @type {Array<[string, Promise<void>]>} */
-    const senders = [['push-notify', notifyPush(changes, lastWar)]];
+    const senders = [
+        ['push-notify', notifyPush(changes, lastWar)],
+        ['discord-notify', notifyDiscord(changes)],
+    ];
     const sent = await Promise.allSettled(senders.map(([, promise]) => promise));
     sent.forEach((result, i) => {
         if (result.status === 'fulfilled') return;

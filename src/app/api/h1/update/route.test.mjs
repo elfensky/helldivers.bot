@@ -8,6 +8,7 @@ import { reportError } from '@/shared/utils/observability.mjs';
 vi.mock('@/update/status', () => ({ updateStatus: vi.fn() }));
 vi.mock('@/update/season', () => ({ updateSeason: vi.fn() }));
 vi.mock('@/update/pushNotifier.mjs', () => ({ notifyPush: vi.fn() }));
+vi.mock('@/update/discordNotifier.mjs', () => ({ notifyDiscord: vi.fn() }));
 vi.mock('@/update/warState.mjs', () => ({ loadWars: vi.fn() }));
 // The lease decides whether this instance is the poller. Default: held, fresh
 // state — the shape a single-instance deploy sees on its first poll.
@@ -19,6 +20,7 @@ vi.mock('@/update/lease.mjs', () => ({
 import { claimLease, persistPollerState } from '@/update/lease.mjs';
 import { after } from 'next/server';
 import { notifyPush } from '@/update/pushNotifier.mjs';
+import { notifyDiscord } from '@/update/discordNotifier.mjs';
 import { loadWars } from '@/update/warState.mjs';
 import db from '@/db/db';
 
@@ -263,6 +265,7 @@ describe('GET /api/h1/update — war changes', () => {
         vi.mocked(updateStatus).mockResolvedValue({ season: 163, time: 1000 });
         vi.mocked(updateSeason).mockResolvedValue({});
         vi.mocked(notifyPush).mockResolvedValue(undefined);
+        vi.mocked(notifyDiscord).mockResolvedValue(undefined);
         vi.mocked(persistPollerState).mockResolvedValue(true);
     });
 
@@ -339,16 +342,30 @@ describe('GET /api/h1/update — war changes', () => {
         expect(notifyPush).not.toHaveBeenCalled();
     });
 
-    test('a failed sender is reported and the poll still succeeds', async () => {
-        vi.spyOn(console, 'error').mockImplementation(() => {});
-        vi.mocked(notifyPush).mockRejectedValue(new Error('push is down'));
-        const res = await poll({ loaded: wars(WON), lastWarPushed: 161 });
-        expect(res.status).toBe(200);
-        expect(reportError).toHaveBeenCalledWith(
-            expect.objectContaining({ message: 'push is down' }),
-            { route: '/api/h1/update', stage: 'push-notify' },
-        );
+    test('push and Discord get the same list', async () => {
+        await poll({ loaded: wars(WON), lastWarPushed: 161 });
+        const [changes] = vi.mocked(notifyPush).mock.calls[0];
+        expect(changes).toEqual([{ kind: 'war_won', season: 162, enemy: 2 }]);
+        expect(notifyDiscord).toHaveBeenCalledExactlyOnceWith(changes);
     });
+
+    test.each([
+        ['push-notify', notifyPush, notifyDiscord],
+        ['discord-notify', notifyDiscord, notifyPush],
+    ])(
+        'a failed %s is reported and stops neither the other sender nor the poll',
+        async (stage, failing, other) => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            vi.mocked(failing).mockRejectedValue(new Error('is down'));
+            const res = await poll({ loaded: wars(WON), lastWarPushed: 161 });
+            expect(res.status).toBe(200);
+            expect(other).toHaveBeenCalledTimes(1);
+            expect(reportError).toHaveBeenCalledWith(
+                expect.objectContaining({ message: 'is down' }),
+                { route: '/api/h1/update', stage },
+            );
+        },
+    );
 });
 
 describe('GET /api/h1/update — season transition detection', () => {
