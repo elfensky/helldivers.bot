@@ -243,7 +243,9 @@ function LabelAndPing({ channel, ownDiscordId, errors }) {
                         <p id={`${id}-value-help`} className="text-small text-text-muted">
                             In Discord, turn on Developer Mode (User Settings {'>'}{' '}
                             Advanced). Then right-click the {choice} and select{' '}
-                            {choice === 'role' ? 'Copy Role ID' : 'Copy User ID'}.
+                            {choice === 'role' ?
+                                'Copy Role ID. Any role works, also one that members cannot mention.'
+                            :   'Copy User ID.'}
                         </p>
                     </>
                 )}

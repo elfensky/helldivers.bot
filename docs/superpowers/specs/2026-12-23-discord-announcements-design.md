@@ -195,7 +195,8 @@ existing profile components and design tokens; Andrei reviews it on the dev serv
   line; a second connection of the same channel leaves one row.
 - On localhost with a private Discord server (staging has no sign-in, on purpose): connect, test message with a
   role ping and with a user ping, remove, and deletion of the webhook in Discord. The docs do not say if a role must be "mentionable" for a webhook
-  ping. This test answers it, and the help text near the field states the result.
+  ping. Result of 2026-12-23: it does not have to be. A webhook pinged a role with "Allow anyone to @mention this
+  role" on and one with it off. The help text near the field says so.
 - Public docs in `src/app/docs/`: notifications, database, data-flow and architecture.
 
 ## Manual steps for Andrei
