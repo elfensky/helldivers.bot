@@ -223,6 +223,7 @@ Delivery rules:
 - The optional ping (one role or one user) goes only with "war won" and "war lost". `allowed_mentions` names that one ID, so no text can ping somebody else
 - `last_war` of the channel moves only after Discord accepts the war result. After a network error, `429` or `5xx`, the next poll tries again. All other changes are sent once
 - `401` and `404` mean that the webhook is gone: the row is deleted
+- Account deletion deletes the webhooks in Discord first. The data export contains the channels without the webhook token
 - The webhook token is part of the URL. Each call to Discord runs in `Sentry.suppressTracing`, so the token does not reach the error tracker
 
 ## PWA & Offline
