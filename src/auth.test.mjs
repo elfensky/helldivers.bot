@@ -89,15 +89,13 @@ describe('auth privilege escalation guards', () => {
         });
     });
 
-    test('account linking is limited to the three known OAuth providers', async () => {
+    test('account linking trusts no provider', async () => {
         const config = await loadAuthConfig();
         const linking = config.account.accountLinking;
 
-        // Pinned so that adding a provider to this list is a deliberate, visible
-        // change rather than a silent one: `allowDifferentEmails: true` links
-        // accounts across mismatched addresses, which is only sound while every
-        // entry here is an OAuth provider that verifies the identity itself.
-        expect(linking.trustedProviders).toEqual(['discord', 'github', 'google']);
+        // With no trusted provider, a sign-in links to an existing user only on an address that
+        // the provider reports as verified (better-auth, oauth2/link-account).
+        expect(linking.trustedProviders ?? []).toEqual([]);
         expect(linking.allowDifferentEmails).toBe(true);
     });
 

@@ -27,7 +27,9 @@ export const auth =
             }),
             account: {
                 accountLinking: {
-                    trustedProviders: ['discord', 'github', 'google'],
+                    // No trustedProviders: the library then links a provider to an existing user
+                    // on sign-in only when that provider reports the address as verified.
+                    // allowDifferentEmails covers only the link that a signed-in user starts.
                     allowDifferentEmails: true,
                 },
             },
