@@ -147,6 +147,8 @@ Each message is the text of `changeText()`, one line per change, as in a channel
   becomes: "Stopped. Hellbot sends you nothing more, and your choices are deleted. Hellbot stays on your Discord account
   until you remove it there: User Settings, Authorized Apps." The focus moves to this message. The site cannot remove
   the app from the account.
+- **Stop** and a test that finds a refusal do not refresh the page. A refresh would replace "Stopped" with the page of a
+  player without messages. The card sets `data-removed`, which hides the result message above it, as for a channel.
 - If the player removes or blocks Hellbot in Discord, the next message gets a refusal and the row is deleted.
 - If a test finds this: "Direct messages are off. Discord does not let Hellbot message you any more. This happens when
   you remove or block Hellbot. If you blocked it, unblock it first. Then switch the messages on again. Your choices
@@ -215,8 +217,8 @@ work in progress, as `announcing` is, and not poller state. The durable state is
 3. Write the marks: `last_war` moves for each row that is done with the war result. That is also a row with "War won"
    off, so that an old result does not come when the player switches it on later. A crash can thus repeat at most one
    batch.
-4. Do the check below. Then wait until one second has passed since the send before, and continue with step 2. 1,000
-   messages take about 100 seconds.
+4. Do the check below. Then wait until one second has passed since the send before, or the longest wait of a `429` in
+   this batch. Continue with step 2. 1,000 messages take about 100 seconds.
 
 | Answer | What happens to the row |
 |---|---|
@@ -230,7 +232,8 @@ The body of a `403` decides, not the status. Zod validates it.
 **One check protects the players and the address.** Look at the last 30 messages of the run. If more than 5 of them, and
 more than half, got no `2xx`, then something is wrong on our side or at Discord. The run ends, and no refused or unknown
 row changes. A wrong setting thus deletes nobody, also when some players still get their message through a shared server
-(case 4a of the test). The limit of the check: if half or more still get it, the others are deleted.
+(case 4a of the test). The check has two limits: if half or more still get it, or if the run has 5 refusals or fewer,
+those rows are deleted. Such a player switches on again.
 
 - If each call is refused, the run ends after 10 calls. That is 300 in 10 minutes. A run that continues has at most
   about half of its calls refused, thus 3,000. Discord blocks an address after 10,000. Sign-in and the channels use the
@@ -242,19 +245,20 @@ row changes. A wrong setting thus deletes nobody, also when some players still g
 **A run also ends early:**
 
 - At a `401`: the token is wrong.
-- At a `429` with a wait of more than 5 seconds. No run starts before that time. Each run checks this at its start and
-  drops its list, so old battles do not come later in a burst. War results come again with each poll.
+- At a `429` with a wait of more than 5 seconds. Without a readable wait, 60 seconds count. No run starts before that
+  time. Each run checks this at its start and drops its list, so old battles do not come later in a burst. War results
+  come again with each poll.
 
-In both cases too, no refused or unknown row changes. A run that ends early sends one report, and the next one only after
-a `2xx`. If Discord just does not answer, there is no report, because that is expected.
+In both cases too, no refused or unknown row changes. A run that ends early sends one report, and the next one only
+after a run that is complete. If Discord just does not answer, there is no report, because that is expected.
 
 The delete compares `connected_at` with the value that was read, so a player who switched on again in the meantime keeps
 the row. Each run with messages writes one log line with the numbers sent, refused and waiting. Without
 `AUTH_DISCORD_BOT_TOKEN`, the page does not show the section and the sender does nothing.
 
-**Accepted:** the pause and the queue are per process, so a restart loses battles that wait. If the lease moves while
-the old process still sends, a player can get one war result twice. This is the choice that the channels made: a double
-message is better than a lost victory.
+**Accepted:** the pause and the queue are per process, so a restart loses battles that wait. A run that ends early loses
+its battles for the rows that it did not reach. If the lease moves while the old process still sends, a player can get
+one war result twice. This is the choice that the channels made: a double message is better than a lost victory.
 
 ## Security and privacy
 
@@ -281,7 +285,8 @@ The exact words within the voice of the page, the split of the small functions, 
 
 ## Checks before the build
 
-These points are not tested. Each can change the flow or a text, so they come before the code.
+These points are not tested. Each can change the flow or a text, so they come before the code. If check 1 or 4 fails,
+the flow changes, and the new flow goes to Andrei before the build.
 
 1. `identify` and `applications.commands` with `integration_type=1` in one request. If Discord refuses it, the player
    ID needs a second step.
