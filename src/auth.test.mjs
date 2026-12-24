@@ -99,6 +99,11 @@ describe('auth privilege escalation guards', () => {
         expect(linking.allowDifferentEmails).toBe(true);
     });
 
+    test('provider tokens are encrypted before they are stored', async () => {
+        const config = await loadAuthConfig();
+        expect(config.account.encryptOAuthTokens).toBe(true);
+    });
+
     test('a sign-in stores the picture only, never the name or the email of the provider', async () => {
         const config = await loadAuthConfig();
         expect(config.user.validateUserInfo.name).toBe('storeProviderPicture');
