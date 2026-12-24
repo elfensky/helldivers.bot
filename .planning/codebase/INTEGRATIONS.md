@@ -38,7 +38,7 @@
   - Discord — `AUTH_DISCORD_ID` / `AUTH_DISCORD_SECRET`; optional `AUTH_DISCORD_BOT_TOKEN` reads role names for Discord announcements
   - GitHub — `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET`
   - Google — `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`
-  - `accountLinking.trustedProviders: ['discord', 'github', 'google']`, `allowDifferentEmails: true`
+  - `accountLinking`: no `trustedProviders`, so a sign-in links to an existing user only on an address that the provider reports as verified; `allowDifferentEmails: true`
 - Custom `role` field on `User` model (`src/shared/enums/roles.mjs`), default `ROLE.USER`, `input: false` (not settable via user-facing signup)
 - Route handler: `src/app/api/auth/[...all]/route.js`
 - Avatar images allowed from `cdn.discordapp.com`, `avatars.githubusercontent.com`, `lh3.googleusercontent.com`, `www.gravatar.com` (`next.config.mjs` `images.remotePatterns`)

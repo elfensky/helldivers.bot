@@ -33,6 +33,18 @@ describe('getAvatarUrls (privacy notice § 15.7)', () => {
     });
 });
 
+describe('getAvatarUrls with a stored picture address that is not https', () => {
+    test.each([
+        '/local?x=1',
+        'relative',
+        '//host.example/a.png',
+        'javascript:void(0)',
+        ' ',
+    ])('%s is left out, so next/image never gets it', async (bad) => {
+        expect(await getAvatarUrls({ email, image: bad })).toEqual([]);
+    });
+});
+
 describe('getInitials', () => {
     test.each([
         ['elfensky', 'E'],

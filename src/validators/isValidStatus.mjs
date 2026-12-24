@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { CAMPAIGN_STATUS, EVENT_STATUS } from '../shared/enums/events.mjs';
+import { enemyId, regionId, seasonNumber } from './isValidNumber.mjs';
 
 const campaignStatusSchema = z.object({
-    season: z.number(),
+    season: seasonNumber,
     points: z.number(),
     points_taken: z.number(),
     points_max: z.number(),
@@ -12,23 +13,23 @@ const campaignStatusSchema = z.object({
 });
 
 const defendEventSchema = z.object({
-    season: z.number(),
+    season: seasonNumber,
     event_id: z.number(),
     start_time: z.number(),
     end_time: z.number(),
-    region: z.number(),
-    enemy: z.number(),
+    region: regionId,
+    enemy: enemyId,
     points_max: z.number(),
     points: z.number(),
     status: z.enum(Object.values(EVENT_STATUS)),
 });
 
 const attackEventSchema = z.object({
-    season: z.number(),
+    season: seasonNumber,
     event_id: z.number(),
     start_time: z.number(),
     end_time: z.number(),
-    enemy: z.number(),
+    enemy: enemyId,
     points_max: z.number(),
     points: z.number(),
     status: z.enum(Object.values(EVENT_STATUS)),
@@ -37,9 +38,9 @@ const attackEventSchema = z.object({
 });
 
 const statisticsSchema = z.object({
-    season: z.number(),
+    season: seasonNumber,
     season_duration: z.number(),
-    enemy: z.number(),
+    enemy: enemyId,
     players: z.number(),
     total_unique_players: z.number(),
     missions: z.number(),

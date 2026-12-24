@@ -23,7 +23,6 @@ import { computeBucket } from '@/shared/utils/bucketing.mjs';
  * @param {object} stats    statistics[enemy] from get_campaign_status
  */
 export async function upsertStatistic(season, enemy, pollTime, stats) {
-    'use server';
     const start = performance.now();
 
     if (!season) throw new Error('season is missing');

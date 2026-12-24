@@ -12,7 +12,8 @@ import { getGravatarUrl } from '@/shared/utils/gravatar.mjs';
 export async function getAvatarUrls(user) {
     const urls = [];
     if (user.gravatarOptIn && user.email) urls.push(await getGravatarUrl(user.email));
-    if (user.image) urls.push(user.image);
+    // Only an absolute https address goes to `next/image`, which throws for some other values.
+    if (user.image && URL.parse(user.image)?.protocol === 'https:') urls.push(user.image);
     return urls;
 }
 
