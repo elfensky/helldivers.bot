@@ -1,4 +1,3 @@
-'use server';
 import db from '@/db/db';
 import { EVENT_TYPE, EVENT_STATUS } from '@/shared/enums/events.mjs';
 import { groupStatusByBucket } from '@/shared/utils/bucketing.mjs';
