@@ -146,7 +146,8 @@ th { font-family: Mono, monospace; text-transform: uppercase; border-top: 0; }
 /* new in this mockup */
 .sec { display: flex; flex-direction: column; gap: 12px; }
 .sec > h2 { font-size: var(--h2); }
-.legal { max-width: 65ch; }
+summary .n b { white-space: normal; } .msg.plain { border-color: var(--ghost); } .msg.plain b { color: var(--text); }
+.col:has(details.ch[open]) .btn.main:not(.save) { background: none; border-color: var(--muted); color: var(--text); }
 .dc { max-width: 440px; margin: 40px auto; background: #313338; color: #dbdee1; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
 .dc h1 { font: 700 20px/1.3 Inter, sans-serif; text-transform: none; color: #fff; text-align: center; }
 .dc ul { padding-left: 20px; } .dc .bar { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
@@ -178,42 +179,42 @@ const checks = (on) => `<div class="checks">${T.map(([a, b], i) => `<label><inpu
 const card = ({ title, sum, fresh, open, body }) => `<details class="ch" name="ch" ${open ? 'open' : ''}><summary><span class="n"><b>${title}${fresh ? ` <span class="new">${fresh}</span>` : ''}</b><small>${sum}</small></span><span class="pm" aria-hidden="true"></span><span class="rail"></span></summary><div class="form">${body}</div></details>`;
 const foot = (idle, stop, kind) => `<div class="foot"><span class="state" role="status">${idle}</span><button class="btn save">Save</button><button class="btn test" data-kind="${kind}">Send a test</button><button class="quiet stop" data-kind="${kind}">${stop}</button></div>`;
 
-const say = '<div class="say"><b class="bot">Hellbot</b><span class="tag">APP</span><br/><b>War 161 is won</b> All enemy factions are defeated. Super Earth prevails.</div>';
-const dmOff = () => `<section class="card"><div class="b" style="gap:12px">
-<p>Hellbot messages you when a war is won. You can switch on more news. No server is necessary.</p>
-<div><a class="btn main" href="#" data-go="consent">Send me war news</a></div>
-<p class="small soft">Discord asks you to add Hellbot to your account. Hellbot cannot read your messages.</p></div></section>`;
-const dmOn = (fresh) => card({ title: 'Messages to you', sum: 'Sends: War won.', fresh: fresh ? 'New' : '', open: fresh, body: `
-<div><span class="lab">What should Hellbot send you?</span>${checks([0])}<span class="help">With everything on, expect about 6 messages a day. <a class="link" href="#" data-go="discord">Open the conversation in Discord</a></span></div>
+const say = '<div class="say"><span class="small soft">Example</span><br/><b class="bot">Hellbot</b><span class="tag">APP</span><br/><b>War 161 is won</b> All enemy factions are defeated. Super Earth prevails.</div>';
+const note = '<p class="small soft">Discord asks you to add Hellbot to your account. It also lists “Create commands”, but Hellbot has none. Hellbot does not read your replies. If you remove or block Hellbot in Discord, the messages stop.</p>';
+const dmOff = (main = true) => `<section class="card"><div class="b" style="gap:12px">
+<p>Hellbot messages you when a war is won. You can switch on more news. You do not need a server.</p>${say}
+<div><a class="btn ${main ? 'main' : ''}" href="#" data-go="consent">Send me war news</a></div>${note}</div></section>`;
+const dmRow = () => `<section class="card"><div class="row"><span>A message to you when a war is won<small>Discord asks you to add Hellbot to your account</small></span><a class="btn" href="#" data-go="consent">Send me war news</a></div></section>`;
+const dmOn = (fresh) => card({ title: 'Messages to you', sum: 'Sends: War won.', fresh: fresh ? 'Just switched on' : '', open: fresh, body: `
+<div><span class="lab">What should Hellbot send you?</span>${checks([0])}<span class="help">With everything on, expect about 6 messages a day.</span><a class="link small" style="display:inline-flex;min-height:44px;align-items:center" href="#" data-go="discord">Open the conversation in Discord</a></div>
 ${foot('The test goes only to you.', 'Stop messages to me', 'dm')}` });
-const chan = (c) => card({ title: c.n, sum: `Posts: ${names(c.on)}.${c.ping === 'Nobody' ? '' : ' Pings a role.'}`, body: `
+const chan = (c, i) => card({ title: c.n, fresh: s === 'back-ch' && !i ? 'Just connected' : '', open: s === 'back-ch' && !i, sum: `Posts: ${names(c.on)}.${c.ping === 'Nobody' ? '' : ' Pings a role.'}`, body: `
 <div><span class="lab">What should Hellbot post?</span>${checks(c.on)}</div>
 <div class="two"><div><label class="lab">Who gets a ping?</label><select><option>${c.ping}</option></select><span class="help">Only when a war is won or lost.</span></div><div><label class="lab">Name on this page</label><input type="text" value="${c.n}"/><span class="help">Only you see this name.</span></div></div>
 ${foot('The test goes to this channel only.', 'Stop news in this channel', 'ch')}` });
 const add = (text, main) => `<a class="btn ${main ? 'main' : ''}" href="#">${text}</a>`;
-const chOff = (main) => `<section class="card"><div class="b" style="gap:12px">
+const chOff = () => `<section class="card"><div class="b" style="gap:12px">
 <p>Hellbot posts in a channel of your choice, and can ping a role when a war is won or lost.</p>
-<div>${add('Add to a server', main)}</div>
+<div>${add('Add to a server')}</div>
 <p class="small soft">It must be your server, or the owner must give you the permission Manage Server.</p></div></section>`;
 const chOn = (main) => `<div class="head"><span>2 of 10 channels</span>${add('Add another channel', main)}</div><div class="list">${CH.map(chan).join('')}</div><p class="small soft">Keep Hellbot in your server. If you remove it, the announcements stop, and you must connect the channel again.</p>`;
 const MSG = {
     back: ['', 'Direct messages are on.', 'Hellbot just sent you the first one. Choose more news if you want, and save.'],
-    refused: ['warn', 'Not switched on.', 'Discord did not let Hellbot send you a message. If you blocked Hellbot, unblock it and try again.'],
-    cancelled: ['warn', 'Cancelled.', 'Hellbot sends you nothing.'],
+    refused: ['warn', 'Not switched on.', 'Discord did not let Hellbot send you a message. If you blocked Hellbot, unblock it first. Then try again.'],
+    cancelled: ['plain', 'Cancelled.', 'Hellbot sends you nothing.'],
+    'back-ch': ['', 'Connected.', 'Choose what Hellbot posts, and save.'],
 };
-const stopped = '<div class="msg warn" role="alert"><b>Direct messages are off.</b> Discord does not let Hellbot message you any more. You removed or blocked Hellbot. To get news again, switch it on here.<div style="margin-top:12px"><a class="btn" href="#" data-go="consent">Send me war news</a></div></div>';
-const ended = '<div class="msg" role="status"><b>Stopped.</b> Hellbot sends you nothing more. It stays on your Discord account until you remove it there: User Settings, Authorized Apps.<div style="margin-top:12px"><a class="btn" href="#" data-go="consent">Send me war news</a></div></div>';
+const box = (k) => { const m = MSG[k]; return `<div class="msg ${m[0]}" role="${m[0] === 'warn' ? 'alert' : 'status'}"><b>${m[1]}</b> ${m[2]}</div>`; };
+const again = (main) => `<div style="margin-top:12px"><a class="btn ${main ? 'main' : ''}" href="#" data-go="consent">Send me war news</a></div>`;
+const stopped = `<div class="msg warn" role="alert"><b>Direct messages are off.</b> Discord does not let Hellbot message you any more. This happens when you remove or block Hellbot. If you blocked it, unblock it first. Then switch the messages on again. Your choices start again.${again(true)}</div>`;
+const ended = `<div class="msg" role="status" tabindex="-1"><b>Stopped.</b> Hellbot sends you nothing more, and your choices are deleted. Hellbot stays on your Discord account until you remove it there: User Settings, Authorized Apps.${again(false)}</div>`;
 
 function discord() {
-    const on = ['back', 'on', 'all'].includes(s), servers = ['mod', 'all'].includes(s);
-    const m = MSG[s];
-    const dm = s === 'stopped' ? stopped : s === 'ended' ? ended : on ? dmOn(s === 'back') : dmOff();
-    const off = !on && s !== 'stopped' && s !== 'ended';
+    const on = ['back', 'on', 'all'].includes(s), servers = ['mod', 'all', 'back-ch'].includes(s);
+    const dm = s === 'stopped' ? stopped : s === 'ended' ? ended : on ? dmOn(s === 'back') : servers ? dmRow() : dmOff();
     return `<div class="intro"><h1>War news in Discord</h1><p>Get a message yourself, post in your server, or do both.</p></div>
-${m ? `<div class="msg ${m[0]}" role="${m[0] ? 'alert' : 'status'}"><b>${m[1]}</b> ${m[2]}</div>` : ''}
-${off && !servers ? say : ''}
-<div class="sec"><h2>Direct messages</h2>${dm}</div>
-<div class="sec"><h2>Your servers</h2>${servers ? chOn(!off) : chOff(!off)}</div>`;
+<div class="sec"><h2>Direct messages</h2>${['back', 'refused', 'cancelled'].includes(s) ? box(s) : ''}${dm}</div>
+<div class="sec" id="servers"><h2>Your servers</h2>${s === 'back-ch' ? box(s) : ''}${servers ? chOn(true) : chOff()}</div>`;
 }
 const account = () => `<h1>Account</h1>
 <section class="card"><div class="t"><h2>War news in Discord</h2></div><div class="row"><span>Direct messages<small>${s === 'account-on' ? 'On' : 'Off. Hellbot can message you when a war is won'}</small></span></div><div class="row"><span>Your servers<small>${s === 'account-on' ? '2 channels are connected' : 'No channel is connected'}</small></span></div><div class="b" style="border-top:1px solid var(--ghost)"><div><a class="btn main" href="#" data-go="${s === 'account-on' ? 'all' : 'new'}">${s === 'account-on' ? 'Manage' : 'Set up war news'}</a></div></div></section>
@@ -221,7 +222,7 @@ const account = () => `<h1>Account</h1>
 const consent = () => `<div class="dc"><p class="note" style="text-align:center">Discord's own page. The exact words are Discord's and can differ.</p><h1>Hellbot wants to access your Discord account</h1><p>This will allow Hellbot to:</p><ul><li>Access your username, avatar and banner</li><li>Create commands</li><li>Send you direct messages</li></ul><div class="bar"><button class="no" data-go="cancelled">Cancel</button><button data-go="back">Authorize</button></div></div>`;
 const foot2 = '<span class="sub"><a href="#">Change or stop these messages</a></span>';
 const m = (time, text) => `<div class="m"><img src="../../2026-12-23-profile-redesign-design/mockup/logo.webp" alt=""/><div><b>Hellbot</b> <span class="sub">APP · ${time}</span><br/>${text}<br/>${foot2}</div></div>`;
-const inbox = () => `<div class="dm">${m('Today at 14:02', '<b>War news is on</b> Hellbot messages you here when a war is won.')}${m('Today at 15:14', '<b>War 163 is won</b> All enemy factions are defeated. Super Earth prevails.')}</div>`;
+const inbox = () => `<div class="dm">${m('Today at 14:02', '<b>War news is on</b> Hellbot messages you here with the news you chose.')}${m('Today at 15:14', '<b>War 163 is won</b> All enemy factions are defeated. Super Earth prevails.')}</div>`;
 
 const P = ['TR', 'Tobias Reyes', '#6b3a2e', 'tobias@example.com'];
 document.querySelectorAll('.avatar').forEach((a) => { a.textContent = P[0]; a.style.background = P[2]; });
