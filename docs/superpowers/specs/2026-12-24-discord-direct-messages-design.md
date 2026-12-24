@@ -129,7 +129,8 @@ message, the row of that Discord account is deleted, as at each refusal. After a
 ### The messages
 
 Each message is the text of `changeText()`, one line per change, as in a channel. Below it is small text with a link:
-"Change or stop these messages". An easy exit in each message is the best protection against **Report Spam**.
+"Change or stop these messages". The first message and the test have the link too. An easy exit in each message is the
+best protection against **Report Spam**.
 
 - Many players are signed out in the browser of the Discord app, and today the sign-in always returns to `/profile`.
   The link therefore goes to `/sign-in?to=discord`. A signed-in player goes from there directly to the open card
@@ -165,7 +166,8 @@ went directly to Discord from here. That button cannot serve two choices.
 One new table, one migration that only adds.
 
 `discord_dm`: `user_id` (primary key, cascade on user delete), `discord_id` (unique), `channel_id`, the six toggles with
-the names and defaults of `discord_webhook`, `last_war`, `connected_at` (new at each connection).
+the names and defaults of `discord_webhook`, `last_war`, `connected_at` (new at each connection), `refused_at` (empty,
+see [the check](#sending)).
 
 - One row per user of the site, and one per Discord account. If a second user of the site connects the same Discord
   account, the old row goes. Both users proved that the account is theirs. One transaction does both steps. Two
@@ -188,7 +190,7 @@ the names and defaults of `discord_webhook`, `last_war`, `connected_at` (new at 
 | `src/update/discordNotifier.mjs` | The choice "what does this row want" becomes one exported function. It returns the wanted changes and the newest war result in the list. Both Discord senders use it |
 | `src/update/directNotifier.mjs` | The third sender |
 | `src/app/api/h1/update/route.js` | One line: `after(() => notifyDirect(changes))` |
-| `src/app/sign-in/page.jsx` | Reads `to` and the session on the server. The buttons move to a client component beside it |
+| `src/app/sign-in/page.jsx` | Reads `to` and the session on the server. Only with a known `to`, it sends a signed-in player on. `auth` can be `null`, as in `requireProfileUser()`. The buttons move to a client component beside it |
 | `src/features/account/actions.mjs` | The data export contains the row |
 | `src/shared/utils/initializeEnv.mjs` | One warning at start if the bot token is missing |
 
@@ -229,18 +231,21 @@ work in progress, as `announcing` is, and not poller state. The durable state is
 
 The body of a `403` decides, not the status. Zod validates it.
 
-**One check protects the players and the address.** Look at the last 30 messages of the run. If more than 5 of them, and
-more than half, got no `2xx`, then something is wrong on our side or at Discord. The run ends, and no refused or unknown
-row changes. A wrong setting thus deletes nobody, also when some players still get their message through a shared server
-(case 4a of the test). The check has two limits: if half or more still get it, or if the run has 5 refusals or fewer,
-those rows are deleted. Such a player switches on again.
+**One check protects the players and the address.** After each batch, look at the last 30 messages of the run, or at all
+when it has sent fewer. A row that wants nothing is not a message. If more than 5 of them, and more than half, got no
+`2xx`, then something is wrong on our side or at Discord. The run ends, and it deletes or marks no refused or unknown
+row. A wrong setting thus deletes nobody on the first day, also when some players still get their message through a
+shared server (case 4a of the test). The check has two limits: if half or more still get it, or if the run has 5
+refusals or fewer, those rows are deleted. Such a player switches on again.
 
 - If each call is refused, the run ends after 10 calls. That is 300 in 10 minutes. A run that continues has at most
   about half of its calls refused, thus 3,000. Discord blocks an address after 10,000. Sign-in and the channels use the
   same address.
 - The shuffle keeps a group of refusing players from blocking the others: the next poll starts with other rows.
-- More than 5 players who all refuse can thus wait together. The next run in which most players get their message deletes
-  them. One player who leaves is deleted in the same run.
+- A group in which most players really left must not stay forever, for example 7 of the first 12 players. When the check
+  ends a run, each refused row gets the time in `refused_at`, if it is empty. A row that refuses again more than 24 hours
+  later is deleted, also when the check ends that run. A `2xx` makes it empty. A wrong setting thus gives one report, and
+  24 hours to repair it, before it deletes somebody.
 
 **A run also ends early:**
 
@@ -250,7 +255,7 @@ those rows are deleted. Such a player switches on again.
   come again with each poll.
 
 In both cases too, no refused or unknown row changes. A run that ends early sends one report, and the next one only
-after a run that is complete. If Discord just does not answer, there is no report, because that is expected.
+after a run that is complete. If the cause is only no answer or a `5xx`, there is no report, because that is expected.
 
 The delete compares `connected_at` with the value that was read, so a player who switched on again in the meantime keeps
 the row. Each run with messages writes one log line with the numbers sent, refused and waiting. Without
@@ -274,8 +279,9 @@ one war result twice. This is the choice that the channels made: a double messag
 - Data stored: Discord user ID, conversation ID, choices, `last_war`, date. Purpose: to send the news that the player
   asked for (Article 6(1)(b)). Receiver: Discord Inc., United States.
 - `/legal`: a paragraph for direct messages, the third-party sentence, the retention text (deleted on stop, on account
-  deletion, and at the first refusal), and the purpose of the cookie `discord_oauth_state`. It also says that Hellbot
-  stays on the Discord account until the player removes it there.
+  deletion, and when Discord refuses a message, at the latest at the first refusal after a day), and the purpose of the
+  cookie `discord_oauth_state`. It also says that Hellbot stays on the Discord account until the player removes it
+  there.
 - The builder searches DPOLens first and puts the "Personal data" line in the PR.
 
 ## Left to the builder
@@ -286,7 +292,8 @@ The exact words within the voice of the page, the split of the small functions, 
 ## Checks before the build
 
 These points are not tested. Each can change the flow or a text, so they come before the code. If check 1 or 4 fails,
-the flow changes, and the new flow goes to Andrei before the build.
+the flow changes, and the new flow goes to Andrei before the build. Checks 1, 2 and 4 need the portal step of Andrei
+first (last section).
 
 1. `identify` and `applications.commands` with `integration_type=1` in one request. If Discord refuses it, the player
    ID needs a second step.
@@ -300,8 +307,10 @@ the flow changes, and the new flow goes to Andrei before the build.
 
 - Unit tests of the sender, answers: a refusal deletes the row; a `5xx` and another `403` keep the row and its mark; one
   row with a `404` does not stop the rows after it, and is not tried again.
-- Unit tests of the check: 6 refusals in 10 messages end the run and change nothing; 30 answers `400` move no mark; 5
-  refusals and nothing else delete 5 rows; 10 refusals in 100 messages delete 10 rows.
+- Unit tests of the check (the order of the rows is a parameter, so a test needs no luck): 6 refusals in the first 10
+  messages end the run and delete nothing; 10 answers `400` end the run and move no mark; 5 refusals and nothing else
+  delete 5 rows; one refusal in each of 10 batches deletes 10 rows; a row that refuses again after 25 hours is deleted,
+  and one after 23 hours is not; a `2xx` empties `refused_at`.
 - Unit tests of the run: one that ends early keeps the marks of its `2xx`; a row with "War won" off gets its mark; a list
   with only a known result reads no rows; two lists in a row give two runs and one message for a war result; a run that
   throws does not stop the next; a list that waited when a pause started is dropped; a row that is connected again
