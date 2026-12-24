@@ -20,7 +20,6 @@ import { computeBucket } from '@/shared/utils/bucketing.mjs';
  * @param {number} pollTime Unix timestamp from API response
  */
 export async function upsertEventProgress(season, type, event, pollTime) {
-    'use server';
     const start = performance.now();
 
     if (!season) throw new Error('season is missing');

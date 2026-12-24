@@ -27,8 +27,6 @@ import { getWarOutcome } from '@/shared/utils/game/getWarOutcome.mjs';
  * @returns {Promise<{ perSeason: Array<object>, factionTotals: Array<object> }>}
  */
 export const getCrossSeasonStats = cache(async function getCrossSeasonStats() {
-    'use server';
-
     // 1. Per-season event aggregates.
     const eventAggs = await db.$queryRaw`
         SELECT season,
