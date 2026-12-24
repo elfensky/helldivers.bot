@@ -1,5 +1,6 @@
 //db
 import { SITE_URL } from '@/config/site.mjs';
+import { MAX_SEASON } from '@/validators/isValidNumber.mjs';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 import { getCampaign } from '@/db/queries/getCampaign.mjs';
 import { getCampaignOrSeed } from '@/db/queries/getCampaignOrSeed.mjs';
@@ -53,7 +54,8 @@ export default async function WarHistoryPage({ searchParams }) {
     const activeSeason = activeCampaign.season;
     // All past seasons in descending order
     const seasons = Array.from(
-        { length: activeSeason - 1 },
+        // The cap keeps a wrong stored number from making a list of that length.
+        { length: Math.min(activeSeason - 1, MAX_SEASON) },
         (_, i) => activeSeason - 1 - i,
     );
 
