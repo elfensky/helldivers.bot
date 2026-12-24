@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('@/db/queries/getCampaign.mjs', () => ({ getCampaign: vi.fn() }));
+vi.mock('@/db/db', () => ({
+    default: {
+        h1_season: { aggregate: vi.fn(async () => ({ _max: { season: 1000 } })) },
+    },
+}));
 vi.mock('@/update/season.mjs', () => ({
     updateSeason: vi.fn(),
     SEASON_NOT_FOUND: 'SEASON_NOT_FOUND',
@@ -36,6 +41,17 @@ describe('getCampaignOrSeed', () => {
             error: boom,
         });
         expect(updateSeason).not.toHaveBeenCalled();
+    });
+
+    it('does not call the game API for a season above the newest stored season', async () => {
+        vi.mocked(getCampaign).mockResolvedValueOnce(null);
+        const result = await getCampaignOrSeed(900001);
+        expect(updateSeason).not.toHaveBeenCalled();
+        expect(result).toEqual({
+            ok: false,
+            reason: 'not_found',
+            message: 'Season 900001 not found',
+        });
     });
 
     it('seeds on miss and returns the re-read data', async () => {
