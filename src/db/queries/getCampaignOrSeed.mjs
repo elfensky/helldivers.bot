@@ -1,3 +1,4 @@
+import db from '@/db/db';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 import { getCampaign } from '@/db/queries/getCampaign.mjs';
 import { updateSeason, SEASON_NOT_FOUND } from '@/update/season.mjs';
@@ -23,6 +24,23 @@ export async function getCampaignOrSeed(season = null) {
     const { data, error } = await tryCatch(getCampaign(season));
     if (error) return { ok: false, reason: 'error', stage: 'get-campaign', error };
     if (data) return { ok: true, data };
+
+    // A season above the newest stored one does not exist yet: the poller stores the current
+    // season within one poll. Such a request gets not_found without a call to the game API.
+    if (season !== null) {
+        // If this read fails, the seed below reports the real error.
+        const { data: newest } = await tryCatch(
+            (async () => db.h1_season.aggregate({ _max: { season: true } }))(),
+        );
+        const max = newest?._max?.season;
+        if (max != null && season > max) {
+            return {
+                ok: false,
+                reason: 'not_found',
+                message: `Season ${season} not found`,
+            };
+        }
+    }
 
     const { error: seedError } = await tryCatch(updateSeason(season));
     if (seedError) {
