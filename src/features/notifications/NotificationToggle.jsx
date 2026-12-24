@@ -158,7 +158,10 @@ async function unsubscribeFromPush() {
     const response = await fetch('/api/notifications/subscribe', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ endpoint: subscription.endpoint }),
+        body: JSON.stringify({
+            endpoint: subscription.endpoint,
+            auth: subscription.toJSON().keys?.auth,
+        }),
     });
     const deleteError = httpError('DELETE', response);
     if (deleteError) return { error: deleteError };

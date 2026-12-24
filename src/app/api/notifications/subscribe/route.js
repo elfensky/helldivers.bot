@@ -69,10 +69,9 @@ export async function POST(request) {
                 keys_p256dh: keys.p256dh,
                 keys_auth: keys.auth,
             },
-            update: {
-                keys_p256dh: keys.p256dh,
-                keys_auth: keys.auth,
-            },
+            // The keys of a stored endpoint never change: a browser gets a new endpoint with
+            // new keys.
+            update: {},
         }),
     );
 
@@ -109,10 +108,15 @@ export async function DELETE(request) {
     if (!endpoint || typeof endpoint !== 'string') {
         return errorResponse(400, start, 'Missing endpoint');
     }
+    // The subscribed browser sends the auth key of its subscription. Only that row is removed.
+    const auth = body?.auth;
+    if (!auth || typeof auth !== 'string') {
+        return errorResponse(400, start, 'Missing auth');
+    }
 
     // deleteMany: a missing row (already unsubscribed) is a 0 count, not an error.
     const { error: dbError } = await tryCatch(
-        db.push_subscription.deleteMany({ where: { endpoint } }),
+        db.push_subscription.deleteMany({ where: { endpoint, keys_auth: auth } }),
     );
 
     if (dbError) {

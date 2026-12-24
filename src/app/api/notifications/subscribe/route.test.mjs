@@ -184,7 +184,7 @@ describe('POST /api/notifications/subscribe — success', () => {
         expect(db.push_subscription.upsert).toHaveBeenCalledTimes(1);
     });
 
-    test('upsert is called with endpoint as the where clause and both keys in create + update', async () => {
+    test('upsert creates with both keys and never replaces the keys of a known endpoint', async () => {
         await POST(postJson(validBody));
         expect(db.push_subscription.upsert).toHaveBeenCalledTimes(1);
         expect(db.push_subscription.upsert).toHaveBeenCalledWith({
@@ -194,10 +194,8 @@ describe('POST /api/notifications/subscribe — success', () => {
                 keys_p256dh: validBody.keys.p256dh,
                 keys_auth: validBody.keys.auth,
             },
-            update: {
-                keys_p256dh: validBody.keys.p256dh,
-                keys_auth: validBody.keys.auth,
-            },
+            // No key change for an endpoint that exists.
+            update: {},
         });
     });
 
@@ -266,7 +264,9 @@ describe('DELETE /api/notifications/subscribe', () => {
     });
 
     test('returns 200 + unsubscribed envelope on successful delete', async () => {
-        const res = await DELETE(deleteJson({ endpoint: validBody.endpoint }));
+        const res = await DELETE(
+            deleteJson({ endpoint: validBody.endpoint, auth: validBody.keys.auth }),
+        );
         expect(res.status).toBe(200);
         const body = await res.json();
         expect(body).toEqual({
@@ -276,15 +276,23 @@ describe('DELETE /api/notifications/subscribe', () => {
             data: { unsubscribed: true },
         });
         expect(db.push_subscription.deleteMany).toHaveBeenCalledWith({
-            where: { endpoint: validBody.endpoint },
+            where: { endpoint: validBody.endpoint, keys_auth: validBody.keys.auth },
         });
+    });
+
+    test('returns 400 when the auth key of the subscription is missing', async () => {
+        const res = await DELETE(deleteJson({ endpoint: validBody.endpoint }));
+        expect(res.status).toBe(400);
+        expect(db.push_subscription.deleteMany).not.toHaveBeenCalled();
     });
 
     test('returns 200 when no row matches the endpoint (already unsubscribed)', async () => {
         // deleteMany resolves with count 0 for a missing row; it never throws P2025.
         vi.mocked(db.push_subscription.deleteMany).mockResolvedValue({ count: 0 });
 
-        const res = await DELETE(deleteJson({ endpoint: validBody.endpoint }));
+        const res = await DELETE(
+            deleteJson({ endpoint: validBody.endpoint, auth: validBody.keys.auth }),
+        );
         expect(res.status).toBe(200);
         const body = await res.json();
         expect(body.data).toEqual({ unsubscribed: true });
@@ -296,7 +304,9 @@ describe('DELETE /api/notifications/subscribe', () => {
         );
         const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-        const res = await DELETE(deleteJson({ endpoint: validBody.endpoint }));
+        const res = await DELETE(
+            deleteJson({ endpoint: validBody.endpoint, auth: validBody.keys.auth }),
+        );
         // Lock that delete WAS attempted.
         expect(db.push_subscription.deleteMany).toHaveBeenCalledTimes(1);
         expect(res.status).toBe(500);
