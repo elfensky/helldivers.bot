@@ -146,7 +146,7 @@ th { font-family: Mono, monospace; text-transform: uppercase; border-top: 0; }
 /* new in this mockup */
 .sec { display: flex; flex-direction: column; gap: 12px; }
 .sec > h2 { font-size: var(--h2); }
-summary .n b { white-space: normal; } .msg.plain { border-color: var(--ghost); } .msg.plain b { color: var(--text); }
+summary .n b { white-space: normal; } summary .new { display: inline-block; white-space: nowrap; } .msg.plain { border-color: var(--ghost); } .msg.plain b { color: var(--text); }
 .col:has(details.ch[open]) .btn.main:not(.save) { background: none; border-color: var(--muted); color: var(--text); }
 .dc { max-width: 440px; margin: 40px auto; background: #313338; color: #dbdee1; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
 .dc h1 { font: 700 20px/1.3 Inter, sans-serif; text-transform: none; color: #fff; text-align: center; }
@@ -186,7 +186,7 @@ const dmOff = (main = true) => `<section class="card"><div class="b" style="gap:
 <div><a class="btn ${main ? 'main' : ''}" href="#" data-go="consent">Send me war news</a></div>${note}</div></section>`;
 const dmRow = () => `<section class="card"><div class="row"><span>A message to you when a war is won<small>Discord asks you to add Hellbot to your account</small></span><a class="btn" href="#" data-go="consent">Send me war news</a></div></section>`;
 const dmOn = (fresh) => card({ title: 'Messages to you', sum: 'Sends: War won.', fresh: fresh ? 'Just switched on' : '', open: fresh, body: `
-<div><span class="lab">What should Hellbot send you?</span>${checks([0])}<span class="help">With everything on, expect about 6 messages a day.</span><a class="link small" style="display:inline-flex;min-height:44px;align-items:center" href="#" data-go="discord">Open the conversation in Discord</a></div>
+<div><span class="lab">What should Hellbot send you?</span>${checks([0])}<span class="help">With everything on, expect about 6 messages a day.</span><a class="link small" style="display:inline-flex;min-height:44px;align-items:center" href="#" data-go="discord">Open the conversation in Discord</a><span class="help">If you remove or block Hellbot in Discord, the messages stop and your choices are deleted.</span></div>
 ${foot('The test goes only to you.', 'Stop messages to me', 'dm')}` });
 const chan = (c, i) => card({ title: c.n, fresh: s === 'back-ch' && !i ? 'Just connected' : '', open: s === 'back-ch' && !i, sum: `Posts: ${names(c.on)}.${c.ping === 'Nobody' ? '' : ' Pings a role.'}`, body: `
 <div><span class="lab">What should Hellbot post?</span>${checks(c.on)}</div>
@@ -201,7 +201,9 @@ const chOn = (main) => `<div class="head"><span>2 of 10 channels</span>${add('Ad
 const MSG = {
     back: ['', 'Direct messages are on.', 'Hellbot just sent you the first one. Choose more news if you want, and save.'],
     refused: ['warn', 'Not switched on.', 'Discord did not let Hellbot send you a message. If you blocked Hellbot, unblock it first. Then try again.'],
-    cancelled: ['plain', 'Cancelled.', 'Hellbot sends you nothing.'],
+    cancelled: ['plain', 'Cancelled.', 'Nothing changed.'],
+    failed: ['warn', 'That did not work.', 'Nothing was switched on or connected. Try again in a minute.'],
+    exit: ['plain', 'No messages are on for this account.', 'If Hellbot still messages you, you switched them on with another sign-in. Sign in that way, or remove Hellbot in Discord: User Settings, Authorized Apps.'],
     'back-ch': ['', 'Connected.', 'Choose what Hellbot posts, and save.'],
 };
 const box = (k) => { const m = MSG[k]; return `<div class="msg ${m[0]}" role="${m[0] === 'warn' ? 'alert' : 'status'}"><b>${m[1]}</b> ${m[2]}</div>`; };
@@ -211,9 +213,9 @@ const ended = `<div class="msg" role="status" tabindex="-1"><b>Stopped.</b> Hell
 
 function discord() {
     const on = ['back', 'on', 'all'].includes(s), servers = ['mod', 'all', 'back-ch'].includes(s);
-    const dm = s === 'stopped' ? stopped : s === 'ended' ? ended : on ? dmOn(s === 'back') : servers ? dmRow() : dmOff();
-    return `<div class="intro"><h1>War news in Discord</h1><p>Get a message yourself, post in your server, or do both.</p></div>
-<div class="sec"><h2>Direct messages</h2>${['back', 'refused', 'cancelled'].includes(s) ? box(s) : ''}${dm}</div>
+    const dm = s === 'stopped' ? stopped : s === 'ended' ? ended : on ? dmOn(s === 'back') : servers ? dmRow() : dmOff(s !== 'exit');
+    return `<div class="intro"><h1>War news in Discord</h1><p>Get a message yourself, post in your server, or do both.</p></div>${s === 'failed' ? box(s) : ''}
+<div class="sec"><h2>Direct messages</h2>${['back', 'refused', 'cancelled', 'exit'].includes(s) ? box(s) : ''}${dm}</div>
 <div class="sec" id="servers"><h2>Your servers</h2>${s === 'back-ch' ? box(s) : ''}${servers ? chOn(true) : chOff()}</div>`;
 }
 const account = () => `<h1>Account</h1>

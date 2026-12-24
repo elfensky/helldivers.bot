@@ -73,15 +73,16 @@ servers**. Direct messages come first, because each visitor can use them. A chan
 
 The note says what Discord asks and what ends the messages: "Discord asks you to add Hellbot to your account. It also
 lists 'Create commands', but Hellbot has none. Hellbot does not read your replies. If you remove or block Hellbot in
-Discord, the messages stop." The site cannot tell a player later that a refusal deleted the row, so this line says it
-before.
+Discord, the messages stop." The site cannot tell a player later that a refusal deleted the row, so the page says it
+before. The low row has no space for the note, so the open card repeats the last sentence.
 
 **At most one filled yellow button:**
 
 1. An open card takes the yellow away. In it, **Save** is yellow when there is a change.
 2. Else, if a test found that the messages stopped, **Send me war news**. It is the repair.
 3. Else, with one channel or more, **Add another channel**, as today.
-4. Else, with the messages off, **Send me war news**. Directly after a stop, no button is yellow.
+4. Else, with the messages off, **Send me war news**. After a stop, or when the exit link finds nothing to stop, no
+   button is yellow.
 5. **Add to a server** is always an outline button, because most players cannot use it.
 
 The open card "Messages to you":
@@ -92,11 +93,13 @@ The open card "Messages to you":
   40 days, thus 5.8 a day.
 - A link opens the conversation (`https://discord.com/channels/@me/<channel_id>`), on its own line, 44 px high. It
   shows a player with two Discord accounts which one gets the messages.
+- "If you remove or block Hellbot in Discord, the messages stop and your choices are deleted."
 
 For both sections:
 
 - The result of a connection shows inside its own section. The callback goes to `#messages` or `#servers`, so a
-  moderator sees the new channel without a scroll.
+  moderator sees the new channel without a scroll. `failed` can have an unknown kind, so it shows above both sections.
+- The marks "Just connected" and "Just switched on" do not break over two lines.
 - The titles of the cards become `h3`, below the section titles.
 - **Add to Discord** becomes **Add to a server** in each place (`DiscordSection`, its steps, the removed card and
   `/profile`), because both buttons now add Hellbot to Discord.
@@ -109,29 +112,32 @@ For both sections:
    here with the news you chose."
 3. After a `200`, the row is stored. The page opens the card with the mark "Just switched on".
 
-| Result in `?discord=` | The page says | Shown while |
-|---|---|---|
-| `dm-on` | Direct messages are on. Hellbot just sent you the first one. Choose more news if you want, and save. | the row exists |
-| `dm-refused` | Not switched on. Discord did not let Hellbot send you a message. If you blocked Hellbot, unblock it first. Then try again. | no row |
-| `dm-cancelled` | Cancelled. Hellbot sends you nothing. (Neutral, not orange. The text for channels gets the same look.) | no row |
-| `failed`, for both kinds | That did not work. Nothing was switched on or connected. Try again in a minute. | always |
+| Result in `?discord=` | The page says |
+|---|---|
+| `dm-on`, only while the row exists | Direct messages are on. Hellbot just sent you the first one. Choose more news if you want, and save. |
+| `dm-refused` | Not switched on. Discord did not let Hellbot send you a message. If you blocked Hellbot, unblock it first. Then try again. |
+| `dm-cancelled` | Cancelled. Nothing changed. (Neutral, not orange. The text for channels gets the same look.) |
+| `failed`, for both kinds | That did not work. Nothing was switched on or connected. Try again in a minute. |
 
-`failed` covers a wrong or old `state` (the kind is then unknown), no answer from Discord, code `40003` (too many
+`failed` covers a wrong or old `state`, or one without a known kind, no answer from Discord, code `40003` (too many
 opened conversations), our own rate limit and a database error. If the row cannot be stored after the first message,
 Discord says "on" and the page says that it did not work. This is rare, and GlitchTip gets a report.
 
-If the player switches on again while the row exists, the toggles and `last_war` stay. After a stop or a refusal, the
-defaults return.
+If the player switches on again while the row exists, the toggles and `last_war` stay. If Discord then refuses the
+message, the row of that Discord account is deleted, as at each refusal. After a stop or a refusal, the defaults return.
 
 ### The messages
 
 Each message is the text of `changeText()`, one line per change, as in a channel. Below it is small text with a link:
 "Change or stop these messages". An easy exit in each message is the best protection against **Report Spam**.
 
-- The link goes to `/profile/discord?card=me`, which opens the card.
-- Many players are signed out in the browser of the Discord app. Today the sign-in always returns to `/profile`. The
-  guard of this page therefore sends them to `/sign-in?to=discord`, and the sign-in returns to the open card. `to` is
-  a key in a fixed list, never an address.
+- Many players are signed out in the browser of the Discord app, and today the sign-in always returns to `/profile`.
+  The link therefore goes to `/sign-in?to=discord`. A signed-in player goes from there directly to the open card
+  (`/profile/discord?card=me`), and the others go there after the sign-in. `to` is a key in a fixed list, never an
+  address. The guard of `/profile` does not change: its layout runs it too, and does not know the sub page.
+- If the link finds no row, the player wanted to stop something. The page says: "No messages are on for this account. If
+  Hellbot still messages you, you switched them on with another sign-in. Sign in that way, or remove Hellbot in Discord:
+  User Settings, Authorized Apps."
 - `discordBody()` cuts a text above 2,000 characters. The link is added after the cut, in space that is kept free.
 - The link gets no preview picture (`flags: 4`).
 
@@ -174,13 +180,14 @@ the names and defaults of `discord_webhook`, `last_war`, `connected_at` (new at 
 |---|---|
 | `src/shared/utils/discordApi.mjs` | Three functions: `exchangeIdentity(code, redirectUri)`, `openDm(discordId)`, `sendDm(channelId, body)`. It stays the only file that calls Discord. The header names the second use of the bot token |
 | `src/app/api/discord/connect` and `callback` | The same two routes. The kind is a part of the `state` value: `me.<uuid>` or `channel.<uuid>`. The callback compares the whole value with the HttpOnly cookie, then reads the kind |
-| `src/features/discord/directMessages.mjs` | `storeDirectMessages()`: open, send, store |
+| `src/features/discord/directMessages.mjs` | `storeDirectMessages()`: open, send, store. A database error is reported with its code only, as `storeConnection()` does, because a Prisma message can contain the ID |
 | `src/features/discord/actions.mjs` | Read, save, test and stop for the row of the session user |
 | `src/features/discord/NewsCard.jsx` | The toggles, the status line and the three buttons, taken out of `DiscordChannelForm.jsx`. Texts, actions, event names and extra fields come in as props. It holds no condition about its user. The "removed" and "stopped" views stay with the two callers |
 | `src/update/discordNotifier.mjs` | The choice "what does this row want" becomes one exported function. It returns the wanted changes and the newest war result in the list. Both Discord senders use it |
 | `src/update/directNotifier.mjs` | The third sender |
 | `src/app/api/h1/update/route.js` | One line: `after(() => notifyDirect(changes))` |
-| `src/features/account/`, `src/app/sign-in/` | The guard and the sign-in page know the target `discord`. The data export contains the row |
+| `src/app/sign-in/page.jsx` | Reads `to` and the session on the server. The buttons move to a client component beside it |
+| `src/features/account/actions.mjs` | The data export contains the row |
 | `src/shared/utils/initializeEnv.mjs` | One warning at start if the bot token is missing |
 
 One callback route means no new redirect URL in the Discord portal.
@@ -198,41 +205,51 @@ work in progress, as `announcing` is, and not poller state. The durable state is
 - A list with only war results is dropped while a run is active. The next poll brings it again.
 - Each run catches and reports its own error, so an error never stops the runs after it.
 
-**A run** repeats these steps until no row is left:
+**A run:**
 
-1. Read the next 10 rows, in the order of `user_id`. Each batch is read directly before it is sent, so a player who
-   just stopped gets nothing more. The query takes rows with a toggle for something in the list, or with an older
-   `last_war` than its newest result. It only makes the read small. The shared function decides.
-2. Send them at the same time.
+1. Read the IDs of the rows that can need this list, and shuffle them. A row can need it if it has a toggle for a change
+   that is not a war result, or an older `last_war` than the newest result. War results are in the list on each poll, so
+   their toggle does not count here. Without this rule, each poll would read all players.
+2. Take the next 10 IDs and read their rows directly before the send, so a player who just stopped gets nothing more.
+   The shared function decides what each row wants. Send the messages at the same time.
 3. Write the marks: `last_war` moves for each row that is done with the war result. That is also a row with "War won"
    off, so that an old result does not come when the player switches it on later. A crash can thus repeat at most one
    batch.
-4. Wait until one second has passed since the batch before. 1,000 messages take about 100 seconds.
+4. Do the check below. Then wait until one second has passed since the send before, and continue with step 2. 1,000
+   messages take about 100 seconds.
 
 | Answer | What happens to the row |
 |---|---|
 | `2xx` | Sent. Done |
-| `403` with code `50278` or `50007` | Refused. The row is deleted, see below |
-| No answer, `5xx`, or `429` with a wait of 5 seconds or less | It stays. The next poll tries a war result again |
-| Anything else, such as `400` or `404` | Done, and not tried again. GlitchTip gets one report for each run, without an ID |
+| `403` with code `50278` or `50007` | Refused. The row is deleted when the run is complete |
+| No answer, `5xx`, another `403`, or `429` with a wait of 5 seconds or less | It stays. The next poll tries a war result again. A `403` can be a temporary block, as for a channel |
+| Anything else, such as `400` or `404` | Not tried again: done when the run is complete. GlitchTip gets one report for each run, without an ID |
 
 The body of a `403` decides, not the status. Zod validates it.
 
-**When a run ends early:**
+**One check protects the players and the address.** Look at the last 30 messages of the run. If more than 5 of them, and
+more than half, got no `2xx`, then something is wrong on our side or at Discord. The run ends, and no refused or unknown
+row changes. A wrong setting thus deletes nobody, also when some players still get their message through a shared server
+(case 4a of the test). The limit of the check: if half or more still get it, the others are deleted.
 
-- `401`: the token is wrong. One report.
-- `429` with a wait of more than 5 seconds: no run starts before that time. Lists that arrive in the pause are
-  dropped, so old battles do not come later in a burst. War results come again with each poll.
-- The first 30 messages without one `2xx`: something is wrong on our side or at Discord. One report. The next poll
-  starts with at most 30 calls again. That is 900 in 10 minutes, and Discord blocks an address after 10,000 refused
-  calls. Sign-in and the channels use the same address.
+- If each call is refused, the run ends after 10 calls. That is 300 in 10 minutes. A run that continues has at most
+  about half of its calls refused, thus 3,000. Discord blocks an address after 10,000. Sign-in and the channels use the
+  same address.
+- The shuffle keeps a group of refusing players from blocking the others: the next poll starts with other rows.
+- More than 5 players who all refuse can thus wait together. The next run in which most players get their message deletes
+  them. One player who leaves is deleted in the same run.
 
-**A wrong setting must not delete all players.** Refused rows are deleted after a batch only if the run has had at
-least one `2xx`. Until then they wait. A run that reaches its end without a `2xx` deletes them if there are 5 or fewer,
-else it deletes none and sends one report. The delete compares `connected_at` with the value that was read, so a player
-who switched on again in the meantime keeps the row.
+**A run also ends early:**
 
-Each run with messages writes one log line with the numbers sent, refused and waiting. Without
+- At a `401`: the token is wrong.
+- At a `429` with a wait of more than 5 seconds. No run starts before that time. Each run checks this at its start and
+  drops its list, so old battles do not come later in a burst. War results come again with each poll.
+
+In both cases too, no refused or unknown row changes. A run that ends early sends one report, and the next one only after
+a `2xx`. If Discord just does not answer, there is no report, because that is expected.
+
+The delete compares `connected_at` with the value that was read, so a player who switched on again in the meantime keeps
+the row. Each run with messages writes one log line with the numbers sent, refused and waiting. Without
 `AUTH_DISCORD_BOT_TOKEN`, the page does not show the section and the sender does nothing.
 
 **Accepted:** the pause and the queue are per process, so a restart loses battles that wait. If the lease moves while
@@ -253,7 +270,8 @@ message is better than a lost victory.
 - Data stored: Discord user ID, conversation ID, choices, `last_war`, date. Purpose: to send the news that the player
   asked for (Article 6(1)(b)). Receiver: Discord Inc., United States.
 - `/legal`: a paragraph for direct messages, the third-party sentence, the retention text (deleted on stop, on account
-  deletion, and at the first refusal), and the purpose of the cookie `discord_oauth_state`.
+  deletion, and at the first refusal), and the purpose of the cookie `discord_oauth_state`. It also says that Hellbot
+  stays on the Discord account until the player removes it there.
 - The builder searches DPOLens first and puts the "Personal data" line in the PR.
 
 ## Left to the builder
@@ -275,12 +293,17 @@ These points are not tested. Each can change the flow or a text, so they come be
 
 ## Checks before release
 
-- Unit tests of the sender: a refusal deletes the row and a `5xx` does not; 30 refusals without a success end the run
-  and delete nothing; one bad row does not stop the rows after it; a run that ends early keeps its marks; a row with
-  "War won" off gets its mark; two lists in a row give two runs and one message for a war result; a run that throws does
-  not stop the next; a row that is connected again during the run stays.
+- Unit tests of the sender, answers: a refusal deletes the row; a `5xx` and another `403` keep the row and its mark; one
+  row with a `404` does not stop the rows after it, and is not tried again.
+- Unit tests of the check: 6 refusals in 10 messages end the run and change nothing; 30 answers `400` move no mark; 5
+  refusals and nothing else delete 5 rows; 10 refusals in 100 messages delete 10 rows.
+- Unit tests of the run: one that ends early keeps the marks of its `2xx`; a row with "War won" off gets its mark; a list
+  with only a known result reads no rows; two lists in a row give two runs and one message for a war result; a run that
+  throws does not stop the next; a list that waited when a pause started is dropped; a row that is connected again
+  during the run stays.
 - Unit tests of the connection: a second one leaves one row and keeps the toggles; a wrong `state` stores nothing; the
   kind comes only from a `state` that matches the cookie; `to` accepts only its key.
+- The exit link in a browser that is signed out, and in one that is signed in.
 - On localhost with the live application and the account of Andrei: on, first message, test, change, stop, block, remove.
 - The page at 390 px and on a computer, with the keyboard and a screen reader, and the visual baselines.
 - Public docs: notifications, database, data-flow, architecture and authentication.
