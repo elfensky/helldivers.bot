@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Discord direct messages: every state</title>
+<style>
+@font-face { font-family: Inter; src: url(../../2026-12-23-profile-redesign-design/mockup/inter.woff2); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+body { font: 15px/1.5 Inter, sans-serif; background: #0b0b0b; color: #ddd; padding: 16px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin-bottom: 8px; }
+.g { display: flex; flex-wrap: wrap; gap: 6px; }
+button { font: 600 14px Inter, sans-serif; min-height: 40px; padding: 6px 14px; background: #1c1b1b; color: #ddd; border: 1px solid #555; cursor: pointer; }
+button[aria-pressed=true] { background: #ffe000; color: #131313; border-color: #ffe000; }
+#note { max-width: 100ch; margin: 8px 0 14px; }
+.v { display: flex; gap: 20px; align-items: flex-start; }
+.v div { font-size: 13px; color: #aaa; }
+iframe { border: 1px solid #444; background: #131313; display: block; margin-top: 4px; }
+#dw { overflow: hidden; }
+#d { width: 1280px; height: 1100px; transform-origin: 0 0; }
+#m { width: 390px; height: 800px; }
+</style>
+</head>
+<body>
+<div class="bar">
+    <div class="g" id="o"></div>
+</div>
+<p id="note"></p>
+<div class="v"><div>Phone, 390 px<iframe id="m" title="Phone"></iframe></div><div style="flex:1;min-width:0">Computer, 1280 px (made smaller to fit)<div id="dw"><iframe id="d" title="Computer"></iframe></div></div></div>
+<script>
+const U = { new: 'Nothing on', consent: "Discord's question", back: 'Just switched on', on: 'On', mod: 'Two servers, messages off', all: 'Both on', refused: 'Discord refused', stopped: 'Test finds it stopped', ended: 'Player stopped it', 'account': 'Account, off', 'account-on': 'Account, on', discord: 'The messages in Discord' };
+let u = new URLSearchParams(location.search).get('s') ?? 'new';
+const fit = () => { const w = document.getElementById('dw').clientWidth, s = Math.min(1, w / 1280), d = document.getElementById('d'); d.style.transform = `scale(${s})`; document.getElementById('dw').style.height = 1110 * s + 'px'; };
+function draw() {
+    document.getElementById('o').replaceChildren(...Object.entries(U).map(([k, l]) => { const b = document.createElement('button'); b.textContent = l; b.setAttribute('aria-pressed', k === u); b.onclick = () => { u = k; draw(); }; return b; }));
+    document.getElementById('note').textContent = 'You can click in both windows. All names are invented.';
+    for (const id of ['d', 'm']) document.getElementById(id).src = `page.html?s=${u}`;
+    fit();
+}
+draw(); addEventListener('resize', fit);
+</script>
+</body>
+</html>

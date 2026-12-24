@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Discord direct messages mockup</title>
+<style>
+@font-face { font-family: Grotesk; src: url(../../2026-12-23-profile-redesign-design/mockup/grotesk.woff2); font-weight: 300 700; }
+@font-face { font-family: Inter; src: url(../../2026-12-23-profile-redesign-design/mockup/inter.woff2); font-weight: 100 900; }
+@font-face { font-family: Mono; src: url(../../2026-12-23-profile-redesign-design/mockup/mono.woff2); font-weight: 400; }
+@font-face { font-family: Mono; src: url(../../2026-12-23-profile-redesign-design/mockup/monob.woff2); font-weight: 700; }
+:root {
+    --primary: #ffe000; --danger: #ff0000; --success: #22c55e; --warning: #f97316;
+    --s0: #131313; --s1: #1c1b1b; --s2: #201f1f; --s3: #2a2a2a;
+    --text: hsl(0 0% 80%); --soft: hsl(0 0% 80% / 0.75); --muted: hsl(0 0% 46%); --ghost: rgba(255, 255, 255, 0.15);
+    --h1: clamp(1.5rem, 1rem + 2vw, 2.5rem); --h2: clamp(1.125rem, 0.9rem + 1.2vw, 1.75rem);
+    --h3: clamp(0.875rem, 0.75rem + 0.5vw, 1.125rem); --body: clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
+    --small: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+}
+* { box-sizing: border-box; margin: 0; border-radius: 0; }
+html { background: #131313; }
+html::before { content: ''; position: fixed; inset: 0; z-index: -1; background: linear-gradient(rgba(19,19,19,.85), rgba(19,19,19,.85)), url(../../2026-12-23-profile-redesign-design/mockup/background.webp) center / cover; }
+body { font: 400 var(--body)/1.5 Inter, Arial, sans-serif; color: var(--text); }
+h1, h2, h3 { font-family: Grotesk, sans-serif; text-transform: uppercase; font-weight: 700; }
+h1 { font-size: var(--h1); line-height: 1.1; }
+h2 { font-size: var(--h3); line-height: 1.3; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.gutters { width: 100%; padding-inline: max(clamp(1rem, 4vw, 1.5rem), (100% - 84rem) / 2); }
+
+/* site header and bottom bar, as they are today */
+header { height: 50px; background: var(--s1); border-bottom: 1px solid var(--ghost); display: flex; align-items: center; justify-content: space-between; }
+header .logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: var(--h2); color: #fff; text-decoration: none; white-space: nowrap; }
+header .logo img { width: 24px; }
+header nav { display: flex; gap: 12px; align-items: center; font-size: var(--small); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+header nav span.d { display: none; }
+.dot { width: 24px; height: 24px; border-radius: 50%; background: #bbb; }
+.avatar { border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; background: #3b2f76; flex: none; }
+header .avatar { width: 28px; height: 28px; font-size: 11px; box-shadow: 0 0 0 2px var(--primary); }
+.bottom { position: fixed; inset: auto 0 0; height: 48px; background: var(--s1); border-top: 1px solid var(--ghost); display: grid; grid-template-columns: repeat(4, 1fr); align-items: center; text-align: center; font-size: 12px; text-transform: uppercase; color: var(--muted); }
+@media (min-width: 768px) {
+    header { height: 80px; background: none; border: 0; }
+    header .logo img { width: 32px; }
+    header nav span.d { display: inline; }
+    .bottom { display: none; }
+}
+
+main { padding-block: 20px 80px; }
+.col { max-width: 48rem; margin-inline: auto; display: flex; flex-direction: column; gap: 24px; }
+.col.wide { max-width: none; }
+
+/* who is signed in */
+.who { display: flex; align-items: center; gap: 12px; }
+.who .avatar { width: 44px; height: 44px; font-size: 18px; }
+.who b { display: block; line-height: 1.3; }
+.who div { min-width: 0; flex: 1; }
+.who small { font-size: var(--small); color: var(--soft); overflow-wrap: anywhere; }
+.tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--ghost); }
+.tabs a { min-height: 44px; display: flex; align-items: center; text-decoration: none; text-transform: uppercase; letter-spacing: .05em; font-size: var(--small); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.tabs a:hover { color: var(--primary); }
+.tabs a[aria-current] { color: var(--primary); border-color: var(--primary); }
+.tabs a.end { margin-left: auto; }
+.intro { max-width: 65ch; }
+.intro h1 + p { margin-top: 8px; }
+.soft { color: var(--soft); }
+.small { font-size: var(--small); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; font: 600 var(--body) Inter, sans-serif; border: 1px solid var(--muted); background: none; color: var(--text); cursor: pointer; text-decoration: none; }
+.btn:hover { border-color: var(--primary); color: var(--primary); }
+.btn.main { background: var(--primary); border-color: var(--primary); color: var(--s0); }
+.btn.main:hover { background: none; color: var(--primary); }
+.btn.bad { border-color: var(--danger); background: rgba(40, 0, 0, .8); color: var(--danger); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.quiet { background: none; border: 0; font: 400 var(--body) Inter, sans-serif; color: var(--text); text-decoration: underline; cursor: pointer; min-height: 44px; min-width: 44px; padding: 0; }
+.quiet:hover { color: var(--primary); }
+a.link { color: var(--primary); text-decoration: underline; }
+
+.card { border: 1px solid var(--ghost); background: var(--s1); }
+.card > .t { padding: 12px 16px; border-bottom: 1px solid var(--ghost); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.card > .b { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.sect .b { padding: 16px; }
+.card.danger { border-right: 6px solid var(--danger); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--ghost); }
+.row:first-child, .t + .row { border-top: 0; }
+.row small { display: block; font-size: var(--small); color: var(--soft); }
+.msg { border: 1px solid var(--success); background: var(--s1); padding: 12px 16px; }
+.msg b { color: var(--success); }
+.msg.warn { border-color: var(--warning); } .msg.warn b { color: var(--warning); }
+
+/* list head */
+.head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.list { display: flex; flex-direction: column; gap: 12px; }
+
+/* one channel */
+details.ch { border: 1px solid var(--ghost); background: var(--s1); }
+details.ch > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto 6px; align-items: stretch; }
+summary::-webkit-details-marker { display: none; }
+details.ch > summary:hover { background: var(--s2); }
+summary .n { padding: 12px 0 12px 16px; min-width: 0; }
+summary .n b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+summary .n small { font-size: var(--small); color: var(--soft); display: block; }
+summary .n small.w { color: var(--warning); }
+summary .pm { padding: 0 16px; font: 700 var(--h2) Mono, monospace; color: var(--primary); display: flex; align-items: center; }
+summary .pm::before { content: '+'; } details[open] > summary .pm::before { content: '−'; }
+summary .new { background: var(--primary); color: var(--s0); font: 700 var(--small) Mono, monospace; padding: 1px 6px; margin-left: 6px; text-transform: uppercase; vertical-align: middle; }
+.rail { background: var(--ghost); } details[open] > summary .rail { background: var(--primary); } details.ch > summary .rail.warn { background: var(--warning); }
+.col:has(details.ch[open]) .head .btn.main { background: none; color: var(--primary); }
+.help { margin-top: 4px; } .t + .kv, .b + .row { border-top: 0; }
+.col.wide > .who, .col.wide > .tabs { width: 100%; max-width: 48rem; margin-inline: auto; }
+::placeholder { color: var(--soft); opacity: 1; }
+@media (min-width: 640px) { .who .btn { display: none; } }
+.form { border-top: 1px solid var(--ghost); padding: 16px; display: flex; flex-direction: column; gap: 20px; }
+.form .lab { font-weight: 600; margin-bottom: 8px; display: block; }
+.checks { display: grid; gap: 4px 16px; }
+.checks label { display: flex; gap: 10px; min-height: 44px; padding: 4px 0; cursor: pointer; }
+.checks small, .help { display: block; font-size: var(--small); color: var(--soft); }
+input[type=checkbox] { appearance: none; width: 20px; height: 20px; border: 1px solid var(--muted); background-clip: content-box; padding: 3px; margin-top: 2px; flex: none; cursor: pointer; }
+input[type=checkbox]:checked { border-color: var(--primary); background-color: var(--primary); }
+.two { display: grid; gap: 16px; }
+input[type=text], select { width: 100%; min-height: 44px; border: 1px solid var(--muted); background: var(--s2); color: var(--text); padding: 8px 12px; font: 400 var(--body) Inter, sans-serif; }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; border-top: 1px solid var(--ghost); padding-top: 16px; }
+.foot .quiet { margin-left: auto; }
+.state { flex-basis: 100%; font-size: var(--small); color: var(--soft); }
+.state.dirty { color: var(--warning); } .state.ok { color: var(--success); }
+@media (max-width: 639px) { .card h2 { font-size: 1.125rem; } }
+@media (min-width: 640px) { .checks { grid-template-columns: 1fr 1fr; } .two { grid-template-columns: 1fr 1fr; } }
+
+.steps { list-style: none; padding: 0; counter-reset: s; display: grid; gap: 8px; }
+.steps li { counter-increment: s; display: flex; gap: 10px; }
+.steps li::before { content: counter(s); font: 700 var(--body) Mono, monospace; color: var(--primary); }
+.say { border: 1px solid var(--ghost); background: var(--s2); padding: 12px; }
+.say b.bot { color: #fff; } .say .tag { background: var(--s3); color: var(--text); font-size: var(--small); padding: 1px 4px; margin-left: 4px; }
+
+.make { display: flex; flex-direction: column; gap: 12px; }
+@media (min-width: 640px) { .make { flex-direction: row; align-items: end; } .make > div { flex: 1; } }
+.mono { font-family: Mono, monospace; }
+.sect > summary { list-style: none; cursor: pointer; padding: 12px 16px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.sect > summary h2 { display: inline; }
+.sect > summary .pm { padding: 0; }
+table { width: 100%; border-collapse: collapse; } td:last-child { position: sticky; right: 0; background: var(--s1); text-align: right; } td, th { padding: 10px 16px; text-align: left; border-top: 1px solid var(--ghost); font-size: var(--small); white-space: nowrap; }
+th { font-family: Mono, monospace; text-transform: uppercase; border-top: 0; }
+.grid3 { display: grid; gap: 12px; } @media (min-width: 768px) { .grid3 { grid-template-columns: repeat(3, 1fr); } }
+.kv { display: flex; justify-content: space-between; padding: 10px 16px; border-top: 1px solid var(--ghost); font-size: var(--small); } .kv b { color: var(--primary); }
+.scroll { overflow-x: auto; }
+
+/* new in this mockup */
+.sec { display: flex; flex-direction: column; gap: 12px; }
+.sec > h2 { font-size: var(--h2); }
+.legal { max-width: 65ch; }
+.dc { max-width: 440px; margin: 40px auto; background: #313338; color: #dbdee1; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.dc h1 { font: 700 20px/1.3 Inter, sans-serif; text-transform: none; color: #fff; text-align: center; }
+.dc ul { padding-left: 20px; } .dc .bar { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+.dc button { min-height: 44px; padding: 8px 20px; font: 600 15px Inter, sans-serif; border: 0; cursor: pointer; background: #5865f2; color: #fff; }
+.dc button.no { background: none; color: #dbdee1; }
+.dc .note { font-size: 13px; color: #b5bac1; }
+.dm { background: #313338; color: #dbdee1; padding: 16px; display: flex; flex-direction: column; gap: 18px; }
+.dm .m { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; } .dm img { width: 40px; border-radius: 50%; background: #131313; }
+.dm b { color: #fff; } .dm .sub { font-size: 13px; color: #b5bac1; } .dm a { color: #00a8fc; }
+</style>
+</head>
+<body>
+<header class="gutters">
+    <a class="logo" href="#"><img src="../../2026-12-23-profile-redesign-design/mockup/logo.webp" alt="" />Helldivers Bot</a>
+    <nav>
+        <span class="d">● Live</span><span class="d">Archives</span><span class="d">Stats</span><span class="d">Docs</span>
+        <span class="avatar" id="hav"></span><span class="d">Sign out</span>
+    </nav>
+</header>
+<main class="gutters" id="main"></main>
+<div class="bottom"><span>● Live</span><span>Archives</span><span>Stats</span><span>Docs</span></div>
+<script>
+const S = new URLSearchParams(location.search).get('s') ?? 'new';
+let s = S;
+const T = [['War won', 'All three factions are defeated'], ['War lost', 'Super Earth falls'], ['War started', 'A new war begins'], ['Factions', 'A faction joins the war or falls'], ['Battles', 'An attack or defence starts or ends'], ['Sectors', 'A sector is captured or lost']];
+const CH = [{ n: 'Clan server, #war-news', on: [0, 1, 2], ping: '@Helldivers' }, { n: 'Friends, #general', on: [0, 4], ping: 'Nobody' }];
+const names = (on) => on.map((i) => T[i][0]).join(', ');
+const checks = (on) => `<div class="checks">${T.map(([a, b], i) => `<label><input type="checkbox" ${on.includes(i) ? 'checked' : ''}/><span>${a}<small>${b}</small></span></label>`).join('')}</div>`;
+const card = ({ title, sum, fresh, open, body }) => `<details class="ch" name="ch" ${open ? 'open' : ''}><summary><span class="n"><b>${title}${fresh ? ` <span class="new">${fresh}</span>` : ''}</b><small>${sum}</small></span><span class="pm" aria-hidden="true"></span><span class="rail"></span></summary><div class="form">${body}</div></details>`;
+const foot = (idle, stop, kind) => `<div class="foot"><span class="state" role="status">${idle}</span><button class="btn save">Save</button><button class="btn test" data-kind="${kind}">Send a test</button><button class="quiet stop" data-kind="${kind}">${stop}</button></div>`;
+
+const say = '<div class="say"><b class="bot">Hellbot</b><span class="tag">APP</span><br/><b>War 161 is won</b> All enemy factions are defeated. Super Earth prevails.</div>';
+const dmOff = () => `<section class="card"><div class="b" style="gap:12px">
+<p>Hellbot messages you when a war is won. You can switch on more news. No server is necessary.</p>
+<div><a class="btn main" href="#" data-go="consent">Send me war news</a></div>
+<p class="small soft">Discord asks you to add Hellbot to your account. Hellbot cannot read your messages.</p></div></section>`;
+const dmOn = (fresh) => card({ title: 'Messages to you', sum: 'Sends: War won.', fresh: fresh ? 'New' : '', open: fresh, body: `
+<div><span class="lab">What should Hellbot send you?</span>${checks([0])}<span class="help">With everything on, expect about 6 messages a day. <a class="link" href="#" data-go="discord">Open the conversation in Discord</a></span></div>
+${foot('The test goes only to you.', 'Stop messages to me', 'dm')}` });
+const chan = (c) => card({ title: c.n, sum: `Posts: ${names(c.on)}.${c.ping === 'Nobody' ? '' : ' Pings a role.'}`, body: `
+<div><span class="lab">What should Hellbot post?</span>${checks(c.on)}</div>
+<div class="two"><div><label class="lab">Who gets a ping?</label><select><option>${c.ping}</option></select><span class="help">Only when a war is won or lost.</span></div><div><label class="lab">Name on this page</label><input type="text" value="${c.n}"/><span class="help">Only you see this name.</span></div></div>
+${foot('The test goes to this channel only.', 'Stop news in this channel', 'ch')}` });
+const add = (text, main) => `<a class="btn ${main ? 'main' : ''}" href="#">${text}</a>`;
+const chOff = (main) => `<section class="card"><div class="b" style="gap:12px">
+<p>Hellbot posts in a channel of your choice, and can ping a role when a war is won or lost.</p>
+<div>${add('Add to a server', main)}</div>
+<p class="small soft">It must be your server, or the owner must give you the permission Manage Server.</p></div></section>`;
+const chOn = (main) => `<div class="head"><span>2 of 10 channels</span>${add('Add another channel', main)}</div><div class="list">${CH.map(chan).join('')}</div><p class="small soft">Keep Hellbot in your server. If you remove it, the announcements stop, and you must connect the channel again.</p>`;
+const MSG = {
+    back: ['', 'Direct messages are on.', 'Hellbot just sent you the first one. Choose more news if you want, and save.'],
+    refused: ['warn', 'Not switched on.', 'Discord did not let Hellbot send you a message. If you blocked Hellbot, unblock it and try again.'],
+    cancelled: ['warn', 'Cancelled.', 'Hellbot sends you nothing.'],
+};
+const stopped = '<div class="msg warn" role="alert"><b>Direct messages are off.</b> Discord does not let Hellbot message you any more. You removed or blocked Hellbot. To get news again, switch it on here.<div style="margin-top:12px"><a class="btn" href="#" data-go="consent">Send me war news</a></div></div>';
+const ended = '<div class="msg" role="status"><b>Stopped.</b> Hellbot sends you nothing more. It stays on your Discord account until you remove it there: User Settings, Authorized Apps.<div style="margin-top:12px"><a class="btn" href="#" data-go="consent">Send me war news</a></div></div>';
+
+function discord() {
+    const on = ['back', 'on', 'all'].includes(s), servers = ['mod', 'all'].includes(s);
+    const m = MSG[s];
+    const dm = s === 'stopped' ? stopped : s === 'ended' ? ended : on ? dmOn(s === 'back') : dmOff();
+    const off = !on && s !== 'stopped' && s !== 'ended';
+    return `<div class="intro"><h1>War news in Discord</h1><p>Get a message yourself, post in your server, or do both.</p></div>
+${m ? `<div class="msg ${m[0]}" role="${m[0] ? 'alert' : 'status'}"><b>${m[1]}</b> ${m[2]}</div>` : ''}
+${off && !servers ? say : ''}
+<div class="sec"><h2>Direct messages</h2>${dm}</div>
+<div class="sec"><h2>Your servers</h2>${servers ? chOn(!off) : chOff(!off)}</div>`;
+}
+const account = () => `<h1>Account</h1>
+<section class="card"><div class="t"><h2>War news in Discord</h2></div><div class="row"><span>Direct messages<small>${s === 'account-on' ? 'On' : 'Off. Hellbot can message you when a war is won'}</small></span></div><div class="row"><span>Your servers<small>${s === 'account-on' ? '2 channels are connected' : 'No channel is connected'}</small></span></div><div class="b" style="border-top:1px solid var(--ghost)"><div><a class="btn main" href="#" data-go="${s === 'account-on' ? 'all' : 'new'}">${s === 'account-on' ? 'Manage' : 'Set up war news'}</a></div></div></section>
+<section class="card"><div class="t"><h2>For developers</h2></div><div class="row"><span>API keys<small>0 of 5 in use</small></span><a class="btn" href="#">Open</a></div></section>`;
+const consent = () => `<div class="dc"><p class="note" style="text-align:center">Discord's own page. The exact words are Discord's and can differ.</p><h1>Hellbot wants to access your Discord account</h1><p>This will allow Hellbot to:</p><ul><li>Access your username, avatar and banner</li><li>Create commands</li><li>Send you direct messages</li></ul><div class="bar"><button class="no" data-go="cancelled">Cancel</button><button data-go="back">Authorize</button></div></div>`;
+const foot2 = '<span class="sub"><a href="#">Change or stop these messages</a></span>';
+const m = (time, text) => `<div class="m"><img src="../../2026-12-23-profile-redesign-design/mockup/logo.webp" alt=""/><div><b>Hellbot</b> <span class="sub">APP · ${time}</span><br/>${text}<br/>${foot2}</div></div>`;
+const inbox = () => `<div class="dm">${m('Today at 14:02', '<b>War news is on</b> Hellbot messages you here when a war is won.')}${m('Today at 15:14', '<b>War 163 is won</b> All enemy factions are defeated. Super Earth prevails.')}</div>`;
+
+const P = ['TR', 'Tobias Reyes', '#6b3a2e', 'tobias@example.com'];
+document.querySelectorAll('.avatar').forEach((a) => { a.textContent = P[0]; a.style.background = P[2]; });
+function draw() {
+    const acc = s.startsWith('account'), el = document.getElementById('main');
+    const shell = s === 'consent' || s === 'discord';
+    document.querySelectorAll('header, .bottom').forEach((x) => (x.hidden = shell, x.style.display = shell ? 'none' : ''));
+    el.innerHTML = shell ? (s === 'consent' ? consent() : inbox()) : `<div class="col"><div class="who"><span class="avatar" style="background:${P[2]}">${P[0]}</span><div><b>${P[1]}</b><small>${P[3]}</small></div><button class="btn">Sign out</button></div>
+<nav class="tabs" aria-label="Profile"><a href="#" data-go="account" ${acc ? 'aria-current="page"' : ''}>Account</a><a href="#" data-go="new" ${acc ? '' : 'aria-current="page"'}>Discord</a><a href="#">API keys</a></nav>${acc ? account() : discord()}</div>`;
+    scrollTo(0, 0);
+}
+draw();
+document.addEventListener('click', (e) => {
+    const a = e.target.closest('a, button');
+    if (a?.tagName === 'A') e.preventDefault();
+    if (a?.dataset.go) { s = a.dataset.go; draw(); return; }
+    if (e.target.matches('.save')) { const f = e.target.closest('.form'), d = f.closest('details'); mark(f, 'Saved. Hellbot now uses these settings.', 'ok', false); const on = [...f.querySelectorAll('input[type=checkbox]')].flatMap((c, i) => (c.checked ? [i] : [])); d.querySelector('summary small').textContent = on.length ? `${d.querySelector('[data-kind=dm]') ? 'Sends' : 'Posts'}: ${names(on)}.` : 'Sends nothing. Choose at least one kind of news.'; }
+    if (e.target.matches('.test')) mark(e.target.closest('.form'), e.target.dataset.kind === 'dm' ? 'Test sent. Look in your Discord messages.' : 'Test sent. Look in your channel.', 'ok', false);
+    if (e.target.matches('.stop')) { if (e.target.dataset.kind === 'dm') { s = 'ended'; draw(); } else e.target.closest('.ch').remove(); }
+});
+document.addEventListener('input', (e) => { const f = e.target.closest('.form'); if (f) mark(f, 'Not saved yet. Save first, then you can send a test.', 'dirty', true); });
+function mark(f, text, cls, dirty) { const x = f.querySelector('.state'); x.textContent = text; x.className = 'state ' + cls; f.querySelector('.save').classList.toggle('main', dirty); f.querySelector('.test').disabled = dirty; }
+</script>
+</body>
+</html>
