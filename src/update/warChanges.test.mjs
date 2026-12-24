@@ -267,6 +267,15 @@ describe('sector changes', () => {
         ]);
     });
 
+    test('a defence with a region number far above the map gives no long list', () => {
+        const { changes, fronts } = detect(
+            war163(row(1, 'active', 480), [defend('active', 2_000_000)]),
+            baseline({ status: 'active', held: 5 }),
+        );
+        expect(fronts.factions[1].held).toBeLessThanOrEqual(10);
+        expect(changes.length).toBeLessThan(20);
+    });
+
     test('a defence that starts and is won gives no sector change', () => {
         const during = detect(
             war163(row(1, 'active', 480), [defend('active')]),

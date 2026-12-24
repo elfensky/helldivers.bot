@@ -77,7 +77,9 @@ function nextFront(row, prev, attack) {
     // An attack takes points from its sector at once, but the sector falls only when the
     // defence is lost. Until then it keeps its owner; the sectors behind it are held.
     if (held !== null && attack.region > 0)
-        held = Math.min(attack.region, Math.max(attack.region - 1, held));
+        // SECTOR_COUNT bounds the result: the loops of diffFront run once for each sector, and a
+        // stored region number can be wrong.
+        held = Math.min(SECTOR_COUNT, attack.region, Math.max(attack.region - 1, held));
     return { status: row.status, held };
 }
 
