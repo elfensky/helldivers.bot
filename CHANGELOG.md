@@ -5,7 +5,7 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
-## Unreleased
+## 0.104.0 - 2026-12-24
 
 - **New:** Your profile has its own pages for your account, Discord and API keys, with a row of links between them.
 - **New:** On a phone, your profile picture in the top bar opens your profile.
