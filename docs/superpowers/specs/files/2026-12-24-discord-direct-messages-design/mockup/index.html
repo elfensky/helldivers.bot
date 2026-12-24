@@ -28,7 +28,7 @@ iframe { border: 1px solid #444; background: #131313; display: block; margin-top
 <p id="note"></p>
 <div class="v"><div>Phone, 390 px<iframe id="m" title="Phone"></iframe></div><div style="flex:1;min-width:0">Computer, 1280 px (made smaller to fit)<div id="dw"><iframe id="d" title="Computer"></iframe></div></div></div>
 <script>
-const U = { new: 'Nothing on', consent: "Discord's question", back: 'Just switched on', on: 'On', mod: 'Two channels, messages off', 'back-ch': 'Channel just connected', all: 'Both on', refused: 'Discord refused', cancelled: 'Cancelled', stopped: 'Test finds it stopped', ended: 'Player stopped it', 'account': 'Account, off', 'account-on': 'Account, on', discord: 'The messages in Discord' };
+const U = { new: 'Nothing on', consent: "Discord's question", back: 'Just switched on', on: 'On', mod: 'Two channels, messages off', 'back-ch': 'Channel just connected', all: 'Both on', refused: 'Discord refused', cancelled: 'Cancelled', failed: 'Did not work', exit: 'Exit link, nothing on', stopped: 'Test finds it stopped', ended: 'Player stopped it', 'account': 'Account, off', 'account-on': 'Account, on', discord: 'The messages in Discord' };
 let u = new URLSearchParams(location.search).get('s') ?? 'new';
 const fit = () => { const w = document.getElementById('dw').clientWidth, s = Math.min(1, w / 1280), d = document.getElementById('d'); d.style.transform = `scale(${s})`; document.getElementById('dw').style.height = 1110 * s + 'px'; };
 function draw() {
