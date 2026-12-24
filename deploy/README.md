@@ -31,8 +31,9 @@ green `develop` build (`bump-staging-tag` in `../.github/workflows/build-staging
   #517): `worker_heartbeat.holder_id` names it, `lease_until` is renewed every poll (60 s TTL), and
   the others answer `200 { role: 'standby' }`. The admin dashboard's "Poller" card shows the host.
   Kill the holder's task and the row moves to another replica within ~1 min, carrying
-  `prev_events` / `last_season_observed` with it. Staging sets no `VAPID_*`, so push dedup is not
-  observable here — what staging proves is single-holder polling and handover.
+  `prev_events` / `last_season_observed` with it. Staging has its own `VAPID_*` pair, so push
+  delivery and dedup are observable here without a message to production subscribers. The public key
+  is in two places: `staging/compose.yaml` and the build arg in `build-staging.yml`.
 - Auth and Umami are unset on purpose: the app degrades gracefully and OAuth callbacks need a
   real hostname anyway. Sentry reports to the production GlitchTip with `environment: staging`.
 
@@ -73,6 +74,7 @@ the second writer this setup exists to remove.
 printf '%s' "$POSTGRES_URL"     | docker secret create helldiversbot_database_url -
 printf '%s' "$UPDATE_KEY"       | docker secret create helldiversbot_update_key -
 printf '%s' "$CF_TUNNEL_TOKEN"  | docker secret create helldiversbot_cloudflared -
+printf '%s' "$VAPID_PRIVATE_KEY" | docker secret create helldiversbot_vapid_private_key -
 ```
 
 Names follow `<app>_<secret>`. Swarm secrets are cluster-global and flat, and an
@@ -81,9 +83,9 @@ the next stack on this cluster collides with it.
 
 `printf` not `echo` — a trailing newline can invalidate a token or a connection string.
 
-The app reads both as files via the `*_FILE` convention
-(`../src/shared/utils/hydrateFileSecrets.mjs`); the stack sets `POSTGRES_URL_FILE` /
-`UPDATE_KEY_FILE`.
+The app reads its three as files via the `*_FILE` convention
+(`../src/shared/utils/hydrateFileSecrets.mjs`); the stack sets `POSTGRES_URL_FILE`,
+`UPDATE_KEY_FILE` and `VAPID_PRIVATE_KEY_FILE`.
 
 ## Known gaps
 

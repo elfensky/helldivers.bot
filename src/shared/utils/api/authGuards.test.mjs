@@ -39,6 +39,14 @@ describe('requireSession', () => {
         expect(error).toBe('Not authenticated');
     });
 
+    test('refuses a banned user', async () => {
+        givenSession({ ...USER, banned: true });
+        await expect(requireSession()).resolves.toEqual({
+            user: null,
+            error: 'Not authorized',
+        });
+    });
+
     test('returns "Auth not configured" when auth is disabled', async () => {
         // `@/auth` exports null when BETTER_AUTH_SECRET is absent. That branch
         // needs a different module graph, so re-import against a null stub.

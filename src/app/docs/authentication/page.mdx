@@ -29,7 +29,7 @@ graph LR
     end
 
     subgraph Guards["AUTH GUARDS"]
-        LAYOUT["Layout Guard<br/><small>/profile/*</small>"] -->|"redirect"| SIGNIN["/sign-in"]
+        LAYOUT["Page Guard<br/><small>/profile/*</small>"] -->|"redirect"| SIGNIN["/sign-in"]
         ADMIN["Admin Guard<br/><small>Server Actions</small>"] -->|"check role"| DENY["403 Forbidden"]
         OWNER["Ownership Guard<br/><small>API keys, account</small>"] -->|"check userId"| DENY
     end
@@ -127,33 +127,37 @@ function MyComponent() {
 ### Session Revocation
 
 ```js
-await auth.api.revokeSession({ headers: await headers() });
+await auth.api.revokeSessions({ headers: await headers() });
 ```
 
-Used in the profile layout to revoke sessions for banned users.
+Used in `requireProfileUser()` to revoke the sessions of banned users.
 
 ---
 
 ## 3. Auth Guard Patterns
 
-### Layout Guard (Protected Routes)
+### Page Guard (Protected Routes)
 
-`src/app/profile/layout.jsx`
+`src/features/account/requireProfileUser.mjs`
 
 ```js
-const session = await auth.api.getSession({ headers: await headers() });
+export const requireProfileUser = cache(async () => {
+    if (!auth) redirect('/');
 
-if (!session || !session.user) {
-    redirect('/sign-in');
-}
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session?.user) redirect('/sign-in');
 
-if (session.user.banned) {
-    await auth.api.revokeSession({ headers: await headers() });
-    redirect('/');
-}
+    if (session.user.banned) {
+        await auth.api.revokeSessions({ headers: await headers() });
+        redirect('/');
+    }
+    return session.user;
+});
 ```
 
-All `/profile/*` routes are protected by this layout. Unauthenticated users are redirected to `/sign-in`. Banned users have their session revoked and are redirected to `/`.
+The layout of `/profile` and each page below it call this guard. The layout alone is not enough: Next.js does not run a layout again when a visitor moves between its pages. `cache()` lets the layout and the page share one session check for each request. Unauthenticated users are redirected to `/sign-in`. Banned users have their sessions revoked and are redirected to `/`.
+
+`requireProfileAdmin()` in the same file guards `/profile/admin`. It runs before the page reads any data, and it redirects a user without the admin role to `/profile`.
 
 ### Admin Guard (Server Actions)
 
@@ -211,7 +215,7 @@ Ensures users can only act on their own resources (API keys, account data).
 
 ### Navigation Integration
 
-`src/shared/components/Navigation/Navigation.jsx` is a server component that checks the session at request time. When authenticated, it renders the user's avatar and a `<SignOut>` button. When unauthenticated, it renders a `<SignIn>` button.
+`src/shared/components/Navigation/Navigation.jsx` renders `UserSection`, a client component that reads the session with `useSession()`. A signed-in user sees the avatar, which links to `/profile`, and a `<SignOut>` button. A visitor sees a `<SignIn>` button. On a phone the header shows the avatar only: `<SignOut>` is on the profile page, and `<SignIn>` does not show.
 
 ---
 
@@ -219,16 +223,16 @@ Ensures users can only act on their own resources (API keys, account data).
 
 | Role    | Access                                                            |
 | ------- | ----------------------------------------------------------------- |
-| `user`  | Profile, API keys, reviews, account actions                       |
-| `admin` | Everything above + admin section on the profile page (`/profile`) |
+| `user`  | `/profile` (account), `/profile/discord`, `/profile/api-keys`, reviews |
+| `admin` | Everything above + the admin page (`/profile/admin`)              |
 
-Roles are stored in `User.role` (string, default `"user"`). Admins can change roles via `updateUserRole()` but cannot demote themselves. The admin section on the profile page is conditionally rendered when `session.user.role === 'admin'`.
+Roles are stored in `User.role` (string, default `"user"`). Admins can change roles via `updateUserRole()` but cannot demote themselves. The link to the admin page shows only for admins, and `requireProfileAdmin()` checks the role on the server.
 
 ---
 
 ## 6. API Key Authentication
 
-API keys provide a separate authentication mechanism for the `/api/h1/rebroadcast` endpoint. They are independent of BetterAuth sessions.
+API keys provide a separate authentication mechanism for the `/api/h1/rebroadcast` endpoint. They are independent of BetterAuth sessions, but a ban of the owner stops them too (403). An unban makes them work again.
 
 `src/shared/utils/api/validateApiKey.mjs`
 
@@ -239,7 +243,7 @@ graph LR
     HASH --> LOOKUP["Query ApiKey table<br/><small>by hash</small>"]
     LOOKUP -->|"Found + enabled"| OK["✓ Authenticated<br/><small>{userId, keyId}</small>"]
     LOOKUP -->|"Not found"| FAIL["✗ Invalid"]
-    LOOKUP -->|"Disabled"| DISABLED["✗ Disabled"]
+    LOOKUP -->|"Disabled, or owner banned"| DISABLED["✗ Disabled"]
 
     style REQ fill:#1e293b,stroke:#3b82f6,color:#60a5fa
     style OK fill:#0f1a0f,stroke:#22c55e,color:#4ade80
@@ -255,7 +259,7 @@ graph LR
 4. Returns `{ userId, keyId }` on success, or error state (`'missing'`, `'invalid'`, `'disabled'`)
 5. A valid, enabled key gets `lastUsedAt` stamped in `after()`, at most once a minute, shown as "Last used" in the profile and admin key tables
 
-**Management:** Users can create (max 5), enable/disable, and delete API keys from their profile dashboard. The plaintext key is shown once at creation and never stored.
+**Management:** Users can create (max 5) and delete API keys on `/profile/api-keys`. The plaintext key is shown once at creation and never stored.
 
 See [API Reference](/docs/api) section 4 for the rebroadcast endpoint's full authentication flow.
 

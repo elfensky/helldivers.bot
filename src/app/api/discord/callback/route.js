@@ -4,6 +4,7 @@ import {
     STATE_COOKIE,
     STATE_PATH,
     callbackUrl,
+    profileUrl,
     storeConnection,
 } from '@/features/discord/connection.mjs';
 import { requireSession } from '@/shared/utils/api/authGuards.mjs';
@@ -31,13 +32,14 @@ async function connect(request) {
 
     const query = request.nextUrl.searchParams;
     if (!sameState(query.get('state'), request.cookies.get(STATE_COOKIE)?.value))
-        return '/profile?discord=failed';
-    if (query.get('error') === 'access_denied') return '/profile?discord=cancelled';
+        return profileUrl('failed');
+    if (query.get('error') === 'access_denied') return profileUrl('cancelled');
 
     const code = query.get('code');
     const hook = code ? await exchangeCode(code, callbackUrl()) : null;
-    if (!hook) return '/profile?discord=failed';
-    return `/profile?discord=${await storeConnection(user.id, hook)}`;
+    if (!hook) return profileUrl('failed');
+    const result = await storeConnection(user.id, hook);
+    return profileUrl(result, result === 'connected' ? hook.id : undefined);
 }
 
 /**

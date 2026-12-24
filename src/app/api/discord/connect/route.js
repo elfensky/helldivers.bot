@@ -6,6 +6,7 @@ import {
     STATE_COOKIE,
     STATE_PATH,
     callbackUrl,
+    profileUrl,
 } from '@/features/discord/connection.mjs';
 import { requireSession } from '@/shared/utils/api/authGuards.mjs';
 import { methodNotAllowed } from '@/shared/utils/api/methodNotAllowed.mjs';
@@ -20,17 +21,22 @@ const redirect = (location) =>
 /**
  * Send the user to Discord's own menu for the server and the channel.
  *
+ * @param {import('next/server').NextRequest} request - Can have `again`.
  * @returns {Promise<NextResponse>}
  */
-export async function GET() {
+export async function GET(request) {
     const { user, error } = await requireSession();
     if (error || !user) return redirect('/sign-in');
 
     const clientId = process.env.AUTH_DISCORD_ID;
-    if (!clientId) return redirect('/profile?discord=failed');
+    if (!clientId) return redirect(profileUrl('failed'));
 
-    const channels = await db.discord_webhook.count({ where: { user_id: user.id } });
-    if (channels >= MAX_CHANNELS) return redirect('/profile?discord=limit');
+    // `again` repairs a known channel, also with 10 channels. The callback counts the other
+    // channels, so a new one is still refused there.
+    if (!request.nextUrl.searchParams.has('again')) {
+        const channels = await db.discord_webhook.count({ where: { user_id: user.id } });
+        if (channels >= MAX_CHANNELS) return redirect(profileUrl('limit'));
+    }
 
     const state = randomUUID();
     const params = new URLSearchParams({

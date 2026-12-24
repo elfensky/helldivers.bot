@@ -110,6 +110,24 @@ describe('POST /api/notifications/subscribe — validation', () => {
         expect(db.push_subscription.upsert).not.toHaveBeenCalled();
     });
 
+    // The server sends a request to the endpoint, so a free choice of host would
+    // let anyone aim it at the private network.
+    test.each([
+        ['another public host', 'https://example.com/push/1'],
+        ['a loopback address', 'https://127.0.0.1/push'],
+        ['a private address', 'https://10.0.0.1/push'],
+        ['http', 'http://fcm.googleapis.com/fcm/send/1'],
+        ['another port', 'https://fcm.googleapis.com:8443/fcm/send/1'],
+        ['a known host as the user name', 'https://fcm.googleapis.com@example.com/1'],
+        ['a known host as a prefix', 'https://fcm.googleapis.com.example.com/1'],
+        ['a suffix without its dot', 'https://evilpush.apple.com/1'],
+        ['a suffix without a subdomain', 'https://push.apple.com/1'],
+    ])('returns 400 when the endpoint uses %s', async (_name, endpoint) => {
+        const res = await POST(postJson({ ...validBody, endpoint }));
+        expect(res.status).toBe(400);
+        expect(db.push_subscription.upsert).not.toHaveBeenCalled();
+    });
+
     test('returns 400 when keys are missing', async () => {
         const res = await POST(postJson({ endpoint: validBody.endpoint }));
         expect(res.status).toBe(400);
@@ -151,6 +169,19 @@ describe('POST /api/notifications/subscribe — success', () => {
             message: 'Created',
             data: { subscribed: true },
         });
+    });
+
+    test.each([
+        'https://fcm.googleapis.com/fcm/send/1',
+        'https://android.googleapis.com/gcm/send/1',
+        'https://jmt17.google.com/fcm/send/1',
+        'https://updates.push.services.mozilla.com/wpush/v2/1',
+        'https://web.push.apple.com/1',
+        'https://wns2-par02p.notify.windows.com/w/?token=1',
+    ])('stores a subscription of the push service %s', async (endpoint) => {
+        const res = await POST(postJson({ ...validBody, endpoint }));
+        expect(res.status).toBe(201);
+        expect(db.push_subscription.upsert).toHaveBeenCalledTimes(1);
     });
 
     test('upsert is called with endpoint as the where clause and both keys in create + update', async () => {

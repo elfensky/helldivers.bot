@@ -15,7 +15,12 @@ const { default: db } = await import('@/db/db');
 const { updateSeason } = await import('@/update/season.mjs');
 const { getCacheControl } = await import('@/config/policy.mjs');
 
-const VALID_KEY = { id: 'key-1', userId: 'user-1', enabled: true };
+const VALID_KEY = {
+    id: 'key-1',
+    userId: 'user-1',
+    enabled: true,
+    user: { banned: false },
+};
 
 function req(query = '', { key = 'test-key' } = {}) {
     return new Request(`http://localhost/api/v1/h1/map${query}`, {

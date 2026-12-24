@@ -18,12 +18,15 @@ export function SignIn({ className }) {
     );
 }
 
-/** Sign-out button. Revokes session and redirects to '/'. */
-export function SignOut() {
+/**
+ * Sign-out button. Revokes session and redirects to '/'.
+ * @param {{ className?: string }} props - look of the button; default: a link of the header
+ */
+export function SignOut({ className = 'header-nav-link cursor-pointer' }) {
     return (
         <button
             type="button"
-            className="header-nav-link cursor-pointer"
+            className={className}
             data-umami-event="auth-signout"
             onClick={() => signOut()}
         >

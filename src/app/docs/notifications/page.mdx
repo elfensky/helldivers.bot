@@ -78,7 +78,7 @@ The dashboard uses client-side polling to fetch live campaign data.
 
 ### Version Detection & Auto-Reload
 
-The polling endpoint includes an `appVersion` field in its JSON response. `useLiveData` compares the server's version against the build-time `NEXT_PUBLIC_APP_VERSION` baked into the client bundle. On mismatch (i.e., the server was redeployed with a new version), the client triggers `guardedReload('version')` — a hard page reload protected by a localStorage-backed circuit breaker (30s TTL, max 3 attempts) to prevent infinite loops. A browser without `localStorage` gets no reload, because the circuit breaker cannot count there. The reload waits until the mismatch has lasted 60 seconds (`VERSION_RELOAD_DELAY_MS`) with no poll answered by the old build. A rolling update serves both builds for about 20–35 seconds, and a reload inside that window can get the new HTML while some of its chunk requests reach the old replica and fail with 404. The tab reloads about 60–70 seconds after the first new replica answers.
+The polling endpoint includes an `appVersion` field in its JSON response. `useLiveData` compares the server's version against the build-time `NEXT_PUBLIC_APP_VERSION` baked into the client bundle. On mismatch (i.e., the server was redeployed with a new version), the client triggers `guardedReload('version')` — a hard page reload protected by a localStorage-backed circuit breaker (30s TTL, max 3 attempts) to prevent infinite loops. A browser without `localStorage` gets no reload, because the circuit breaker cannot count there. The reload waits until the mismatch has lasted 60 seconds (`VERSION_RELOAD_DELAY_MS`) with no poll answered by the old build. A rolling update serves both builds for about 20–35 seconds, and a reload inside that window can get the new HTML while some of its chunk requests reach the old replica and fail with 404. The tab reloads about 60–70 seconds after the first new replica answers. A form with changes that are not saved holds the reload. The old page cannot save after a new build, so its error message tells the user to reload.
 
 This is one of three detection layers — see `src/shared/utils/reloadGuard.mjs` for the shared guard utility.
 
@@ -180,21 +180,21 @@ Server-initiated notifications that work when the browser is closed:
 1. User clicks "Enable notifications" (`NotificationToggle` component — enables both web notifications and push in one action)
 2. `subscribeToPush` waits for `navigator.serviceWorker.ready` (the worker that `ServiceWorkerRegister` registered on page load), then `pushManager.subscribe()` creates a subscription
 3. `POST /api/notifications/subscribe` stores it in `push_subscription` table
-4. Validated with Zod: endpoint URL max 2048 chars, keys base64 max 256 chars
+4. Validated with Zod: the endpoint is an `https` address of a known push service (Google, Mozilla, Apple or Microsoft; list in `src/validators/isValidPushEndpoint.mjs`), max 2048 chars; keys base64 max 256 chars
 
 ### Push Delivery
 
 1. After each poll, `notifyPush()` gets the list of the [server-side detector](#server-side-detector)
 2. It drops the sector changes (too many for a push) and the war results that were sent before
 3. Builds payload with faction icon (Super Earth for war changes), badge, tag (`event-<id>`, `war-<number>` or `faction-<id>`), and renotify flag
-4. Fans out via `web-push` library with 50 concurrent request limit
+4. Skips stored endpoints outside the known push services, then fans out via `web-push` library with 50 concurrent request limit
 5. Stale subscriptions (410/404 responses) are automatically deleted
 
 Notifications for the same event (e.g., started → won) replace each other via matching `tag`, with `renotify: true` ensuring the user is re-alerted.
 
 ### Admin Debug Buttons
 
-The admin section on the profile page (`/profile`) has a Debug section with two buttons:
+The admin page (`/profile/admin`) has a Debug section with these buttons:
 
 - **Test Push** — sends a test push notification to all subscribers via `web-push`, using the same `sendWithConcurrencyLimit` path as production. Reports `{ sent, stale }` counts.
 - **Test Toast** — fires a faction-colored Sonner toast locally to verify toast styling and `<Toaster>` connectivity.
@@ -214,9 +214,9 @@ The admin section on the profile page (`/profile`) has a Debug section with two 
 A signed-in user can connect a Discord channel. `notifyDiscord()` in `src/update/discordNotifier.mjs` then gets the same list as web push, after each poll.
 
 1. `GET /api/discord/connect` sends the user to Discord with the OAuth scopes `webhook.incoming` and `bot`. Discord shows its own menu for the server and the channel. The user needs `Manage Server`. Hellbot joins the server without permissions (`permissions=0`)
-2. `GET /api/discord/callback` compares the one-time `state`, exchanges the code and stores the webhook in `discord_webhook`. The access token of the flow is not stored
-3. A channel has one connection. If it is connected again, the new webhook replaces the old one and the settings stay. If another user connects it, a ping of a person is cleared
-4. The profile page reads the roles of each server with the bot token (`getGuildRoles()` in `src/shared/utils/discordApi.mjs`), with at most 60 calls a minute for each user. The roles are not stored. If Discord does not give them, all other settings still work and the saved role stays
+2. `GET /api/discord/callback` compares the one-time `state`, exchanges the code and stores the webhook in `discord_webhook`. The access token of the flow is not stored. The first label of the channel is the name of the server. If Discord does not send it, it is the name of the webhook or `Hellbot`. The browser then goes to `/profile/discord?discord=<result>&channel=<webhook id>`, which shows the result and opens the settings of the new channel
+3. A channel has one connection. If it is connected again, the new webhook replaces the old one and the settings stay. If another user connects it, a ping of a person is cleared and the label starts again
+4. `/profile/discord` reads the roles of each server with the bot token (`getGuildRoles()` in `src/shared/utils/discordApi.mjs`), with at most 60 calls a minute for each user. The roles are not stored. The page does not wait for them: only the ping field of a channel loads later. If Discord does not give them, all other settings still work and the saved role stays
 5. Hellbot must stay in the server. If it leaves, the webhook stops working and the announcements stop. The next message or test then deletes the row (see `401` and `404` below), and the user must connect the channel again
 
 Delivery rules:

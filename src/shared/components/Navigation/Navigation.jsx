@@ -65,7 +65,8 @@ export default function Navigation() {
 
             {/* User section — only render when auth is configured */}
             {process.env.BETTER_AUTH_SECRET && (
-                <div className="user-section-wrapper hidden items-center gap-3 sm:flex">
+                // On a phone it shows the profile picture only, so only when signed in.
+                <div className="user-section-wrapper hidden items-center gap-3 has-[a[href='/profile']]:flex sm:flex">
                     <Suspense fallback={<div className="user-section-skeleton" />}>
                         <UserSection />
                     </Suspense>

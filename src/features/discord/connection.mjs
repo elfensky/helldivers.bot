@@ -17,12 +17,24 @@ export const MAX_CHANNELS = 10;
 export const callbackUrl = () => `${process.env.BETTER_AUTH_URL}/api/discord/callback`;
 
 /**
+ * The page that shows the result of a connection.
+ *
+ * @param {'connected' | 'cancelled' | 'limit' | 'failed'} result - What happened.
+ * @param {string} [channel] - ID of the connected channel, so that the page can open it.
+ * @returns {string}
+ */
+export const profileUrl = (result, channel) =>
+    `/profile/discord?discord=${result}${channel ? `&channel=${channel}` : ''}`;
+
+/**
  * @param {string} userId - Owner of the new connection.
  * @param {import('@/shared/utils/discordApi.mjs').NewWebhook} hook - The new webhook.
  * @returns {Promise<'connected' | 'limit'>}
  */
 async function store(userId, hook) {
-    const { id, token, guild_id, channel_id, name } = hook;
+    const { id, token, guild_id, channel_id, name, guildName } = hook;
+    // The name of the server tells the user more than the name of the webhook.
+    const label = (guildName || name || 'Hellbot').slice(0, 80);
     const others = await db.discord_webhook.count({
         where: { user_id: userId, channel_id: { not: channel_id } },
     });
@@ -33,13 +45,21 @@ async function store(userId, hook) {
         select: { id: true, token: true, user_id: true },
     });
     const last_war = startMarker(await readWars());
-    const connection = { id, token, guild_id, user_id: userId };
+    const isNewOwner = Boolean(old && old.user_id !== userId);
+    // The old name is text of the old owner, so a new owner does not get it.
+    const connection = {
+        id,
+        token,
+        guild_id,
+        user_id: userId,
+        ...(isNewOwner && { label }),
+    };
     const upsert = db.discord_webhook.upsert({
         where: { channel_id },
-        create: { ...connection, channel_id, label: name || 'Hellbot', last_war },
+        create: { ...connection, channel_id, label, last_war },
         update: connection,
     });
-    if (!old || old.user_id === userId) await upsert;
+    if (!isNewOwner) await upsert;
     // The ID of a person must not pass to another owner. This comes after the change of the
     // owner, when the old owner cannot save a ping any more.
     else
@@ -56,8 +76,8 @@ async function store(userId, hook) {
 
 /**
  * Store the webhook that Discord just made. A channel has one connection: a second one
- * replaces the webhook and the owner, and keeps the settings. Only the ping of a person
- * goes away when the owner changes. If nothing is stored, the new
+ * replaces the webhook and the owner, and keeps the settings. When the owner changes, the
+ * ping of a person goes away and the name starts again. If nothing is stored, the new
  * webhook is deleted in Discord.
  *
  * @param {string} userId - Owner of the new connection.

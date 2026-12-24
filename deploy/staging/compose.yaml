@@ -16,6 +16,7 @@
 #   helldiversbot_database_url    secret   Postgres connection string
 #   helldiversbot_update_key      secret   API key for the update endpoint
 #   helldiversbot_cloudflared     secret   Cloudflare Tunnel token (remotely-managed)
+#   helldiversbot_vapid_private_key  secret  Web Push private key, staging's own pair
 #
 # Naming: <app>_<secret>. Swarm secrets are cluster-global and flat — there is
 # no namespace — so as more stacks land on this cluster an unprefixed name like
@@ -49,6 +50,8 @@ secrets:
     helldiversbot_database_url:
         external: true
     helldiversbot_update_key:
+        external: true
+    helldiversbot_vapid_private_key:
         external: true
     helldiversbot_cloudflared:
         external: true
@@ -89,9 +92,15 @@ services:
             # POSTGRES_URL_FILE because that is what the app reads.
             POSTGRES_URL_FILE: /run/secrets/helldiversbot_database_url
             UPDATE_KEY_FILE: /run/secrets/helldiversbot_update_key
+            # Staging's own Web Push pair, never production's. The public key is also
+            # the NEXT_PUBLIC_VAPID_PUBLIC_KEY build arg in build-staging.yml: change both.
+            VAPID_PUBLIC_KEY: 'BF9qKmogqT_F84p7xNukSRAjY7MqivJGpVdW_jVjrv-HYw-cv1rUGzx6vaGaBF-M0yj6SFDETFG0M_72wjmVS4U'
+            VAPID_SUBJECT: 'mailto:vapid@drunik.be'
+            VAPID_PRIVATE_KEY_FILE: /run/secrets/helldiversbot_vapid_private_key
         secrets:
             - helldiversbot_database_url
             - helldiversbot_update_key
+            - helldiversbot_vapid_private_key
         # Auth is deliberately unconfigured: initializeEnv treats a missing
         # BETTER_AUTH_SECRET as "auth disabled" and warns. Add the auth vars
         # (and BETTER_AUTH_URL=https://staging.helldivers.bot) when the OAuth

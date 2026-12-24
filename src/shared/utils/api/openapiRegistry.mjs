@@ -191,7 +191,9 @@ registry.registerPath({
         200: jsonOk('Success', z.any()),
         400: jsonError('Invalid request (content type, action, or arguments).'),
         401: jsonError('Unauthorized. API key missing, malformed, or not found.'),
-        403: jsonError('Forbidden. API key found but disabled.'),
+        403: jsonError(
+            'Forbidden. API key found, but it is disabled or its owner is banned.',
+        ),
         404: jsonError('Not found.'),
         405: jsonError('Method not allowed.'),
         429: jsonError(

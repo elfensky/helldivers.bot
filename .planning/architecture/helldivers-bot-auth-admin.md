@@ -22,9 +22,10 @@ Optional authentication, public API keys, and the admin surface.
 - Public API keys: `ApiKey` table. `/api/v1/h1/*` routes and `/api/h1/rebroadcast` need a valid API
   key (Bearer). The key is stored as a SHA-256 hash. Rate limiting counts per client IP (per key for
   rebroadcast) in the `api_rate_limit` table.
-- Account area: profile with linked providers, API key management, data export and account
-  deletion.
-- Admin area on `/profile`, shown when `User.role` is `admin`: system overview (all replicas,
+- Account area: `/profile` (linked providers, picture, data export, account deletion),
+  `/profile/discord` (Discord channels) and `/profile/api-keys`. Each page checks the session itself
+  with `requireProfileUser()`.
+- Admin area on `/profile/admin`, behind `requireProfileAdmin()`: system overview (all replicas,
   poller highlight), user role and ban management, API key list with last use and revoke, debug
   tools (test toasts, a test push to all subscribers, a test GlitchTip error). An admin-only season
   reseed button is on `/archives`.
@@ -51,7 +52,7 @@ Optional authentication, public API keys, and the admin surface.
 - `src/shared/enums/roles.mjs`: the roles.
 - `src/shared/utils/api/validateApiKey.mjs`, `src/shared/utils/api/requireApiKey.mjs`: the API-key check.
 - `src/shared/utils/api/rateLimit.mjs`: the rate limit.
-- `src/features/account/`: the account area.
+- `src/features/account/`: the account area, with the page guards in `requireProfileUser.mjs`.
 - `src/features/admin/`: the admin area.
 - `src/features/archives/RefreshSeasonButton.jsx`, `src/features/archives/reseedSeason.mjs`: the
   admin season reseed.

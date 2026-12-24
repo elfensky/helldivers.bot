@@ -42,7 +42,13 @@ export async function validateApiKey(request) {
     const { data: row, error: dbError } = await tryCatch(
         db.ApiKey.findUnique({
             where: { hash },
-            select: { id: true, userId: true, enabled: true, lastUsedAt: true },
+            select: {
+                id: true,
+                userId: true,
+                enabled: true,
+                lastUsedAt: true,
+                user: { select: { banned: true } },
+            },
         }),
     );
 
@@ -53,7 +59,8 @@ export async function validateApiKey(request) {
         return { data: null, code: API_KEY_ERROR.INVALID };
     }
 
-    if (!row.enabled) {
+    // A ban stops the keys too. An unban makes them work again.
+    if (!row.enabled || row.user.banned) {
         return { data: null, code: API_KEY_ERROR.DISABLED };
     }
 

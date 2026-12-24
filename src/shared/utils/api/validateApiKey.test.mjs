@@ -39,7 +39,13 @@ describe('validateApiKey', () => {
             .digest('hex');
         expect(db.ApiKey.findUnique).toHaveBeenCalledWith({
             where: { hash: expectedHash },
-            select: { id: true, userId: true, enabled: true, lastUsedAt: true },
+            select: {
+                id: true,
+                userId: true,
+                enabled: true,
+                lastUsedAt: true,
+                user: { select: { banned: true } },
+            },
         });
     });
 
@@ -55,10 +61,24 @@ describe('validateApiKey', () => {
             id: 'key-1',
             userId: 'user-1',
             enabled: false,
+            user: { banned: false },
         });
 
         const result = await validateApiKey(makeRequest('Bearer my-disabled-key'));
         expect(result).toEqual({ data: null, code: 'disabled' });
+    });
+
+    test('returns disabled error when the owner is banned', async () => {
+        vi.mocked(db.ApiKey.findUnique).mockResolvedValue({
+            id: 'key-1',
+            userId: 'user-1',
+            enabled: true,
+            user: { banned: true },
+        });
+
+        const result = await validateApiKey(makeRequest('Bearer key-of-a-banned-user'));
+        expect(result).toEqual({ data: null, code: 'disabled' });
+        expect(after).not.toHaveBeenCalled();
     });
 
     test('returns user data when key is valid and enabled', async () => {
@@ -66,6 +86,7 @@ describe('validateApiKey', () => {
             id: 'key-42',
             userId: 'user-99',
             enabled: true,
+            user: { banned: false },
         });
 
         const result = await validateApiKey(makeRequest('Bearer valid-key'));
@@ -101,6 +122,7 @@ describe('validateApiKey', () => {
                 id: 'key-1',
                 userId: 'user-1',
                 enabled,
+                user: { banned: false },
                 lastUsedAt,
             });
 

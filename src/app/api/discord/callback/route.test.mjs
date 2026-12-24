@@ -67,25 +67,27 @@ describe('GET /api/discord/callback', () => {
         ['is missing in the cookie', `code=abc&state=${STATE}`, null],
         ['is missing in both', 'code=abc', null],
     ])('fails when the state %s', async (_name, query, cookie) => {
-        expect(await callback(query, cookie)).toBe('/profile?discord=failed');
+        expect(await callback(query, cookie)).toBe('/profile/discord?discord=failed');
         expect(exchangeCode).not.toHaveBeenCalled();
     });
 
     test('the user cancelled', async () => {
         expect(await callback(`error=access_denied&state=${STATE}`)).toBe(
-            '/profile?discord=cancelled',
+            '/profile/discord?discord=cancelled',
         );
         expect(exchangeCode).not.toHaveBeenCalled();
     });
 
     test('Discord refuses the code, for example after a reload', async () => {
         vi.mocked(exchangeCode).mockResolvedValue(null);
-        expect(await callback()).toBe('/profile?discord=failed');
+        expect(await callback()).toBe('/profile/discord?discord=failed');
         expect(db.discord_webhook.upsert).not.toHaveBeenCalled();
     });
 
     test('stores a new channel with the last finished war as handled', async () => {
-        expect(await callback()).toBe('/profile?discord=connected');
+        expect(await callback()).toBe(
+            `/profile/discord?discord=connected&channel=${HOOK.id}`,
+        );
         expect(exchangeCode).toHaveBeenCalledWith(
             'abc',
             'https://helldivers.bot/api/discord/callback',
@@ -112,15 +114,32 @@ describe('GET /api/discord/callback', () => {
         expect(create.label).toBe('Hellbot');
     });
 
+    test.each([
+        ['names the channel after the server', 'Night Divers', 'Night Divers'],
+        [
+            'cuts a long server name to the size of the label',
+            'x'.repeat(100),
+            'x'.repeat(80),
+        ],
+    ])('%s', async (_name, guildName, label) => {
+        vi.mocked(exchangeCode).mockResolvedValue({ ...HOOK, guildName });
+        await callback();
+        const [{ create, update }] = vi.mocked(db.discord_webhook.upsert).mock.calls[0];
+        expect(create.label).toBe(label);
+        expect(update).not.toHaveProperty('label');
+    });
+
     test('a known channel gets the new webhook, and the old one is deleted', async () => {
         vi.mocked(db.discord_webhook.findUnique).mockResolvedValue(OLD);
-        expect(await callback()).toBe('/profile?discord=connected');
+        expect(await callback()).toBe(
+            `/profile/discord?discord=connected&channel=${HOOK.id}`,
+        );
         expect(deleteWebhook).toHaveBeenCalledExactlyOnceWith(OLD);
     });
 
     test.each([
-        ['a new owner clears the ping of a person', 'u2', true],
-        ['the same owner keeps the ping', 'u1', false],
+        ['a new owner gets a new name, and no ping of a person', 'u2', true],
+        ['the same owner keeps the name and the ping', 'u1', false],
     ])('%s', async (_name, user_id, cleared) => {
         vi.mocked(db.discord_webhook.findUnique).mockResolvedValue({
             ...OLD,
@@ -134,6 +153,8 @@ describe('GET /api/discord/callback', () => {
         expect(vi.mocked(db.discord_webhook.updateMany).mock.calls).toEqual(
             cleared ? [[clear]] : [],
         );
+        const [{ update }] = vi.mocked(db.discord_webhook.upsert).mock.calls[0];
+        expect(update.label).toBe(cleared ? 'War room' : undefined);
         // After the change of the owner, the old owner cannot save a ping any more.
         if (cleared)
             expect(
@@ -145,7 +166,7 @@ describe('GET /api/discord/callback', () => {
 
     test('the limit counts the other channels of the user only', async () => {
         vi.mocked(db.discord_webhook.count).mockResolvedValue(10);
-        expect(await callback()).toBe('/profile?discord=limit');
+        expect(await callback()).toBe('/profile/discord?discord=limit');
         expect(db.discord_webhook.count).toHaveBeenCalledWith({
             where: { user_id: 'u1', channel_id: { not: HOOK.channel_id } },
         });
@@ -164,7 +185,7 @@ describe('GET /api/discord/callback', () => {
         });
         vi.mocked(db.discord_webhook.upsert).mockRejectedValue(failure);
 
-        expect(await callback()).toBe('/profile?discord=failed');
+        expect(await callback()).toBe('/profile/discord?discord=failed');
         expect(deleteWebhook).toHaveBeenCalledExactlyOnceWith(
             expect.objectContaining(REF),
         );

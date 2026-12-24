@@ -27,6 +27,7 @@ Event-transition notifications (Sonner toasts + Web Notifications + web-push), t
 - The push notifier (`notifyPush`) filters that list. It drops sectors and war results that were
   sent before (`last_war_pushed`), sends web-push to each subscription's push service in batches of 50, and deletes subscriptions
   that answer 404 or 410. Without VAPID keys it does nothing.
+- Only endpoints of known push services are stored and contacted (`src/validators/isValidPushEndpoint.mjs`).
 - Push subscriptions live in the `push_subscription` table, upserted on a unique `endpoint`; one
   "Enable notifications" button enables both web and push. A push carries the tag `event-<id>`, `war-<number>` or `faction-<id>`, and
   only the leader tab shows Web Notifications.

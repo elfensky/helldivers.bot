@@ -5,6 +5,59 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
+## 0.104.0 - 2026-12-24
+
+- **New:** Your profile has its own pages for your account, Discord and API keys, with a row of links between them.
+- **New:** On a phone, your profile picture in the top bar opens your profile.
+- **New:** Copy a new API key with one press.
+- **Better:** After you connect a Discord channel, the page shows that channel first with its settings open.
+- **Better:** A new Discord channel starts with the name of your server, if Discord gives it.
+- **Better:** The profile page asks you first when you open a link or reload with Discord settings that you did not save.
+- **Better:** The Discord settings open at once. Only the list of roles can come a moment later.
+- **Fixed:** With 10 Discord channels, you can connect one of them again. Before, the page refused it.
+- **Fixed:** A banned account can no longer use its profile or its API keys. Before, a ban had no effect on them.
+- **Fixed:** If you cannot disconnect a way to sign in, the page now tells you why. Before, nothing happened.
+
+<details>
+<summary>Technical notes</summary>
+
+### Changed
+
+- `/profile` is split into `/profile` (account), `/profile/discord`, `/profile/api-keys` and `/profile/admin`. Each
+  page calls `requireProfileUser()` or `requireProfileAdmin()`, because a layout does not run again between
+  sibling pages. A user who is not an admin is redirected before any admin data is read.
+- The Discord callback returns to `/profile/discord?discord=<result>&channel=<webhook id>`.
+- Staging has its own VAPID key pair, so Web Push can be tested on real devices without a message to production
+  subscribers. The private key is the Swarm secret `helldiversbot_vapid_private_key` on the staging cluster.
+- `/api/discord/connect?again=1` skips the early check of the 10-channel limit. The callback still checks the limit
+  when it stores the channel.
+- When a second user connects a known channel, the channel gets a new name. Before, the new owner saw the name that
+  the old owner typed.
+- `ProfileNav` asks about unsaved changes with a click listener on `window`, because the Umami script stops tracked
+  links before React sees the click. The Back button between pages of the site does not ask.
+- The automatic reload after a deploy waits while a form has unsaved changes.
+- `getDiscordChannels()` returns the roles of each channel as a promise, so a slow answer of Discord holds only the
+  ping field.
+- Push subscriptions accept only the push services of Google, Mozilla, Apple and Microsoft
+  (`isValidPushEndpoint`), when a browser subscribes and when a notification is sent. A browser with another
+  push service cannot subscribe.
+- `Button` has the variants `solid`, `outline` and `quiet`, and `buttonClass()` gives a link the same look. The new
+  `Card` holds the title row and the rows of a settings block.
+
+### Fixed
+
+- `banned` is declared in `user.additionalFields` of `src/auth.js`. better-auth drops undeclared columns from the
+  session, so the ban check never saw a ban. `requireSession()` now refuses a banned user too, so server actions and
+  API routes do the same.
+- `validateApiKey()` answers `disabled` (403) for a key of a banned user. After an unban the key works again.
+
+### Removed
+
+- The permanent redirect from `/profile/admin` to `/profile`. A browser that stored the old redirect can need an
+  empty cache to open the new page.
+
+</details>
+
 ## 0.103.1 - 2026-12-23
 
 - **Better:** The profile page now says that the Discord announcements stop if you remove Hellbot from your server.
