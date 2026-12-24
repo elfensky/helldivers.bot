@@ -14,7 +14,6 @@ import { performanceTime } from '@/shared/utils/time.mjs';
  * @param {object} event   Event row from the HD1 API
  */
 export async function upsertEvent(season, type, event) {
-    'use server';
     const start = performance.now();
 
     if (!season) throw new Error('season is missing');

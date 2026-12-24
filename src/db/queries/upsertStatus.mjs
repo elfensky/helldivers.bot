@@ -17,7 +17,6 @@ import { computeBucket } from '@/shared/utils/bucketing.mjs';
  *                            (points_max and introduction_order are season-level, not stored here)
  */
 export async function upsertStatus(season, enemy, pollTime, campaign) {
-    'use server';
     const start = performance.now();
 
     if (!season) throw new Error('season is missing');

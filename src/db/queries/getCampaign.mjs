@@ -48,8 +48,6 @@ import { dayOf } from '@/shared/utils/game/warClock.mjs';
 export const getCampaign = cache(async function getCampaign(
     /** @type {number | null} */ season = null,
 ) {
-    'use server';
-
     // Step 1: Find the target season row.
     const seasonRow = await _findSeason(season);
     if (!seasonRow) return null;
