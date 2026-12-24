@@ -13,6 +13,8 @@ has no tag.
   top of the page.
 - **Better:** A screen reader no longer repeats the state of the connection every few seconds. It says once when the
   connection is lost.
+- **Better:** A sign-in with a second provider joins your account only when that provider has confirmed your email
+  address.
 - **Fixed:** A Discord channel that was removed no longer shows again when you go back.
 
 <details>
@@ -23,6 +25,20 @@ has no tag.
 - `ChannelList` holds the channel cards of `/profile/discord`. It keeps the card of a channel that a refresh takes away,
   so that the card can say how the channel ended.
 - The count of the channels and the button to add one stay visible after a removal, because they are now correct.
+- The functions in `src/db/queries/` no longer carry `'use server'`: server code calls them, and no client does.
+  `_meta/useServerPlacement.test.mjs` lists the modules that carry the directive.
+- The validators of the game API accept a season from 1 to 100000 (`MAX_SEASON`), a faction from 0 to 2 and a region
+  from 0 to 11. The archive list and the war change detector have the same bounds.
+- `getAvatarUrls()` returns a stored picture only when its address is an absolute `https` address.
+- `accountLinking` has no `trustedProviders`: a sign-in links a provider to an existing user only when the provider
+  reports the address as verified. A signed-in user can still link a second provider.
+- `getCampaignOrSeed()` answers `not_found` for a season above the newest stored season, without a call to the game
+  API.
+- `DELETE /api/notifications/subscribe` needs the `auth` key of the subscription in the body. `POST` keeps the
+  stored keys of an endpoint that exists.
+- The provider tokens of a sign-in are stored encrypted (`account.encryptOAuthTokens`). The migration
+  `20261224160000_clear_stored_oauth_tokens` clears the token columns of earlier sign-ins; the app does not use them.
+- Each third-party GitHub Action is pinned to a full commit SHA. `_meta/actionPins.test.mjs` checks it.
 
 ### Fixed
 
