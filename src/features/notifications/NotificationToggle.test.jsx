@@ -296,6 +296,7 @@ describe('NotificationToggle — disable flow', () => {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         endpoint: 'https://example.com/push/abc',
+                        auth: 'a',
                     }),
                 }),
             );
