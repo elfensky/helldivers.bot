@@ -8,10 +8,12 @@ import { z } from 'zod';
  * request to GlitchTip. Each call therefore runs in `suppressTracing`. Failures do not go
  * through `tryCatch`, because that reports them, and an unreachable Discord is expected.
  *
- * Messages go through webhooks. The bot token has one use: the names of the roles.
+ * Messages to channels go through webhooks. The bot token has two uses: the names of the
+ * roles, and direct messages.
  *
  * @typedef {{ id: string, token: string }} WebhookRef
  * @typedef {{ id: string, name: string }} Role
+ * @typedef {{ status: number, code?: number, retryAfter?: number }} DmAnswer - `status` 0: no answer. `code`: error code of Discord. `retryAfter`: seconds of a 429, missing if unreadable.
  * @typedef {WebhookRef & { guild_id: string, channel_id: string, name: string | null, guildName?: string }} NewWebhook
  */
 
@@ -31,6 +33,11 @@ const tokenAnswer = z.object({
     }),
     // Discord documents it for a bot that joins, not for this mix of scopes, so it is optional.
     guild: z.object({ name: z.string() }).optional().catch(undefined),
+});
+const idAnswer = z.object({ id: discordId });
+const errorAnswer = z.object({
+    code: z.number().optional().catch(undefined),
+    retry_after: z.number().optional().catch(undefined),
 });
 const rolesAnswer = z.array(
     z.object({
@@ -113,16 +120,13 @@ export function deleteWebhook(ref) {
 }
 
 /**
- * Exchange the OAuth code for the webhook that the user made in Discord's own menu. The
- * access and refresh tokens in the answer are dropped.
- *
  * @param {string} code - Code from the callback URL.
  * @param {string} redirectUri - The same URL as in the authorize request.
- * @returns {Promise<NewWebhook | null>} Null if Discord refuses or answers something else.
+ * @returns {Promise<Response | null>} The answer of Discord to the code.
  */
-export async function exchangeCode(code, redirectUri) {
+function requestToken(code, redirectUri) {
     const { AUTH_DISCORD_ID, AUTH_DISCORD_SECRET } = process.env;
-    const response = await request(`${API}/oauth2/token`, {
+    return request(`${API}/oauth2/token`, {
         method: 'POST',
         headers: {
             Authorization: `Basic ${btoa(`${AUTH_DISCORD_ID}:${AUTH_DISCORD_SECRET}`)}`,
@@ -133,9 +137,115 @@ export async function exchangeCode(code, redirectUri) {
             redirect_uri: redirectUri,
         }),
     });
+}
+
+/**
+ * Exchange the OAuth code for the webhook that the user made in Discord's own menu. The
+ * access and refresh tokens in the answer are dropped.
+ *
+ * @param {string} code - Code from the callback URL.
+ * @param {string} redirectUri - The same URL as in the authorize request.
+ * @returns {Promise<NewWebhook | null>} Null if Discord refuses or answers something else.
+ */
+export async function exchangeCode(code, redirectUri) {
+    const response = await requestToken(code, redirectUri);
     const answer = await readAnswer(response, tokenAnswer);
     return answer && { ...answer.webhook, guildName: answer.guild?.name };
 }
+
+/**
+ * Exchange the OAuth code for the Discord ID of the user. Only the ID is kept: the access
+ * token is used once, and the rest of the profile is dropped.
+ *
+ * @param {string} code - Code from the callback URL.
+ * @param {string} redirectUri - The same URL as in the authorize request.
+ * @returns {Promise<string | null>} Null if Discord refuses or answers something else.
+ */
+export async function exchangeIdentity(code, redirectUri) {
+    const token = await readAnswer(
+        await requestToken(code, redirectUri),
+        z.object({ access_token: z.string().min(1) }),
+    );
+    if (!token) return null;
+    const me = await readAnswer(
+        await request(`${API}/users/@me`, {
+            headers: { Authorization: `Bearer ${token.access_token}` },
+        }),
+        idAnswer,
+    );
+    return me?.id ?? null;
+}
+
+/**
+ * @param {string} path - Path below the API, built from checked parts.
+ * @param {object} body - JSON body.
+ * @returns {Promise<DmAnswer & { json?: unknown }>} Status, and the readable parts of the answer.
+ */
+async function callBot(path, body) {
+    const token = process.env.AUTH_DISCORD_BOT_TOKEN;
+    if (!token) return { status: 0 };
+    const response = await request(`${API}${path}`, {
+        method: 'POST',
+        headers: {
+            Authorization: `Bot ${token}`,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+    });
+    if (!response) return { status: 0 };
+    const json = await response.json().then(
+        (value) => value,
+        () => null,
+    );
+    if (response.ok) return { status: response.status, json };
+    // The message text of Discord can name the user, so only the numbers are kept.
+    const { code, retry_after: retryAfter } = errorAnswer.safeParse(json).data ?? {};
+    return {
+        status: response.status,
+        ...(code !== undefined && { code }),
+        ...(retryAfter !== undefined && { retryAfter }),
+    };
+}
+
+/**
+ * Open the direct message conversation with a user. Discord gives the same one each time.
+ *
+ * @param {string} recipientId - Discord ID of the user.
+ * @returns {Promise<DmAnswer & { channelId?: string }>} Status 0 without a token, for a bad ID or without an answer.
+ */
+export async function openDm(recipientId) {
+    if (!discordId.safeParse(recipientId).success) return { status: 0 };
+    const { json, ...answer } = await callBot('/users/@me/channels', {
+        recipient_id: recipientId,
+    });
+    const channel = idAnswer.safeParse(json);
+    return channel.success ? { ...answer, channelId: channel.data.id } : answer;
+}
+
+/**
+ * Send a message into a conversation.
+ *
+ * @param {string} channelId - The conversation from `openDm`.
+ * @param {object} body - Discord message.
+ * @returns {Promise<DmAnswer>} Status 0 without a token, for a bad ID or without an answer.
+ */
+export async function sendDm(channelId, body) {
+    if (!discordId.safeParse(channelId).success) return { status: 0 };
+    const { json: _json, ...answer } = await callBot(
+        `/channels/${channelId}/messages`,
+        body,
+    );
+    return answer;
+}
+
+/**
+ * The user closed the direct messages, or shares no server with the bot.
+ *
+ * @param {DmAnswer} answer - Answer of `openDm` or `sendDm`.
+ * @returns {boolean} True for status 403 with code 50278 or 50007.
+ */
+export const isRefusal = ({ status, code }) =>
+    status === 403 && (code === 50278 || code === 50007);
 
 /**
  * The roles that a message can ping, in the order of Discord. Without `@everyone`, and
