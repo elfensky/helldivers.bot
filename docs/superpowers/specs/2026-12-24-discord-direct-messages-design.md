@@ -1,6 +1,7 @@
 # Discord direct messages: design
 
-Status: Andrei approved the design on 2026-12-24. This document adds the details, which wait for approval.
+Status: approved by Andrei, the design on 2026-12-24 and the details on 2026-12-25.
+Plans: [1 of 4](../plans/2026-12-25-discord-direct-messages-1-sender.md) and the three after it.
 
 Test that proves the way of delivery: [Direct messages from Hellbot to a player](../findings/2026-12-24-discord-direct-messages.md).
 Clickable mockup of every state, with invented data: `files/2026-12-24-discord-direct-messages-design/mockup/index.html`.
@@ -71,9 +72,9 @@ servers**. Direct messages come first, because each visitor can use them. A chan
 | On | A closed card "Messages to you" with the summary, as a channel card | As today |
 | Only channels | One low row: text and button. The channels stay on the first screen of a phone | As today |
 
-The note says what Discord asks and what ends the messages: "Discord asks you to add Hellbot to your account. It also
-lists 'Create commands', but Hellbot has none. Hellbot does not read your replies. If you remove or block Hellbot in
-Discord, the messages stop." The site cannot tell a player later that a refusal deleted the row, so the page says it
+The note says what Discord asks and what ends the messages: "Discord asks you to add Hellbot to your account, under the
+name helldivers.bot. It also lists 'Create commands', but Hellbot has none. Hellbot does not read your replies. If you
+remove or block Hellbot in Discord, the messages stop." The site cannot tell a player later that a refusal deleted the row, so the page says it
 before. The low row has no space for the note, so the open card repeats the last sentence.
 
 **At most one filled yellow button:**
@@ -138,7 +139,7 @@ best protection against **Report Spam**.
   address. The guard of `/profile` does not change: its layout runs it too, and does not know the sub page.
 - If the link finds no row, the player wanted to stop something. The page says: "No messages are on for this account. If
   Hellbot still messages you, you switched them on with another sign-in. Sign in that way, or remove Hellbot in Discord:
-  User Settings, Authorized Apps."
+  User Settings, Connected Apps, helldivers.bot."
 - `discordBody()` cuts a text above 2,000 characters. The link is added after the cut, in space that is kept free.
 - The link gets no preview picture (`flags: 4`).
 
@@ -146,8 +147,8 @@ best protection against **Report Spam**.
 
 - **Stop messages to me** asks: "Stop the messages? Your choices are deleted." Then the row is deleted and the card
   becomes: "Stopped. Hellbot sends you nothing more, and your choices are deleted. Hellbot stays on your Discord account
-  until you remove it there: User Settings, Authorized Apps." The focus moves to this message. The site cannot remove
-  the app from the account.
+  until you remove it there: User Settings, Connected Apps, helldivers.bot." The focus moves to this message. The site
+  cannot remove the app from the account. That removal does not end the channels of the player (check 3).
 - **Stop** and a test that finds a refusal do not refresh the page. A refresh would replace "Stopped" with the page of a
   player without messages. The card sets `data-removed`, which hides the result message above it, as for a channel.
 - If the player removes or blocks Hellbot in Discord, the next message gets a refusal and the row is deleted.
@@ -275,7 +276,8 @@ one war result twice. This is the choice that the channels made: a double messag
 - `allowed_mentions` stays empty.
 - The bot token can now send a message to each player who switched this on. Before, it could only read role names. It
   stays in 1Password and in the environment of the server.
-- Of the answer to `GET /users/@me`, only `id` is kept. No log or report contains a Discord ID.
+- Of the answer to `GET /users/@me`, only `id` is kept. Discord can add scopes that the player gave earlier, such as
+  `email` (seen in check 1). No log or report contains a Discord ID.
 - Data stored: Discord user ID, conversation ID, choices, `last_war`, date. Purpose: to send the news that the player
   asked for (Article 6(1)(b)). Receiver: Discord Inc., United States.
 - `/legal`: a paragraph for direct messages, the third-party sentence, the retention text (deleted on stop, on account
@@ -291,17 +293,15 @@ The exact words within the voice of the page, the split of the small functions, 
 
 ## Checks before the build
 
-These points are not tested. Each can change the flow or a text, so they come before the code. If check 1 or 4 fails,
-the flow changes, and the new flow goes to Andrei before the build. Checks 1, 2 and 4 need the portal step of Andrei
-first (last section).
+Run on 2026-12-25 with the live application and the account of Andrei. The numbers are in
+[the test results](../findings/2026-12-24-discord-direct-messages.md#checks-of-the-design-2026-12-25).
 
-1. `identify` and `applications.commands` with `integration_type=1` in one request. If Discord refuses it, the player
-   ID needs a second step.
-2. A user install without any registered command. During the test, one command was registered.
-3. What **Deauthorize** in Discord does to the channel webhooks of the same player. The "Stopped" text sends players
-   there. If it ends their channels, the text must say so.
-4. The flow on a phone (iOS and Android) with the Discord app installed. The app can take over the question and return
-   to another browser, without the cookie and the session.
+| # | Question | Result |
+|---|---|---|
+| 1 | `identify` and `applications.commands` with `integration_type=1` in one request | Works. Discord shows one question and returns one code. The code gives the player ID |
+| 2 | A user install without any registered command | Works. The first message arrived, with direct messages closed in the shared server |
+| 3 | What **Deauthorize** does to the channel webhooks of the same player | The webhook stays. The next direct message gets `403` with `50278`. The "Stopped" text needs no warning |
+| 4 | The flow on a phone (iOS and Android) with the Discord app installed. The app can take over the question and return to another browser, without the cookie and the session | **Open.** It needs a real phone. If it fails, the flow changes, and the new flow goes to Andrei before plan 2 starts |
 
 ## Checks before release
 
@@ -324,7 +324,8 @@ first (last section).
 
 ## Manual steps for Andrei
 
-- Discord developer portal, page Installation: switch **User Install** on with the scope `applications.commands`. Leave
-  the install link on "None", so that nobody adds Hellbot without the site. This is the one permanent change to the
-  live application.
+- Done on 2026-12-25, with his approval: **User Install** is on in the live application, with the scope
+  `applications.commands`. This is the one permanent change to it. The install link of the application already goes to
+  `https://helldivers.bot/profile` and not to Discord, so nobody adds Hellbot without the site.
+- Open: check 4 on a phone.
 - No new secret and no new redirect URL.
