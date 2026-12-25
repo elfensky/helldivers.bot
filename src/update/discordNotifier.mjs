@@ -9,13 +9,14 @@ import { changeText, withoutRepeats } from '@/update/warChanges.mjs';
  * @typedef {{ type: string, id: string }} Ping - `type` is 'role' or 'user'.
  * @typedef {{ content: string, allowed_mentions: { parse: string[], roles?: string[], users?: string[] } }} DiscordBody
  * @typedef {Awaited<ReturnType<typeof db.discord_webhook.findMany>>[number]} Channel
+ * @typedef {{ [K in (typeof TOGGLE)[keyof typeof TOGGLE]]: boolean } & { last_war: number }} Wants - What a channel or a player wants.
  */
 
 const MAX_CONCURRENT = 50;
 const MAX_LENGTH = 2000;
 
 /** The toggle column that decides about each kind of change. */
-const TOGGLE = /** @type {const} */ ({
+export const TOGGLE = /** @type {const} */ ({
     war_won: 'war_won',
     war_lost: 'war_lost',
     war_started: 'war_started',
@@ -32,7 +33,8 @@ const TOGGLE = /** @type {const} */ ({
  * @param {WarChange} change - Any change.
  * @returns {change is import('@/update/warChanges.mjs').WarResult}
  */
-const isResult = (change) => change.kind === 'war_won' || change.kind === 'war_lost';
+export const isResult = (change) =>
+    change.kind === 'war_won' || change.kind === 'war_lost';
 
 /**
  * The body of a message. `allowed_mentions` names at most the one ping, so no text can
@@ -40,16 +42,17 @@ const isResult = (change) => change.kind === 'war_won' || change.kind === 'war_l
  *
  * @param {string[]} lines - Lines of the message; what does not fit is counted at the end.
  * @param {Ping | null} ping - Who gets a ping.
+ * @param {number} [limit] - The most characters the message may have.
  * @returns {DiscordBody}
  */
-export function discordBody(lines, ping) {
+export function discordBody(lines, ping, limit = MAX_LENGTH) {
     let content = ping ? `<@${ping.type === 'role' ? '&' : ''}${ping.id}> ` : '';
     for (const [i, line] of lines.entries()) {
         const next = `${content}${i > 0 ? '\n' : ''}${line}`;
         const more = `\n…and ${lines.length - i} more`;
         // Each line but the last must leave space for the "more" line.
         const space = i === lines.length - 1 ? 0 : more.length;
-        if (next.length + space > MAX_LENGTH) {
+        if (next.length + space > limit) {
             content += more;
             break;
         }
@@ -70,11 +73,45 @@ export function discordBody(lines, ping) {
  * @returns {DiscordBody}
  */
 export function buildDiscordMessage(changes, ping) {
-    const lines = changes.map((change) => {
-        const { title, body } = changeText(change);
-        return `**${title}** ${body}`;
-    });
-    return discordBody(lines, changes.some(isResult) ? ping : null);
+    return discordBody(changes.map(changeLine), changes.some(isResult) ? ping : null);
+}
+
+/**
+ * @param {WarChange} change - Any change.
+ * @returns {string} The line of the message.
+ */
+export const changeLine = (change) => {
+    const { title, body } = changeText(change);
+    return `**${title}** ${body}`;
+};
+
+/**
+ * What a row wants out of the changes of one poll.
+ *
+ * @param {Wants} row - A channel or a player.
+ * @param {WarChange[]} changes - The list of the detector.
+ * @returns {{ wanted: WarChange[], newest: number | null }} `newest` is the highest new war
+ *   result, also when its toggle is off.
+ */
+export function pickChanges(row, changes) {
+    const fresh = changes.filter((c) => !isResult(c) || c.season > row.last_war);
+    const seasons = fresh.filter(isResult).map((c) => c.season);
+    return {
+        wanted: withoutRepeats(fresh.filter((c) => row[TOGGLE[c.kind]])),
+        newest: seasons.length > 0 ? Math.max(...seasons) : null,
+    };
+}
+
+/**
+ * A direct message: no ping, no link preview, and always the link to change the settings.
+ *
+ * @param {string[]} lines - Lines of the message.
+ * @returns {{ content: string, allowed_mentions: { parse: never[] }, flags: 4 }}
+ */
+export function directBody(lines) {
+    const exit = `\n-# [Change or stop these messages](${process.env.BETTER_AUTH_URL}/sign-in?to=discord)`;
+    const { content } = discordBody(lines, null, MAX_LENGTH - exit.length);
+    return { content: content + exit, allowed_mentions: { parse: [] }, flags: 4 };
 }
 
 /**
@@ -87,8 +124,7 @@ export function buildDiscordMessage(changes, ping) {
  * @param {WarChange[]} changes - The list of the detector.
  */
 async function sendTo(channel, changes) {
-    const fresh = changes.filter((c) => !isResult(c) || c.season > channel.last_war);
-    const wanted = withoutRepeats(fresh.filter((c) => channel[TOGGLE[c.kind]]));
+    const { wanted, newest } = pickChanges(channel, changes);
     let retry = false;
 
     if (wanted.length > 0) {
@@ -111,13 +147,12 @@ async function sendTo(channel, changes) {
             });
     }
 
-    const results = fresh.filter(isResult).map((c) => c.season);
-    if (results.length === 0 || retry) return;
+    if (newest === null || retry) return;
     await tryCatch(
         db.discord_webhook.updateMany({
             // Not the webhook ID: a new connection of the channel during the send changes it.
             where: { channel_id: channel.channel_id },
-            data: { last_war: Math.max(...results) },
+            data: { last_war: newest },
         }),
     );
 }

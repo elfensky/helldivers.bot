@@ -1,8 +1,14 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import db from '@/db/db';
 import { postWebhook } from '@/shared/utils/discordApi.mjs';
 import { reportError } from '@/shared/utils/observability.mjs';
-import { buildDiscordMessage, notifyDiscord } from '@/update/discordNotifier.mjs';
+import {
+    buildDiscordMessage,
+    changeLine,
+    directBody,
+    notifyDiscord,
+    pickChanges,
+} from '@/update/discordNotifier.mjs';
 
 vi.mock('@/shared/utils/discordApi.mjs', () => ({ postWebhook: vi.fn() }));
 
@@ -196,5 +202,41 @@ describe('buildDiscordMessage', () => {
         expect(content.length).toBeLessThanOrEqual(2000);
         expect(lines[0]).toContain('War 162 is won');
         expect(lines.at(-1)).toBe(`…and ${61 - (lines.length - 1)} more`);
+    });
+});
+
+describe('pickChanges', () => {
+    const { last_war, ...toggles } = channel({ battles: true });
+    test.each([
+        ['a new result and a battle', 161, [WON, BATTLE], [WON, BATTLE], 162],
+        ['a known result', 162, [WON, BATTLE], [BATTLE], null],
+        ['a result with its toggle off', 161, [LOST], [], 162],
+        ['no result', 161, [BATTLE, SECTOR], [BATTLE], null],
+    ])('%s', (_name, last, changes, wanted, newest) => {
+        expect(pickChanges({ ...toggles, last_war: last }, changes)).toEqual({
+            wanted,
+            newest,
+        });
+    });
+});
+
+describe('directBody', () => {
+    const EXIT =
+        '\n-# [Change or stop these messages](https://helldivers.bot/sign-in?to=discord)';
+    beforeEach(() => vi.stubEnv('BETTER_AUTH_URL', 'https://helldivers.bot'));
+    afterEach(() => vi.unstubAllEnvs());
+
+    test('ends with the exit link, without a preview and without a ping', () => {
+        expect(directBody([changeLine(WON)])).toEqual({
+            content: `**War 162 is won** All enemy factions are defeated. Super Earth prevails.${EXIT}`,
+            allowed_mentions: { parse: [] },
+            flags: 4,
+        });
+    });
+    test('keeps the link below a list that is too long', () => {
+        const { content } = directBody(Array(60).fill(changeLine(BATTLE)));
+        expect(content.length).toBeLessThanOrEqual(2000);
+        expect(content).toMatch(/…and \d+ more\n-# \[Change/);
+        expect(content.endsWith(EXIT)).toBe(true);
     });
 });
