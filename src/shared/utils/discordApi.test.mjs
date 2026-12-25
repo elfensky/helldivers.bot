@@ -3,8 +3,12 @@ import * as Sentry from '@sentry/nextjs';
 import {
     deleteWebhook,
     exchangeCode,
+    exchangeIdentity,
     getGuildRoles,
+    isRefusal,
+    openDm,
     postWebhook,
+    sendDm,
 } from '@/shared/utils/discordApi.mjs';
 
 const tracing = vi.hoisted(() => ({ suppressed: false }));
@@ -28,6 +32,7 @@ const WEBHOOK = {
     channel_id: '323456789012345678',
     name: 'Hellbot',
 };
+const USER = '111111111111111111';
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
 
 describe('discordApi', () => {
@@ -78,7 +83,11 @@ describe('discordApi', () => {
         await deleteWebhook(REF);
         await exchangeCode('code', 'http://localhost:3000/cb');
         await getGuildRoles(WEBHOOK.guild_id);
-        expect(untraced).toEqual([true, true, true, true]);
+        fetchMock.mockImplementation(async () => json({ access_token: 'a', id: USER }));
+        await exchangeIdentity('code', 'http://localhost:3000/cb');
+        await openDm(USER);
+        await sendDm(WEBHOOK.channel_id, {});
+        expect(untraced).toEqual(Array(8).fill(true));
     });
 
     test('a network error gives 0 and reports nothing', async () => {
@@ -195,5 +204,116 @@ describe('discordApi', () => {
         fetchMock.mockRejectedValue(new Error('offline'));
         expect(await getGuildRoles(WEBHOOK.guild_id)).toBeNull();
         expect(Sentry.captureException).not.toHaveBeenCalled();
+    });
+
+    test('reads who the user is', async () => {
+        fetchMock
+            .mockResolvedValueOnce(json({ access_token: 'access', refresh_token: 'r' }))
+            .mockResolvedValueOnce(json({ id: USER, email: 'a@b.c', username: 'x' }));
+        const uri = 'http://localhost:3000/cb';
+
+        expect(await exchangeIdentity('abc', uri)).toBe(USER);
+
+        const [[url1, init1], [url2, init2]] = fetchMock.mock.calls;
+        expect(url1).toBe('https://discord.com/api/v10/oauth2/token');
+        expect(init1.method).toBe('POST');
+        expect(init1.headers.Authorization).toBe(`Basic ${btoa('app-id:app-secret')}`);
+        expect(url2).toBe('https://discord.com/api/v10/users/@me');
+        expect(init2.headers.Authorization).toBe('Bearer access');
+    });
+
+    test('gives null when Discord refuses the code or the user', async () => {
+        const uri = 'http://localhost:3000/cb';
+        fetchMock.mockResolvedValueOnce(json({ error: 'invalid_grant' }, 400));
+        expect(await exchangeIdentity('abc', uri)).toBeNull();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+
+        fetchMock
+            .mockResolvedValueOnce(json({ access_token: 'access' }))
+            .mockResolvedValueOnce(json({}, 401));
+        expect(await exchangeIdentity('abc', uri)).toBeNull();
+
+        fetchMock
+            .mockResolvedValueOnce(json({ access_token: 'access' }))
+            .mockResolvedValueOnce(json({ id: 'me' }));
+        expect(await exchangeIdentity('abc', uri)).toBeNull();
+    });
+
+    test('opens a conversation', async () => {
+        fetchMock.mockResolvedValue(json({ id: WEBHOOK.channel_id, type: 1 }));
+
+        expect(await openDm(USER)).toEqual({
+            status: 200,
+            channelId: WEBHOOK.channel_id,
+        });
+
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(url).toBe('https://discord.com/api/v10/users/@me/channels');
+        expect(init.method).toBe('POST');
+        expect(init.headers.Authorization).toBe('Bot bot-token');
+        expect(JSON.parse(init.body)).toEqual({ recipient_id: USER });
+    });
+
+    test('sends a direct message', async () => {
+        expect(await sendDm(WEBHOOK.channel_id, { content: 'Won' })).toEqual({
+            status: 200,
+        });
+
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(url).toBe(
+            `https://discord.com/api/v10/channels/${WEBHOOK.channel_id}/messages`,
+        );
+        expect(init.method).toBe('POST');
+        expect(init.headers['Content-Type']).toBe('application/json');
+        expect(JSON.parse(init.body)).toEqual({ content: 'Won' });
+    });
+
+    test('gives the code of a refusal, without the text', async () => {
+        fetchMock.mockResolvedValue(json({ code: 50278, message: 'x' }, 403));
+        expect(await sendDm(WEBHOOK.channel_id, {})).toEqual({
+            status: 403,
+            code: 50278,
+        });
+    });
+
+    test('gives the wait of a 429', async () => {
+        fetchMock.mockResolvedValue(json({ retry_after: 1.5 }, 429));
+        expect(await sendDm(WEBHOOK.channel_id, {})).toEqual({
+            status: 429,
+            retryAfter: 1.5,
+        });
+    });
+
+    test('an unreadable body leaves the fields out', async () => {
+        fetchMock.mockResolvedValueOnce(new Response('<html>', { status: 429 }));
+        expect(await sendDm(WEBHOOK.channel_id, {})).toEqual({ status: 429 });
+        fetchMock.mockResolvedValueOnce(json({ code: 'x' }, 403));
+        expect(await sendDm(WEBHOOK.channel_id, {})).toEqual({ status: 403 });
+    });
+
+    test('no answer gives status 0', async () => {
+        fetchMock.mockRejectedValue(new Error('offline'));
+        expect(await openDm(USER)).toEqual({ status: 0 });
+        expect(await sendDm(WEBHOOK.channel_id, {})).toEqual({ status: 0 });
+        expect(Sentry.captureException).not.toHaveBeenCalled();
+    });
+
+    test('calls nothing without a token or with a bad ID', async () => {
+        expect(await openDm('1/../2')).toEqual({ status: 0 });
+        expect(await sendDm('1/../2', {})).toEqual({ status: 0 });
+        vi.stubEnv('AUTH_DISCORD_BOT_TOKEN', '');
+        expect(await openDm(USER)).toEqual({ status: 0 });
+        expect(await sendDm(WEBHOOK.channel_id, {})).toEqual({ status: 0 });
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    test.each([
+        [{ status: 403, code: 50278 }, true],
+        [{ status: 403, code: 50007 }, true],
+        [{ status: 403, code: 50001 }, false],
+        [{ status: 403 }, false],
+        [{ status: 400, code: 50007 }, false],
+    ])('isRefusal(%j) is %s', (answer, expected) => {
+        expect(isRefusal(answer)).toBe(expected);
     });
 });

@@ -86,6 +86,7 @@ model User {
     settings Settings?
     apiKeys  ApiKey[]
     discordWebhooks discord_webhook[]
+    discordDm       discord_dm?
 }
 
 // #endregion
@@ -259,6 +260,23 @@ model discord_webhook {
     user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
     @@index([user_id])
+}
+
+// One row per player who gets direct messages. The Discord ID never goes to a log or a report.
+model discord_dm {
+    user_id      String    @id
+    discord_id   String    @unique
+    channel_id   String
+    war_won      Boolean   @default(true)
+    war_lost     Boolean   @default(false)
+    war_started  Boolean   @default(false)
+    factions     Boolean   @default(false)
+    battles      Boolean   @default(false)
+    sectors      Boolean   @default(false)
+    last_war     Int       // newest war result this player is done with
+    connected_at DateTime  @default(now()) // new at each connection
+    refused_at   DateTime? // first refusal in a run that the check ended
+    user         User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
 }
 
 // #endregion
