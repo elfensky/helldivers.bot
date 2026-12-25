@@ -180,7 +180,7 @@ const card = ({ title, sum, fresh, open, body }) => `<details class="ch" name="c
 const foot = (idle, stop, kind) => `<div class="foot"><span class="state" role="status">${idle}</span><button class="btn save">Save</button><button class="btn test" data-kind="${kind}">Send a test</button><button class="quiet stop" data-kind="${kind}">${stop}</button></div>`;
 
 const say = '<div class="say"><span class="small soft">Example</span><br/><b class="bot">Hellbot</b><span class="tag">APP</span><br/><b>War 161 is won</b> All enemy factions are defeated. Super Earth prevails.</div>';
-const note = '<p class="small soft">Discord asks you to add Hellbot to your account. It also lists “Create commands”, but Hellbot has none. Hellbot does not read your replies. If you remove or block Hellbot in Discord, the messages stop.</p>';
+const note = '<p class="small soft">Discord asks you to add Hellbot to your account, under the name helldivers.bot. It also lists “Create commands”, but Hellbot has none. Hellbot does not read your replies. If you remove or block Hellbot in Discord, the messages stop.</p>';
 const dmOff = (main = true) => `<section class="card"><div class="b" style="gap:12px">
 <p>Hellbot messages you when a war is won. You can switch on more news. You do not need a server.</p>${say}
 <div><a class="btn ${main ? 'main' : ''}" href="#" data-go="consent">Send me war news</a></div>${note}</div></section>`;
@@ -203,13 +203,13 @@ const MSG = {
     refused: ['warn', 'Not switched on.', 'Discord did not let Hellbot send you a message. If you blocked Hellbot, unblock it first. Then try again.'],
     cancelled: ['plain', 'Cancelled.', 'Nothing changed.'],
     failed: ['warn', 'That did not work.', 'Nothing was switched on or connected. Try again in a minute.'],
-    exit: ['plain', 'No messages are on for this account.', 'If Hellbot still messages you, you switched them on with another sign-in. Sign in that way, or remove Hellbot in Discord: User Settings, Authorized Apps.'],
+    exit: ['plain', 'No messages are on for this account.', 'If Hellbot still messages you, you switched them on with another sign-in. Sign in that way, or remove Hellbot in Discord: User Settings, Connected Apps, helldivers.bot.'],
     'back-ch': ['', 'Connected.', 'Choose what Hellbot posts, and save.'],
 };
 const box = (k) => { const m = MSG[k]; return `<div class="msg ${m[0]}" role="${m[0] === 'warn' ? 'alert' : 'status'}"><b>${m[1]}</b> ${m[2]}</div>`; };
 const again = (main) => `<div style="margin-top:12px"><a class="btn ${main ? 'main' : ''}" href="#" data-go="consent">Send me war news</a></div>`;
 const stopped = `<div class="msg warn" role="alert"><b>Direct messages are off.</b> Discord does not let Hellbot message you any more. This happens when you remove or block Hellbot. If you blocked it, unblock it first. Then switch the messages on again. Your choices start again.${again(true)}</div>`;
-const ended = `<div class="msg" role="status" tabindex="-1"><b>Stopped.</b> Hellbot sends you nothing more, and your choices are deleted. Hellbot stays on your Discord account until you remove it there: User Settings, Authorized Apps.${again(false)}</div>`;
+const ended = `<div class="msg" role="status" tabindex="-1"><b>Stopped.</b> Hellbot sends you nothing more, and your choices are deleted. Hellbot stays on your Discord account until you remove it there: User Settings, Connected Apps, helldivers.bot.${again(false)}</div>`;
 
 function discord() {
     const on = ['back', 'on', 'all'].includes(s), servers = ['mod', 'all', 'back-ch'].includes(s);
@@ -221,7 +221,7 @@ function discord() {
 const account = () => `<h1>Account</h1>
 <section class="card"><div class="t"><h2>War news in Discord</h2></div><div class="row"><span>Direct messages<small>${s === 'account-on' ? 'On' : 'Off. Hellbot can message you when a war is won'}</small></span></div><div class="row"><span>Your servers<small>${s === 'account-on' ? '2 channels are connected' : 'No channel is connected'}</small></span></div><div class="b" style="border-top:1px solid var(--ghost)"><div><a class="btn main" href="#" data-go="${s === 'account-on' ? 'all' : 'new'}">${s === 'account-on' ? 'Manage' : 'Set up war news'}</a></div></div></section>
 <section class="card"><div class="t"><h2>For developers</h2></div><div class="row"><span>API keys<small>0 of 5 in use</small></span><a class="btn" href="#">Open</a></div></section>`;
-const consent = () => `<div class="dc"><p class="note" style="text-align:center">Discord's own page. The exact words are Discord's and can differ.</p><h1>Hellbot wants to access your Discord account</h1><p>This will allow Hellbot to:</p><ul><li>Access your username, avatar and banner</li><li>Create commands</li><li>Send you direct messages</li></ul><div class="bar"><button class="no" data-go="cancelled">Cancel</button><button data-go="back">Authorize</button></div></div>`;
+const consent = () => `<div class="dc"><p class="note" style="text-align:center">Discord's own page. The exact words are Discord's and can differ.</p><h1>helldivers.bot wants to access your Discord account</h1><p>This will allow Hellbot to:</p><ul><li>Access your username, avatar and banner</li><li>Create commands</li><li>Send you direct messages</li></ul><div class="bar"><button class="no" data-go="cancelled">Cancel</button><button data-go="back">Authorize</button></div></div>`;
 const foot2 = '<span class="sub"><a href="#">Change or stop these messages</a></span>';
 const m = (time, text) => `<div class="m"><img src="../../2026-12-23-profile-redesign-design/mockup/logo.webp" alt=""/><div><b>Hellbot</b> <span class="sub">APP · ${time}</span><br/>${text}<br/>${foot2}</div></div>`;
 const inbox = () => `<div class="dm">${m('Today at 14:02', '<b>War news is on</b> Hellbot messages you here with the news you chose.')}${m('Today at 15:14', '<b>War 163 is won</b> All enemy factions are defeated. Super Earth prevails.')}</div>`;

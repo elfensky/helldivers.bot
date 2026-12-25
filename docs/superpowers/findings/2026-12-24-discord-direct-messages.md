@@ -57,12 +57,25 @@ The full path ran once in Discord: install, `/warnews on`, one war message, `/wa
 at the next event. The text came from `changeText()` in `src/update/warChanges.mjs`, the same as in the server
 announcements.
 
+### Checks of the design (2026-12-25)
+
+User install is on in the live application, with the scope `applications.commands`. No command is registered.
+
+| Check | Result |
+|---|---|
+| `identify applications.commands` with `integration_type=1` in one request | Discord returned `code` and the same `state`, and added a key `iss`. Token `200`, `GET /users/@me` `200`. The granted scopes also had `email`, from the earlier sign-in |
+| Message after this install, no command registered, lav.ren shared, direct messages closed there | Create DM `200`, message `200`, arrived. The small link line shows as designed, without a preview picture |
+| Deauthorize, then a message | `403`, code `50278` |
+| Channel webhook of the same player after Deauthorize | Still in the settings of the channel. No message was sent through it after the removal |
+
+- Discord calls the application "helldivers.bot" in its question and in the list of apps. The bot user has the name
+  "BOT-21 'Hellbot'".
+- The list of apps is now under User Settings, **Connected Apps**, with the title "Authorized Apps".
+- The **Authorize** button works only after the player scrolls to the end of the question.
+
 ### Not tested
 
 - A message to the bot, or a command, from a player without the install.
-- The user install without any registered command. During the test, `/warnews` was registered.
-- User install and `identify` in one authorize request.
-- What the removal of the app from the account does to the channel webhooks of the same player.
 - Many recipients, and the real number for code 40003.
 - Discord's spam filter: the test account has it off.
 - Webhook events such as `APPLICATION_DEAUTHORIZED`: they need a public address.
@@ -99,14 +112,15 @@ announcements.
 6. **`/legal`:** add the Discord user ID, the channel ID and the choices, the purpose, the transfer to Discord
    (United States), how to stop, and the deletion at the first refusal.
 
-The live Hellbot needs one change for this: user install on (`integration_types_config`, type 1, scope
-`applications.commands`).
+The live Hellbot needed one change for this: user install on (`integration_types_config`, type 1, scope
+`applications.commands`). It is on since 2026-12-25.
 
 ## State after the test
 
-Read back on 2026-12-24: user install off, no commands, Hellbot in lav.ren with the role `Bot`, `#bot` connected
+Read back on 2026-12-24: no commands, Hellbot in lav.ren with the role `Bot`, `#bot` connected
 with the same label, ping and switches, and the direct-message setting of the test account as before. No
-announcement was sent through the new webhook yet, because the test button pings a role.
+announcement was sent through the new webhook on that day. On 2026-12-25 at 00:42, before the Deauthorize test, a real
+announcement arrived through it. User install was off on 2026-12-24 and is on since 2026-12-25.
 
 ## Sources
 
