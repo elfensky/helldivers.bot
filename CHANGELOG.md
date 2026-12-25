@@ -5,6 +5,24 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
+## Unreleased
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
+
+### Added
+
+- `notifyDirect()` (`src/update/directNotifier.mjs`) sends the war changes as Discord direct messages to the players in
+  the new table `discord_dm`. Nobody can switch them on yet, so the table is empty.
+- The sender runs outside the pass of the poll: one run at a time, 10 messages a second. A run ends early when most of
+  the last 30 messages fail, at a `401` and at a long `429`. A complete run deletes the players who refused. A run with
+  too many failures deletes only those whose first refusal is more than 24 hours old.
+- Without `AUTH_DISCORD_BOT_TOKEN` the sender does nothing.
+
+</details>
+
 ## 0.104.0 - 2026-12-24
 
 - **New:** Your profile has its own pages for your account, Discord and API keys, with a row of links between them.
