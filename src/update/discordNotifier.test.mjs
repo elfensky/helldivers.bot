@@ -206,14 +206,13 @@ describe('buildDiscordMessage', () => {
 });
 
 describe('pickChanges', () => {
-    const { last_war, ...toggles } = channel({ battles: true });
     test.each([
         ['a new result and a battle', 161, [WON, BATTLE], [WON, BATTLE], 162],
         ['a known result', 162, [WON, BATTLE], [BATTLE], null],
         ['a result with its toggle off', 161, [LOST], [], 162],
         ['no result', 161, [BATTLE, SECTOR], [BATTLE], null],
     ])('%s', (_name, last, changes, wanted, newest) => {
-        expect(pickChanges({ ...toggles, last_war: last }, changes)).toEqual({
+        expect(pickChanges(channel({ battles: true, last_war: last }), changes)).toEqual({
             wanted,
             newest,
         });
