@@ -248,6 +248,14 @@ describe('the answers', () => {
         expect(told()).not.toMatch(/[ucd]1\b/);
     });
 
+    test('a failed message without the result does not hold the mark', async () => {
+        players([player(1, { war_won: false, battles: true })]);
+        discord(() => ({ status: 500 }));
+        await run([WON, BATTLE]);
+        expect(sendDm).toHaveBeenCalledTimes(1);
+        expect(marked()).toEqual(['u1']);
+    });
+
     test('a 2xx empties refused_at', async () => {
         players([player(1, { battles: true, refused_at: SINCE }), player(2)]);
         await run([BATTLE]);
@@ -339,6 +347,19 @@ describe('a run that ends early', () => {
         expect(deleted()).toEqual([]);
         expect(updates('refused_at')).toEqual([]);
         expect(reportError).toHaveBeenCalledTimes(1);
+    });
+
+    test.each([
+        ['401', { status: 401 }],
+        ['a long 429', { status: 429, retryAfter: 6 }],
+    ])('%s wins over the check in the same batch', async (_name, answer) => {
+        // Refused long ago, so the check alone would delete these rows.
+        players(many(40, { refused_at: SINCE }));
+        discord((n) => (n === 1 ? answer : REFUSED));
+        await run([WON]);
+        expect(sendDm).toHaveBeenCalledTimes(10);
+        expect(deleted()).toEqual([]);
+        expect(updates('refused_at')).toEqual([]);
     });
 
     test.each([

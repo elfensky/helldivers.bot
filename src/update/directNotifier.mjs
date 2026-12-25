@@ -22,7 +22,7 @@ import {
  * @typedef {import('@/update/warChanges.mjs').WarChange} WarChange
  * @typedef {import('@/shared/utils/discordApi.mjs').DmAnswer} DmAnswer
  * @typedef {Awaited<ReturnType<typeof db.discord_dm.findMany>>[number]} Player
- * @typedef {{ player: Player, newest: number | null, answer: DmAnswer | null }} Delivery - `newest`: the new war result for this player. `answer`: null if the player wants nothing.
+ * @typedef {{ player: Player, newest: number | null, hasResult: boolean, answer: DmAnswer | null }} Delivery - `newest`: the new war result for this player. `hasResult`: it is in the message. `answer`: null if the player wants nothing.
  * @typedef {Delivery & { answer: DmAnswer }} Message
  */
 
@@ -83,7 +83,7 @@ async function sendTo(player, changes) {
         wanted.length > 0 ?
             await sendDm(player.channel_id, directBody(wanted.map(changeLine)))
         :   null;
-    return { player, newest, answer };
+    return { player, newest, hasResult: wanted.some(isResult), answer };
 }
 
 /**
@@ -107,7 +107,11 @@ async function moveMarks(done) {
  * @param {Delivery[]} deliveries - The batch.
  */
 async function storeBatch(deliveries) {
-    await moveMarks(deliveries.filter(({ answer }) => !answer || isSent(answer)));
+    await moveMarks(
+        deliveries.filter(
+            ({ hasResult, answer }) => !hasResult || (answer && isSent(answer)),
+        ),
+    );
     const recovered = deliveries.filter(
         ({ player, answer }) => player.refused_at && answer && isSent(answer),
     );
