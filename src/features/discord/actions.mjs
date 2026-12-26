@@ -186,7 +186,8 @@ export async function testDiscordChannel(_, formData) {
     if (status >= 200 && status < 300) return { data: { sent: true } };
     if (status === 401 || status === 404) {
         await db.discord_webhook.deleteMany({ where });
-        // No refresh: it would remove the form together with this message.
+        // Else the browser shows the old card after Back. The card keeps this message.
+        revalidatePath('/profile', 'layout');
         return {
             errors: {
                 general:
@@ -222,6 +223,8 @@ export async function removeDiscordChannel(_, formData) {
 
     const status = await deleteWebhook(channel);
     await db.discord_webhook.deleteMany({ where });
+    // Else the browser shows the old card after Back. The card keeps how it ended.
+    revalidatePath('/profile', 'layout');
     const gone = (status >= 200 && status < 300) || status === 401 || status === 404;
     if (!gone)
         return {
@@ -231,7 +234,6 @@ export async function removeDiscordChannel(_, formData) {
             },
             removed: true,
         };
-    revalidatePath('/profile', 'layout');
     return { data: { removed: true }, removed: true };
 }
 

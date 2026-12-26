@@ -1,8 +1,8 @@
 import { getDirectMessages, getDiscordChannels } from '@/features/discord/actions.mjs';
+import ChannelList from '@/features/discord/ChannelList';
 import { MAX_CHANNELS } from '@/features/discord/connection.mjs';
 import ConnectLink from '@/features/discord/ConnectLink';
 import DirectMessagesCard from '@/features/discord/DirectMessagesCard';
-import DiscordChannelForm from '@/features/discord/DiscordChannelForm';
 
 /** @typedef {{ tone: keyof typeof TONES, title: string, text: string }} Result */
 
@@ -170,13 +170,24 @@ export default async function DiscordSection({ result, connectedId, card }) {
                         className="group-has-data-removed/servers:hidden"
                     />
                 )}
+                {channels.length > 0 && <AddChannel count={channels.length} />}
+                {/* Also without a channel, because it can hold how the last one ended. */}
+                <ChannelList
+                    channels={
+                        connected ?
+                            [connected, ...channels.filter((c) => c !== connected)]
+                        :   channels
+                    }
+                    connectedId={connected?.id}
+                    ownDiscordId={data?.ownDiscordId ?? null}
+                />
                 {channels.length === 0 ?
                     <NoServers />
-                :   <Channels
-                        channels={channels}
-                        connected={connected}
-                        ownDiscordId={data?.ownDiscordId ?? null}
-                    />
+                :   <p className="mb-0! text-small text-text/75">
+                        To add a channel, you need the permission Manage Server in that
+                        server. Keep Hellbot in your server. If you remove it, the
+                        announcements stop, and you must connect the channel again.
+                    </p>
                 }
             </section>
         </div>
@@ -196,55 +207,26 @@ function ResultMessage({ result, className }) {
     );
 }
 
-/**
- * @typedef {NonNullable<Awaited<ReturnType<typeof getDiscordChannels>>['data']>['channels'][number]} Channel
- */
-
-/**
- * @param {object} props - Component props.
- * @param {Channel[]} props.channels - Rows of `getDiscordChannels`.
- * @param {Channel | undefined} props.connected - The channel that was just connected.
- * @param {string | null} props.ownDiscordId - Discord ID of the user.
- */
-function Channels({ channels, connected, ownDiscordId }) {
-    const sorted =
-        connected ? [connected, ...channels.filter((c) => c !== connected)] : channels;
+/** @param {{ count: number }} props - The number of channels. */
+function AddChannel({ count }) {
     return (
-        <>
-            {/* A removed card has its own button, and the count is old until a reload. */}
-            <div className="flex flex-wrap items-center justify-between gap-3 group-has-data-removed/servers:hidden">
-                <span>
-                    {channels.length} of {MAX_CHANNELS} channels
+        <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>
+                {count} of {MAX_CHANNELS} channels
+            </span>
+            {count < MAX_CHANNELS ?
+                // After a refused test, the main button is the one that switches on again.
+                <ConnectLink
+                    variant="solid"
+                    className="group-has-data-repair/page:border-text-muted group-has-data-repair/page:bg-transparent group-has-data-repair/page:text-text group-has-data-repair/page:hover:border-primary group-has-data-repair/page:hover:text-primary"
+                >
+                    Add another channel
+                </ConnectLink>
+            :   <span className="text-small text-text/75">
+                    This is the maximum. Stop the news in one channel to add another.
                 </span>
-                {channels.length < MAX_CHANNELS ?
-                    // After a refused test, the main button is the one that switches on again.
-                    <ConnectLink
-                        variant="solid"
-                        className="group-has-data-repair/page:border-text-muted group-has-data-repair/page:bg-transparent group-has-data-repair/page:text-text group-has-data-repair/page:hover:border-primary group-has-data-repair/page:hover:text-primary"
-                    >
-                        Add another channel
-                    </ConnectLink>
-                :   <span className="text-small text-text/75">
-                        This is the maximum. Stop the news in one channel to add another.
-                    </span>
-                }
-            </div>
-            <div className="flex flex-col gap-3">
-                {sorted.map((channel) => (
-                    <DiscordChannelForm
-                        key={channel.id}
-                        channel={channel}
-                        ownDiscordId={ownDiscordId}
-                        isConnected={channel === connected}
-                    />
-                ))}
-            </div>
-            <p className="mb-0! text-small text-text/75">
-                To add a channel, you need the permission Manage Server in that server.
-                Keep Hellbot in your server. If you remove it, the announcements stop, and
-                you must connect the channel again.
-            </p>
-        </>
+            }
+        </div>
     );
 }
 
