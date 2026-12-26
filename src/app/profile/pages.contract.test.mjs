@@ -33,3 +33,10 @@ test.each([
     expect(guard[name]).toHaveBeenCalledTimes(1);
     expect(db.account.findMany).not.toHaveBeenCalled();
 });
+
+test('Discord passes the three keys of its address to the section', async () => {
+    guard.requireProfileUser.mockResolvedValue({});
+    const searchParams = Promise.resolve({ discord: 'dm-on', channel: '1', card: 'me' });
+    const page = await DiscordPage({ searchParams });
+    expect(page.props).toEqual({ result: 'dm-on', connectedId: '1', card: 'me' });
+});
