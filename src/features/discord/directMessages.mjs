@@ -18,18 +18,15 @@ async function store(userId, discordId) {
     const last_war = startMarker(await readWars());
 
     const opened = await openDm(discordId);
-    const sent =
-        isSent(opened) && opened.channelId ?
-            await sendDm(opened.channelId, directBody([FIRST_MESSAGE]))
-        :   null;
-    const answer = sent ?? opened;
+    const channel_id = isSent(opened) ? opened.channelId : undefined;
+    const answer =
+        channel_id ? await sendDm(channel_id, directBody([FIRST_MESSAGE])) : opened;
     if (isRefusal(answer)) {
         await db.discord_dm.deleteMany({ where: { discord_id: discordId } });
         return 'dm-refused';
     }
-    if (!sent || !isSent(sent) || !opened.channelId) return 'failed';
+    if (!channel_id || !isSent(answer)) return 'failed';
 
-    const channel_id = opened.channelId;
     // One row for a user and one for a Discord account. The toggles and `last_war` of an
     // existing row stay.
     await db.$transaction([

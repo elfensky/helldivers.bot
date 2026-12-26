@@ -139,7 +139,7 @@ export async function stopDirectMessages(_, formData) // → DiscordActionState
 | `saves the toggles of the own row` | a form with `war_won`, `battles`, `user_id=u2`, `discord_id=1`: `updateMany({ where: { user_id: 'u1' }, data })`, `data` has exactly the six toggles, two are `true`; `revalidatePath('/profile', 'layout')`; `{ data: { saved: true } }` |
 | `says that the messages are off` | save with `count: 0`, and test without a row: `errors.general` is `Direct messages are off. Reload the page.` |
 | `sends a test` | `directBody(['**Test message** Hellbot is on duty here.'])` to `channel_id`; `{ data: { sent: true } }`; `refused_at: null` for `u1` |
-| `a test that is refused deletes the row` | `50278`, `50007`: `deleteMany({ where: { user_id: 'u1', channel_id } })`, `removed: true`, the text below, no `revalidatePath` |
+| `a test that is refused deletes the row` | `50278`, `50007`: `deleteMany({ where: { user_id: 'u1', connected_at } })`, `removed: true`, the text below, no `revalidatePath` |
 | `a test without an answer keeps the row` | `{ status: 0 }`: `Discord did not accept the message (no answer). Try again later.`, nothing deleted |
 | `limits the tests` | as the test for channels: `Too many tests. Try again in 9 seconds.` |
 | `stops the messages` | `deleteMany({ where: { user_id: 'u1' } })`, `{ data: { removed: true }, removed: true }`, no `revalidatePath`, no call to Discord |

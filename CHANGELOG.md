@@ -12,10 +12,13 @@ No change that a visitor sees.
 <details>
 <summary>Technical notes</summary>
 
+**Do not cut a version yet.** A signed-in person can switch the direct messages on through the address of the route, but
+the page has no Stop button. The part that adds the settings to the page removes this note.
+
 ### Added
 
 - `notifyDirect()` (`src/update/directNotifier.mjs`) sends the war changes as Discord direct messages to the players in
-  the new table `discord_dm`. No page offers the messages yet, so nobody can switch them on and the table stays empty.
+  the new table `discord_dm`. No page offers the messages yet.
 - The sender runs outside the pass of the poll: one run at a time, 10 messages a second. A run ends early when most of
   the last 30 messages fail, at a `401` and at a long `429`. A complete run deletes the players who refused. A run with
   too many failures deletes only those whose first refusal is more than 24 hours old.

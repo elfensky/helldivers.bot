@@ -301,7 +301,7 @@ export async function testDirectMessages(_, _formData) {
 
     const row = await db.discord_dm.findUnique({
         where: { user_id: user.id },
-        select: { channel_id: true },
+        select: { channel_id: true, connected_at: true },
     });
     if (!row) return DM_OFF;
 
@@ -317,8 +317,9 @@ export async function testDirectMessages(_, _formData) {
         return { data: { sent: true } };
     }
     if (isRefusal(answer)) {
+        // A player who switched on again during the test has a new `connected_at` and stays.
         await db.discord_dm.deleteMany({
-            where: { user_id: user.id, channel_id: row.channel_id },
+            where: { user_id: user.id, connected_at: row.connected_at },
         });
         // No refresh: it would remove the form together with this message.
         return {

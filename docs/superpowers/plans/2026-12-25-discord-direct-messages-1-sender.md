@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-24-discord-direct-messages-design.md`, mostly § Data, § Architecture and § Sending.
 
-**The four plans, in order:** 1 table and sender · [2 switch on and off](2026-12-25-discord-direct-messages-2-connection.md) · [3 exit link and account data](2026-12-25-discord-direct-messages-3-account.md) · [4 the page](2026-12-25-discord-direct-messages-4-page.md). Each one is one PR into `develop`. The button comes last, so `develop` can be released after each plan.
+**The four plans, in order:** 1 table and sender · [2 switch on and off](2026-12-25-discord-direct-messages-2-connection.md) · [3 exit link and account data](2026-12-25-discord-direct-messages-3-account.md) · [4 the page](2026-12-25-discord-direct-messages-4-page.md). Each one is one PR into `develop`. The button comes last. `develop` can be released after plan 1, and then not before plan 4: from plan 2 on, the address `/api/discord/connect?for=me` switches the messages on, and the page has no Stop button until plan 4.
 
 ## Global Constraints
 
