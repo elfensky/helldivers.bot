@@ -88,7 +88,7 @@ if (error) {
 
 Every interactive element (links, buttons, nav items) needs Umami tracking, using `category-action` event naming:
 
-- **`data-umami-event="category-action"`** attribute for simple clicks — the tracker script auto-captures these, no JS needed. Example: `data-umami-event="nav-404-home"` in `src/app/not-found.jsx`, `data-umami-event="auth-signin-discord"` in `src/app/sign-in/page.jsx`. Can also be driven dynamically from data, e.g. `data-umami-event={item.track}` in `src/app/docs/components/DocsSidebar.jsx`.
+- **`data-umami-event="category-action"`** attribute for simple clicks — the tracker script auto-captures these, no JS needed. Example: `data-umami-event="nav-404-home"` in `src/app/not-found.jsx`, `data-umami-event="auth-signin-discord"` in `src/app/sign-in/SignInButtons.jsx`. Can also be driven dynamically from data, e.g. `data-umami-event={item.track}` in `src/app/docs/components/DocsSidebar.jsx`.
 - **`useTrack()` hook** (`src/shared/hooks/useTrack.mjs`) for dynamic interactions where the event name/data depends on state — returns a stable, ad-blocker-safe callback: `const track = useTrack(); track('faction-tab-switch', { faction: id })`. No-ops silently if `window.umami` isn't loaded.
 - **`window.umami?.track()`** directly inside `useEffect` callbacks, where hooks (including `useTrack`) can't be called.
 - **`sendUmamiEvent()`** (`src/shared/utils/umami.mjs`) for server-side API route tracking — call inside `after()` so it never blocks the response.

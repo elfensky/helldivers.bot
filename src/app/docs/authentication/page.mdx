@@ -9,7 +9,7 @@ export const metadata = {
 # Authentication
 
 **Library:** [BetterAuth](https://www.better-auth.com/) v1.5.6
-**Strategy:** OAuth-only (Discord + GitHub), database-backed sessions via Prisma adapter
+**Strategy:** OAuth-only (Discord, GitHub + Google), database-backed sessions via Prisma adapter
 
 ---
 
@@ -19,7 +19,7 @@ export const metadata = {
 graph LR
     subgraph Client["CLIENT"]
         UI["Sign-in Page"] -->|"signIn('discord')"| AC["authClient"]
-        AC -->|"OAuth redirect"| PROVIDER["Discord / GitHub"]
+        AC -->|"OAuth redirect"| PROVIDER["Discord / GitHub / Google"]
     end
 
     subgraph Server["SERVER"]
@@ -58,6 +58,7 @@ export const auth = betterAuth({
     socialProviders: {
         discord: { clientId: ..., clientSecret: ... },
         github:  { clientId: ..., clientSecret: ... },
+        google:  { clientId: ..., clientSecret: ... },
     },
     user: {
         additionalFields: {
