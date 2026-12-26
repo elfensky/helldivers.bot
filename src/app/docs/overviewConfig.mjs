@@ -45,7 +45,7 @@ export const overviewConfig = createFlowConfig({
                 {
                     type: 'text',
                     content:
-                        'Account pages: ways to sign in, picture and personal data on /profile, Discord channels on /profile/discord, API keys on /profile/api-keys, and the admin tools on /profile/admin. Requires authentication — redirects home when auth is disabled.',
+                        'Account pages: ways to sign in, picture and personal data on /profile, Discord direct messages and channels on /profile/discord, API keys on /profile/api-keys, and the admin tools on /profile/admin. Requires authentication — redirects home when auth is disabled.',
                 },
             ],
         },
@@ -89,7 +89,7 @@ export const overviewConfig = createFlowConfig({
                 {
                     type: 'text',
                     content:
-                        'Internal GET endpoint (Bearer UPDATE_KEY) that the worker thread calls. Only the poller lease holder does the work; other replicas answer standby. POST answers 405. Runs updateStatus() and updateSeason(), then the push notification check.',
+                        'Internal GET endpoint (Bearer UPDATE_KEY) that the worker thread calls. Only the poller lease holder does the work; other replicas answer standby. POST answers 405. Runs updateStatus() and updateSeason(), then finds the war changes for web push, the Discord channels and the Discord direct messages.',
                 },
             ],
         },

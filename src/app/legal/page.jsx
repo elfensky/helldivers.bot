@@ -55,10 +55,11 @@ export default function LegalPage() {
                     </h3>
                     <p>
                         This terminal is an independent, non-commercial fan project
-                        operated by a private citizen. It is not affiliated with, endorsed
-                        by, or connected to Arrowhead Game Studios or Sony Interactive
-                        Entertainment. All game data is sourced from the official
-                        Helldivers 1 API and rebroadcast for informational purposes.
+                        operated by SRL DRUNIK, the one-person company of Andrei Lavrenov.
+                        It is not affiliated with, endorsed by, or connected to Arrowhead
+                        Game Studios or Sony Interactive Entertainment. All game data is
+                        sourced from the official Helldivers 1 API and rebroadcast for
+                        informational purposes.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
@@ -106,7 +107,7 @@ export default function LegalPage() {
                         Citizen Accounts
                     </h3>
                     <p>
-                        Registration is facilitated through Discord or GitHub
+                        Registration is facilitated through Discord, GitHub or Google
                         authentication. Accounts may be suspended or terminated for abuse.
                         Citizens may delete their account at any time from the{' '}
                         <Link
@@ -153,9 +154,11 @@ export default function LegalPage() {
                         respects the digital autonomy of its citizens. All monitoring
                         infrastructure is self-hosted on Ministry-controlled servers. No
                         intelligence is sold, traded, or given to advertising networks or
-                        data brokers. A third party receives data only for a function that
-                        you use yourself: signing in, a Gravatar picture, push alerts or
-                        Discord announcements.
+                        data brokers. Hetzner Online GmbH hosts the servers of this site
+                        in Germany. Cloudflare delivers its pages and receives your IP
+                        address for that. Any other third party receives data only for a
+                        function that you use yourself: signing in, a Gravatar picture,
+                        push alerts, Discord announcements or Discord direct messages.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
@@ -183,8 +186,8 @@ export default function LegalPage() {
                     </h3>
                     <p>
                         When you are logged in, your internal citizen ID and
-                        authentication provider (Discord or GitHub) are linked to your
-                        analytics session. This allows the Ministry to understand how
+                        authentication provider (Discord, GitHub or Google) are linked to
+                        your analytics session. This allows the Ministry to understand how
                         authenticated citizens use the terminal. This data is used for
                         internal operational analysis only and is never shared externally.
                     </p>
@@ -203,11 +206,16 @@ export default function LegalPage() {
                         Authentication Intelligence
                     </h3>
                     <p>
-                        Signing in via Discord or GitHub provides this terminal with your
-                        username, avatar URL, and provider account ID. This data is stored
-                        in a Ministry-controlled database. Your session is maintained via
-                        a secure, HttpOnly cookie. You may unlink authentication providers
-                        or delete your account entirely from the{' '}
+                        Signing in via Discord, GitHub or Google provides this terminal
+                        with your name or username, your email address, the address of
+                        your profile picture, your account ID at that provider and sign-in
+                        tokens. This data is stored in a Ministry-controlled database. It
+                        is used to sign you in and to show your profile. The lawful basis
+                        is the service you request (Article 6(1)(b)). The IP address and
+                        browser of each session are stored to protect your account
+                        (legitimate interest, Article 6(1)(f)). Your session is maintained
+                        via a secure, HttpOnly cookie. You may unlink authentication
+                        providers or delete your account entirely from the{' '}
                         <Link
                             href="/profile"
                             prefetch={false}
@@ -280,6 +288,34 @@ export default function LegalPage() {
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
+                        Discord Direct Messages
+                    </h3>
+                    <p>
+                        If you switch on direct messages from Hellbot, the terminal stores
+                        your Discord user ID, the ID of your conversation with Hellbot,
+                        your alert choices, the number of the last finished war it has
+                        handled for you and the date of the connection. It can also store
+                        the date on which Discord refused a message to you. It stores no
+                        Discord token for these messages, and of the profile that Discord
+                        returns it keeps only the ID. It uses this data only for the war
+                        news you choose, a first message that confirms the connection, and
+                        the test messages you request. The lawful basis is the service you
+                        request (Article 6(1)(b)). The messages and both IDs go to Discord
+                        (Discord Inc., United States). Discord states that it complies
+                        with the EU-U.S. Data Privacy Framework, for which the European
+                        Commission has an adequacy decision.
+                    </p>
+                    <p>
+                        To stop the messages, press Stop messages to me on the Discord
+                        page of your profile, or delete your account. Hellbot stays on
+                        your Discord account until you remove it there: User Settings,
+                        Connected Apps, helldivers.bot. If you only remove or block
+                        Hellbot there, the terminal learns this when Discord refuses its
+                        next message, and then deletes the connection. Download my data on
+                        the profile page gives you a file with all of this data.
+                    </p>
+
+                    <h3 className="text-h3 font-bold text-text uppercase">
                         Data Retention Protocols
                     </h3>
                     <p>
@@ -289,9 +325,18 @@ export default function LegalPage() {
                         recordings, is retained until deleted by the operator; no
                         automatic expiry is configured. Error reports are retained per
                         standard stability monitoring practices. Push notification
-                        subscriptions are deleted on unsubscribe. A Discord connection is
-                        deleted when you remove it, or when Discord answers a message with
-                        the report that its webhook no longer exists.
+                        subscriptions are deleted on unsubscribe. The connection of a
+                        Discord channel is deleted when you remove it, or when Discord
+                        answers a message with the report that its webhook no longer
+                        exists. A connection for direct messages is deleted when you stop
+                        the messages, when you delete your account, when someone connects
+                        the same Discord account from another account here, and when
+                        Discord refuses a message to you. If messages to many players fail
+                        at the same time, the fault can be ours: the terminal then keeps
+                        the connection and notes the date. It deletes the connection when
+                        Discord refuses a message to you again more than a day later.
+                        While Discord blocks all messages from Hellbot, a refusal does not
+                        count.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
@@ -302,8 +347,10 @@ export default function LegalPage() {
                         This triggers a cascading deletion of all associated data. You may
                         disable push notifications at any time. Analytics data cannot be
                         traced back to you without an authenticated session. Under the
-                        GDPR you may also request access to data concerning you, request
-                        its erasure, or object to its collection. The switch below stops
+                        GDPR you may also request access to data concerning you, its
+                        correction, its erasure, a limit on its use, or a copy that you
+                        can take elsewhere, or object to its use. You may complain to the
+                        data protection authority of your country. The switch below stops
                         analytics collection in this browser only, until you clear its
                         site data, and does not carry over to other browsers or devices.
                         For a request that does not depend on your browser, contact the
@@ -315,7 +362,31 @@ export default function LegalPage() {
                         Contact the Operator
                     </h3>
                     <p>
-                        Inquiries may be directed through{' '}
+                        The controller of your data is SRL DRUNIK, Chaussée de Tirlemont
+                        513, 1370 Jodoigne, Belgium, enterprise number 1026.002.256.
+                        Andrei Lavrenov is its sole shareholder and director. For a
+                        privacy question or request, write to{' '}
+                        <a
+                            href="mailto:privacy@drunik.be"
+                            data-umami-event="legal-privacy-email"
+                            className="text-primary hover:underline"
+                        >
+                            privacy@drunik.be
+                        </a>
+                        . You get an answer within one month. The{' '}
+                        <a
+                            href="https://drunik.be/privacy/helldivers-bot"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-umami-event="legal-drunik-notice"
+                            className="text-primary hover:underline"
+                        >
+                            DRUNIK privacy notice for helldivers.bot
+                        </a>{' '}
+                        also covers server logs, security alerts and backups.
+                    </p>
+                    <p>
+                        Other inquiries may be directed through{' '}
                         <a
                             href="https://github.com/elfensky/helldivers.bot"
                             target="_blank"
@@ -399,7 +470,7 @@ export default function LegalPage() {
                                     <td className="py-2 pr-4">HttpOnly, Secure</td>
                                     <td className="py-2 pr-4">
                                         Confirms that you started the connection of a
-                                        Discord channel
+                                        Discord channel or of direct messages
                                     </td>
                                     <td className="py-2">10 minutes at most</td>
                                 </tr>
@@ -408,8 +479,8 @@ export default function LegalPage() {
                     </div>
                     <p className="text-small text-text-muted">
                         The first cookie is set only when you sign in, the second only
-                        when you connect a Discord channel. Both are strictly necessary
-                        for what you asked for and require no consent.
+                        when you connect a Discord channel or direct messages. Both are
+                        strictly necessary for what you asked for and require no consent.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">

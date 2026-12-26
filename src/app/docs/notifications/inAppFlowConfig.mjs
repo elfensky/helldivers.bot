@@ -44,7 +44,7 @@ export const inAppFlowConfig = createFlowConfig({
                 {
                     type: 'text',
                     content:
-                        'Validates bearer token and claims the poller lease (a replica without it answers standby and stops), then runs updateStatus() and updateSeason(). After the response it finds war changes and sends push notifications.',
+                        'Validates bearer token and claims the poller lease (a replica without it answers standby and stops), then runs updateStatus() and updateSeason(). After the response it finds war changes and gives them to three senders: web push, the Discord channels and the Discord direct messages.',
                 },
             ],
         },

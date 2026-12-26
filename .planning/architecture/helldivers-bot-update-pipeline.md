@@ -29,7 +29,7 @@ replicas.
 | Status updater | Validates + bucket-upserts the `get_campaign_status` payload |
 | Season updater | Validates + bucket-upserts the `get_snapshots` payload; also used for the on-demand backfill of a missing season (`src/db/queries/getCampaignOrSeed.mjs`, `src/shared/utils/api/backfillSeason.mjs`) and for the admin refresh (`src/features/archives/reseedSeason.mjs`) |
 | Bucketing | Fixed-width `BUCKET_SIZE` (default 900 s) time buckets shared by both write paths; upsert key `season + enemy + bucket` (`h1_status`, `h1_statistic`) or `type + event_id + bucket` (`h1_event_progress`) |
-| Change check | After the poll, in `after()`: `loadWars`, `detectWarChanges`, save the baselines, then `notifyPush`; the notifier belongs to [Notifications and PWA](helldivers-bot-notifications-pwa.md) |
+| Change check | After the poll, in `after()`: `loadWars`, `detectWarChanges`, save the baselines, then `notifyPush`, `notifyDiscord` and `notifyDirect`; the senders belong to [Notifications and PWA](helldivers-bot-notifications-pwa.md) |
 
 ## Rules it keeps
 

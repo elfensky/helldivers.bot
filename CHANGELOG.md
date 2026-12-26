@@ -5,6 +5,47 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
+## 0.105.0 - 2026-12-26
+
+- **New:** Hellbot can message you in Discord when a war is won. Switch it on in your profile, no server needed.
+- **Better:** The privacy notice names who runs the site, how to write to them, and what a sign-in stores. It lists all
+  your rights under the GDPR.
+
+<details>
+<summary>Technical notes</summary>
+
+### Added
+
+- `notifyDirect()` (`src/update/directNotifier.mjs`) sends the war changes as Discord direct messages to the players in
+  the new table `discord_dm`.
+- The sender runs outside the pass of the poll: one run at a time, 10 messages a second. A run ends early when most of
+  the last 30 messages fail, at a `401` and at a long `429`. A complete run deletes the players who refused. A run with
+  too many failures deletes only those whose first refusal is more than 24 hours old.
+- Without `AUTH_DISCORD_BOT_TOKEN` the sender does nothing.
+- `/api/discord/connect?for=me` and its callback connect a player for direct messages. `storeDirectMessages()`
+  opens the conversation, sends a first message and stores the row in `discord_dm`.
+- `getDirectMessages()`, `saveDirectMessages()`, `testDirectMessages()` and `stopDirectMessages()` read, save, test
+  and stop the messages of the signed-in user. A test that Discord refuses deletes the row.
+- `/sign-in?to=discord` is the link in each direct message. A signed-in player goes directly to
+  `/profile/discord?card=me`, and the others go there after the sign-in. `to` is a key in a fixed list, never an address.
+- The data export (`exportUserData()`) contains the row of `discord_dm`. It is `null` for a user without direct messages.
+- The start of the server gives one warning if sign-in is configured and `AUTH_DISCORD_BOT_TOKEN` is missing. Sign-in
+  and the channels work without the token.
+- The privacy notice on `/legal` covers direct messages: the data, the purpose, the receiver, how to stop, the
+  retention and the cookie `discord_oauth_state`. Its list of rights is now complete (GDPR Article 13(2)).
+
+### Changed
+
+- `/profile/discord` has two sections, "Direct messages" and "Your servers". The button **Add to Discord** is now
+  **Add to a server**, because both sections add Hellbot to Discord.
+- The first card of `/profile` shows if direct messages are on and how many channels are connected, with one link to
+  `/profile/discord`. Without `AUTH_DISCORD_BOT_TOKEN`, neither page offers direct messages.
+- `/legal` names SRL DRUNIK as the controller with `privacy@drunik.be`, Google sign-in, the stored email address and
+  sign-in tokens, and Hetzner and Cloudflare as receivers. It links the central notice on drunik.be (part of #619).
+- The public docs describe the third sender, the table `discord_dm` and `/sign-in?to=`.
+
+</details>
+
 ## 0.104.0 - 2026-12-24
 
 - **New:** Your profile has its own pages for your account, Discord and API keys, with a row of links between them.

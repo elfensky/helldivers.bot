@@ -1,14 +1,13 @@
 'use client';
-import { Suspense, startTransition, use, useActionState, useId, useState } from 'react';
+import { Suspense, use, useId } from 'react';
 import {
     removeDiscordChannel,
     saveDiscordChannel,
     testDiscordChannel,
 } from '@/features/discord/actions.mjs';
 import ConnectLink from '@/features/discord/ConnectLink';
+import NewsCard, { generalErrorOf, useNewsActions } from '@/features/discord/NewsCard';
 import { TOGGLES } from '@/features/discord/toggles.mjs';
-import Button from '@/shared/components/Button/Button';
-import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 
 /** @typedef {import('@/features/discord/actions.mjs').DiscordActionState} DiscordActionState */
 
@@ -20,25 +19,6 @@ const ACTIONS = {
 const FIELD =
     'min-h-11 w-full border border-text-muted bg-surface-2 px-3 py-2 text-text disabled:opacity-50';
 const HELP = 'mt-1 block text-small text-text/75';
-
-/**
- * @param {DiscordActionState | null} state - Previous result.
- * @param {FormData} formData - `intent` is the button that was used.
- * @returns {Promise<DiscordActionState>}
- */
-async function run(state, formData) {
-    const intent = /** @type {keyof typeof ACTIONS} */ (formData.get('intent'));
-    // Without this, a lost connection replaces the page with the error page.
-    const { data, error } = await tryCatch(ACTIONS[intent](state, formData));
-    if (!error) return data;
-    return {
-        errors: {
-            general:
-                // After a deploy, the server does not know the actions of an old page.
-                'The page did not get an answer. Check your connection and try again. If that does not help, reload the page and make your changes again.',
-        },
-    };
-}
 
 /** @typedef {Record<string, any> & { roles: Promise<import('@/shared/utils/discordApi.mjs').Role[] | null> }} Channel */
 
@@ -69,205 +49,63 @@ export default function DiscordChannelForm({
     ownDiscordId,
     isConnected = false,
 }) {
-    const [unsaved, setUnsaved] = useState(false);
-    const [state, dispatch, pending] = useActionState(
-        /**
-         * @param {DiscordActionState | null} previous - Previous result.
-         * @param {FormData} formData - The form.
-         */
-        async (previous, formData) => {
-            const result = await run(previous, formData);
-            if (result.data?.saved) setUnsaved(false);
-            return result;
-        },
-        /** @type {DiscordActionState | null} */ (null),
-    );
-    const general = state?.errors?.general ?? state?.errors?.auth;
-    const alert = general && (
-        <p role="alert" className="mb-0! text-danger">
-            {general}
-        </p>
-    );
+    const news = useNewsActions(ACTIONS);
+    const { state } = news;
+    const general = generalErrorOf(state);
 
     if (state?.removed)
-        return alert ?
+        return general ?
                 <div
                     data-removed
                     className="flex flex-col items-start gap-3 border border-ghost bg-danger-tint p-4"
                 >
-                    {alert}
+                    <p role="alert" className="mb-0! text-danger">
+                        {general}
+                    </p>
                     {/* The list still counts this channel, so at the maximum it has no button. */}
-                    <ConnectLink variant="outline">Add to Discord</ConnectLink>
+                    <ConnectLink variant="outline">Add to a server</ConnectLink>
                 </div>
             :   null;
 
-    // Not `<form action>`: React resets the form after an action, also after an error.
-    const submit = (event) => {
-        event.preventDefault();
-        const { submitter } = event.nativeEvent;
-        if (
-            submitter?.value === 'remove' &&
-            !window.confirm(
-                'Stop the announcements in this channel? Your other channels do not change.',
-            )
-        )
-            return;
-        const formData = new FormData(event.currentTarget, submitter);
-        startTransition(() => dispatch(formData));
-    };
-
     return (
-        <details
-            name="discord-channel"
-            open={isConnected}
-            className="group/channel border border-ghost bg-surface-1"
+        <NewsCard
+            news={news}
+            row={channel}
+            title={channel.label}
+            summary={summaryOf(channel)}
+            mark={isConnected ? 'Just connected' : undefined}
+            isOpen={isConnected}
+            note={
+                <Suspense fallback={null}>
+                    <NoRolesNote roles={channel.roles} />
+                </Suspense>
+            }
+            event="discord"
+            names={{ summary: 'discord-channel-toggle' }}
+            texts={{
+                question: 'What should Hellbot post?',
+                saved: 'Saved. Hellbot now uses these settings.',
+                sent: 'Test sent. Look in your channel.',
+                idle: `The test goes to this channel only. ${
+                    channel.ping_type === 'user' ? 'It pings you.'
+                    : channel.ping_type ? 'It pings the role you chose.'
+                    : 'Nobody gets a ping.'
+                }`,
+                stop: 'Stop news in this channel',
+                confirm:
+                    'Stop the announcements in this channel? Your other channels do not change.',
+            }}
         >
-            <summary
-                data-umami-event="discord-channel-toggle"
-                className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_var(--card-accent-width)] hover:bg-surface-2 [&::-webkit-details-marker]:hidden"
-            >
-                <div className="py-3 pl-4">
-                    <h2 className="font-body text-body! font-semibold! break-words normal-case!">
-                        {channel.label}{' '}
-                        {isConnected && (
-                            <span className="self-start bg-primary px-1.5 text-small text-surface-0">
-                                Just connected
-                            </span>
-                        )}
-                    </h2>
-                    <span className="block text-small text-text/75">
-                        {summaryOf(channel)}
-                    </span>
-                    {unsaved && (
-                        <span className="block text-small text-warning">
-                            Not saved yet
-                        </span>
-                    )}
-                    <Suspense fallback={null}>
-                        <NoRolesNote roles={channel.roles} />
-                    </Suspense>
-                </div>
-                <span
-                    aria-hidden="true"
-                    className="flex items-center px-4 font-mono text-h2 font-bold text-primary"
-                >
-                    <span className="group-open/channel:hidden">+</span>
-                    <span className="hidden group-open/channel:inline">−</span>
-                </span>
-                <span className="bg-ghost group-open/channel:bg-primary group-has-[[data-no-roles]]/channel:bg-warning!" />
-            </summary>
-
-            <form
-                onSubmit={submit}
-                onChange={() => setUnsaved(true)}
-                data-unsaved={unsaved || undefined}
-                className="border-t border-ghost p-4"
-            >
-                {/* No change during a request: the answer would not contain it. */}
-                <fieldset disabled={pending} className="flex flex-col gap-5">
-                    <input type="hidden" name="id" value={channel.id} />
-                    <fieldset>
-                        <legend className="mb-2 font-semibold">
-                            What should Hellbot post?
-                        </legend>
-                        <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
-                            {TOGGLES.map(({ name, label, hint }) => (
-                                <label
-                                    key={name}
-                                    className="flex min-h-11 cursor-pointer items-start gap-3 py-1"
-                                >
-                                    <input
-                                        type="checkbox"
-                                        name={name}
-                                        defaultChecked={channel[name]}
-                                        data-umami-event={`discord-toggle-${name}`}
-                                        className="mt-0.5 size-5 shrink-0 accent-primary"
-                                    />
-                                    <span>
-                                        {label}
-                                        <span className="block text-small text-text/75">
-                                            {hint}
-                                        </span>
-                                    </span>
-                                </label>
-                            ))}
-                        </div>
-                    </fieldset>
-
-                    {/* A connection by another owner can change the stored values, so new values
-                    restart these fields. */}
-                    <PingAndLabel
-                        key={JSON.stringify([
-                            channel.label,
-                            channel.ping_type,
-                            channel.ping_id,
-                        ])}
-                        channel={channel}
-                        ownDiscordId={ownDiscordId}
-                        errors={state?.errors}
-                    />
-
-                    <div className="flex flex-wrap items-center gap-3 border-t border-ghost pt-4">
-                        <p
-                            role="status"
-                            className={`mb-0! basis-full text-small ${
-                                unsaved ? 'text-warning'
-                                : state?.data ? 'text-success'
-                                : 'text-text/75'
-                            }`}
-                        >
-                            {unsaved ?
-                                'Not saved yet. Save first, then you can send a test.'
-                            : state?.data?.saved ?
-                                'Saved. Hellbot now uses these settings.'
-                            : state?.data?.sent ?
-                                'Test sent. Look in your channel.'
-                            :   `The test goes to this channel only. ${
-                                    channel.ping_type === 'user' ? 'It pings you.'
-                                    : channel.ping_type ? 'It pings the role you chose.'
-                                    : 'Nobody gets a ping.'
-                                }`
-                            }
-                        </p>
-                        <Button
-                            type="submit"
-                            name="intent"
-                            value="save"
-                            variant={unsaved ? 'solid' : 'outline'}
-                            size="touch"
-                            disabled={pending}
-                            data-umami-event="discord-save"
-                        >
-                            Save
-                        </Button>
-                        <Button
-                            type="submit"
-                            name="intent"
-                            value="test"
-                            variant="outline"
-                            size="touch"
-                            disabled={pending || unsaved}
-                            data-umami-event="discord-test"
-                        >
-                            Send a test
-                        </Button>
-                        <Button
-                            type="submit"
-                            name="intent"
-                            value="remove"
-                            variant="quiet"
-                            size="touch"
-                            className="ml-auto"
-                            disabled={pending}
-                            data-umami-event="discord-remove"
-                        >
-                            Stop news in this channel
-                        </Button>
-                    </div>
-                    {alert}
-                </fieldset>
-            </form>
-        </details>
+            <input type="hidden" name="id" value={channel.id} />
+            {/* A connection by another owner can change the stored values, so new values
+                restart these fields. */}
+            <PingAndLabel
+                key={JSON.stringify([channel.label, channel.ping_type, channel.ping_id])}
+                channel={channel}
+                ownDiscordId={ownDiscordId}
+                errors={state?.errors}
+            />
+        </NewsCard>
     );
 }
 

@@ -50,12 +50,14 @@
 |-----------|----------------|------|
 | Cron worker thread | Self-scheduling poll loop, posts result to main thread | `public/workers/cron.js`, `public/workers/cronLogic.js` |
 | Poller lease | Single-writer election across N app replicas via Postgres row claim | `src/update/lease.mjs` |
-| Update route | Orchestrates one poll: lease claim, status/season update, closing pass, push, heartbeat | `src/app/api/h1/update/route.js` |
+| Update route | Orchestrates one poll: lease claim, status/season update, closing pass, change check and senders, heartbeat | `src/app/api/h1/update/route.js` |
 | Status updater | Validates + bucket-upserts `get_campaign_status` payload | `src/update/status.mjs` |
 | Season updater | Validates + bucket-upserts `get_snapshots` payload (events, statistics, season anchor) | `src/update/season.mjs` |
 | War loader | Reads the two newest wars; repeats the closing pass while the last war is unclear | `src/update/warState.mjs` |
 | Change detector | Finds battle, war, faction and sector changes against the lease-stored baselines | `src/update/warChanges.mjs` |
 | Push notifier | Filters the list of the detector and sends web-push | `src/update/pushNotifier.mjs` |
+| Discord channel notifier | Sends the changes that each connected channel wants, through its webhook | `src/update/discordNotifier.mjs` |
+| Discord direct notifier | Sends the changes that each player wants as a direct message, one run at a time | `src/update/directNotifier.mjs` |
 | Bucketing helper | Groups poll timestamps into fixed-width buckets shared by both write paths | `src/shared/utils/bucketing.mjs` |
 | DB queries | Upsert/read functions against `h1_*` tables (one file per query) | `src/db/queries/*.mjs` |
 | Live map projection | Filters active events, computes sector ownership, single source shared by `/api/h1/live` and `/api/v1/h1/map` | `src/shared/utils/game/computeMapState.mjs` |
@@ -93,7 +95,7 @@
 
 **Update/ingestion layer:**
 - Purpose: fetch upstream data, validate, and bucket-upsert into normalized tables
-- Location: `src/update/*.mjs` (`status.mjs`, `season.mjs`, `fetch.mjs`, `warState.mjs`, `warChanges.mjs`, `pushNotifier.mjs`)
+- Location: `src/update/*.mjs` (`status.mjs`, `season.mjs`, `fetch.mjs`, `warState.mjs`, `warChanges.mjs`, `pushNotifier.mjs`, `discordNotifier.mjs`, `directNotifier.mjs`)
 - Contains: orchestration functions called by the update route; Zod validation happens here before any DB write
 - Depends on: `src/validators/*.mjs`, `src/db/queries/*.mjs`, `src/shared/utils/bucketing.mjs`
 - Used by: `src/app/api/h1/update/route.js`, on-demand backfill in `src/features/archives/reseedSeason.mjs`, `/archives` page
@@ -131,7 +133,7 @@
 6. `persistPollerState(HOLDER_ID, { lastSeasonObserved })` writes the new season back into the lease row so the next poll (possibly on a different holder) knows the boundary.
 7. `updateSeason(statusData.season, { protectedBucket })` (`src/update/season.mjs`) fetches `get_snapshots`, Zod-validates, and bucket-upserts `h1_event`, `h1_season` (season anchor with inlined arrays) and `h1_status` only; it writes neither `h1_statistic` nor `h1_event_progress` (`season.mjs:10-12`) — passing `protectedBucket` so a stale snapshot bucket can't clobber the fresher `updateStatus()` write for the same bucket.
 8. Non-fatal per-call warnings from either updater are logged and reported to GlitchTip (not thrown) so partial degradation stays visible without failing the poll.
-9. `announceChanges(lease)` runs post-response in `after()`: loads the wars, finds the changes with `detectWarChanges()`, persists the new baselines to the lease row, then sends (`notifyPush()`). It saves first, so a crash loses a message and does not repeat it.
+9. `announceChanges()` runs post-response in `after()`: loads the wars, finds the changes with `detectWarChanges()`, persists the new baselines to the lease row, then sends (`notifyPush()`, `notifyDiscord()` and `notifyDirect()`). It saves first, so a crash loses a message and does not repeat it. Only a war result for Discord comes again on the next poll, until `last_war` of the row has moved.
 10. `writeHeartbeat()` updates `worker_heartbeat.last_beat` / `poll_duration_ms` / `last_error`, guarded to only update the current holder's own row.
 
 ### Live read path (dashboard)
@@ -186,7 +188,7 @@
 **`GET /api/h1/update`:**
 - Location: `src/app/api/h1/update/route.js`
 - Triggers: worker thread poll (internal only — key-gated, `UPDATE_KEY` Bearer token)
-- Responsibilities: lease claim, status/season ingestion, season-transition closing pass, push notification dispatch, heartbeat write
+- Responsibilities: lease claim, status/season ingestion, season-transition closing pass, dispatch of the war changes to the three senders, heartbeat write
 
 **`GET /api/h1/live`:**
 - Location: `src/app/api/h1/live/route.js`

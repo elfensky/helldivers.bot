@@ -2,7 +2,13 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import db from '@/db/db';
 import { requireSession } from '@/shared/utils/api/authGuards.mjs';
-import { deleteWebhook, exchangeCode } from '@/shared/utils/discordApi.mjs';
+import { storeDirectMessages } from '@/features/discord/directMessages.mjs';
+import { checkRateLimit } from '@/shared/utils/api/rateLimit.mjs';
+import {
+    deleteWebhook,
+    exchangeCode,
+    exchangeIdentity,
+} from '@/shared/utils/discordApi.mjs';
 import { reportError } from '@/shared/utils/observability.mjs';
 import { readWars } from '@/update/warState.mjs';
 import { GET, POST } from '@/app/api/discord/callback/route';
@@ -11,10 +17,18 @@ vi.mock('@/shared/utils/api/authGuards.mjs', () => ({ requireSession: vi.fn() })
 vi.mock('@/shared/utils/discordApi.mjs', () => ({
     deleteWebhook: vi.fn(),
     exchangeCode: vi.fn(),
+    exchangeIdentity: vi.fn(),
+}));
+vi.mock('@/shared/utils/api/rateLimit.mjs', () => ({ checkRateLimit: vi.fn() }));
+vi.mock('@/features/discord/directMessages.mjs', () => ({
+    storeDirectMessages: vi.fn(),
 }));
 vi.mock('@/update/warState.mjs', () => ({ readWars: vi.fn() }));
 
-const STATE = 'state-from-the-cookie';
+const STATE = 'channel.state-from-the-cookie';
+const ME = 'me.state-from-the-cookie';
+const DISCORD = '423456789012345678';
+const CALLBACK = 'https://helldivers.bot/api/discord/callback';
 const HOOK = {
     id: '123456789012345678',
     token: 'secret-token-of-the-webhook',
@@ -46,6 +60,15 @@ describe('GET /api/discord/callback', () => {
         vi.stubEnv('BETTER_AUTH_URL', 'https://helldivers.bot');
         vi.mocked(requireSession).mockResolvedValue({ user: { id: 'u1' }, error: null });
         vi.mocked(exchangeCode).mockResolvedValue(HOOK);
+        vi.mocked(exchangeIdentity).mockResolvedValue(DISCORD);
+        vi.mocked(storeDirectMessages).mockResolvedValue('dm-on');
+        vi.mocked(checkRateLimit).mockResolvedValue({
+            ok: true,
+            limit: 20,
+            remaining: 19,
+            resetSeconds: 60,
+            retryAfter: 0,
+        });
         vi.mocked(deleteWebhook).mockResolvedValue(204);
         vi.mocked(readWars).mockResolvedValue([{ season: 163, status: [], events: [] }]);
         vi.mocked(db.discord_webhook.count).mockResolvedValue(0);
@@ -62,7 +85,11 @@ describe('GET /api/discord/callback', () => {
 
     test.each([
         ['is different', 'code=abc&state=other', STATE],
-        ['has the same length but differs', `code=abc&state=${'x'.repeat(21)}`, STATE],
+        [
+            'has the same length but differs',
+            `code=abc&state=${'x'.repeat(STATE.length)}`,
+            STATE,
+        ],
         ['is missing in the URL', 'code=abc', STATE],
         ['is missing in the cookie', `code=abc&state=${STATE}`, null],
         ['is missing in both', 'code=abc', null],
@@ -73,7 +100,7 @@ describe('GET /api/discord/callback', () => {
 
     test('the user cancelled', async () => {
         expect(await callback(`error=access_denied&state=${STATE}`)).toBe(
-            '/profile/discord?discord=cancelled',
+            '/profile/discord?discord=cancelled#servers',
         );
         expect(exchangeCode).not.toHaveBeenCalled();
     });
@@ -86,7 +113,7 @@ describe('GET /api/discord/callback', () => {
 
     test('stores a new channel with the last finished war as handled', async () => {
         expect(await callback()).toBe(
-            `/profile/discord?discord=connected&channel=${HOOK.id}`,
+            `/profile/discord?discord=connected&channel=${HOOK.id}#servers`,
         );
         expect(exchangeCode).toHaveBeenCalledWith(
             'abc',
@@ -132,7 +159,7 @@ describe('GET /api/discord/callback', () => {
     test('a known channel gets the new webhook, and the old one is deleted', async () => {
         vi.mocked(db.discord_webhook.findUnique).mockResolvedValue(OLD);
         expect(await callback()).toBe(
-            `/profile/discord?discord=connected&channel=${HOOK.id}`,
+            `/profile/discord?discord=connected&channel=${HOOK.id}#servers`,
         );
         expect(deleteWebhook).toHaveBeenCalledExactlyOnceWith(OLD);
     });
@@ -166,7 +193,7 @@ describe('GET /api/discord/callback', () => {
 
     test('the limit counts the other channels of the user only', async () => {
         vi.mocked(db.discord_webhook.count).mockResolvedValue(10);
-        expect(await callback()).toBe('/profile/discord?discord=limit');
+        expect(await callback()).toBe('/profile/discord?discord=limit#servers');
         expect(db.discord_webhook.count).toHaveBeenCalledWith({
             where: { user_id: 'u1', channel_id: { not: HOOK.channel_id } },
         });
@@ -198,6 +225,73 @@ describe('GET /api/discord/callback', () => {
         expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain(
             HOOK.token,
         );
+    });
+
+    describe('a player', () => {
+        const me = (query = `code=abc&state=${ME}`, cookie = ME) =>
+            callback(query, cookie);
+
+        test('connects a player', async () => {
+            expect(await me()).toBe('/profile/discord?discord=dm-on#messages');
+            expect(exchangeIdentity).toHaveBeenCalledExactlyOnceWith('abc', CALLBACK);
+            expect(storeDirectMessages).toHaveBeenCalledExactlyOnceWith('u1', DISCORD);
+            expect(exchangeCode).not.toHaveBeenCalled();
+        });
+
+        test('gives the result of the store', async () => {
+            vi.mocked(storeDirectMessages).mockResolvedValue('dm-refused');
+            expect(await me()).toBe('/profile/discord?discord=dm-refused#messages');
+            vi.mocked(storeDirectMessages).mockResolvedValue('failed');
+            expect(await me()).toBe('/profile/discord?discord=failed');
+        });
+
+        test('the player cancelled', async () => {
+            expect(await me(`error=access_denied&state=${ME}`)).toBe(
+                '/profile/discord?discord=dm-cancelled#messages',
+            );
+            expect(exchangeIdentity).not.toHaveBeenCalled();
+        });
+
+        test.each(['state-1', 'x.state-1'])(
+            'a state without a known kind fails: %s',
+            async (state) => {
+                expect(await me(`code=abc&state=${state}`, state)).toBe(
+                    '/profile/discord?discord=failed',
+                );
+                expect(exchangeIdentity).not.toHaveBeenCalled();
+                expect(exchangeCode).not.toHaveBeenCalled();
+            },
+        );
+
+        test('the kind comes only from the state of the cookie', async () => {
+            expect(await callback(`code=abc&state=${ME}`, STATE)).toBe(
+                '/profile/discord?discord=failed',
+            );
+            expect(exchangeIdentity).not.toHaveBeenCalled();
+            expect(exchangeCode).not.toHaveBeenCalled();
+            await callback(`code=abc&state=${STATE}&for=me`, STATE);
+            expect(exchangeCode).toHaveBeenCalledTimes(1);
+            expect(exchangeIdentity).not.toHaveBeenCalled();
+        });
+
+        test('too many tries', async () => {
+            vi.mocked(checkRateLimit).mockResolvedValue({
+                ok: false,
+                limit: 20,
+                remaining: 0,
+                resetSeconds: 9,
+                retryAfter: 9,
+            });
+            expect(await me()).toBe('/profile/discord?discord=failed');
+            expect(exchangeIdentity).not.toHaveBeenCalled();
+            expect(checkRateLimit).toHaveBeenCalledWith('push', 'u1');
+        });
+
+        test('Discord refuses the code, for example after a reload', async () => {
+            vi.mocked(exchangeIdentity).mockResolvedValue(null);
+            expect(await me()).toBe('/profile/discord?discord=failed');
+            expect(storeDirectMessages).not.toHaveBeenCalled();
+        });
     });
 
     test('other methods get 405', async () => {

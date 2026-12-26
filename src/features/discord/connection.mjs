@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import db from '@/db/db';
 import { deleteWebhook } from '@/shared/utils/discordApi.mjs';
 import { reportError } from '@/shared/utils/observability.mjs';
@@ -17,14 +18,36 @@ export const MAX_CHANNELS = 10;
 export const callbackUrl = () => `${process.env.BETTER_AUTH_URL}/api/discord/callback`;
 
 /**
+ * The one-time `state` also tells the callback what the user wanted.
+ *
+ * @param {'me' | 'channel'} kind - Direct messages to the player, or a channel.
+ * @returns {string}
+ */
+export const newState = (kind) => `${kind}.${randomUUID()}`;
+
+/**
+ * Only call this with a `state` that matched the cookie.
+ *
+ * @param {string} state - A `state` made by `newState`.
+ * @returns {'me' | 'channel' | null} Null when the state has no known kind.
+ */
+export const kindOf = (state) => {
+    const kind = state.split('.', 1)[0];
+    return state.includes('.') && (kind === 'me' || kind === 'channel') ? kind : null;
+};
+
+/**
  * The page that shows the result of a connection.
  *
- * @param {'connected' | 'cancelled' | 'limit' | 'failed'} result - What happened.
+ * @param {'connected' | 'cancelled' | 'limit' | 'failed' | 'dm-on' | 'dm-refused' | 'dm-cancelled'} result - What happened.
  * @param {string} [channel] - ID of the connected channel, so that the page can open it.
  * @returns {string}
  */
-export const profileUrl = (result, channel) =>
-    `/profile/discord?discord=${result}${channel ? `&channel=${channel}` : ''}`;
+export const profileUrl = (result, channel) => {
+    const url = `/profile/discord?discord=${result}${channel ? `&channel=${channel}` : ''}`;
+    if (result.startsWith('dm-')) return `${url}#messages`;
+    return result === 'failed' ? url : `${url}#servers`;
+};
 
 /**
  * @param {string} userId - Owner of the new connection.

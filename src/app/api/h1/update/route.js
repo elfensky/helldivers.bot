@@ -14,6 +14,7 @@ import { loadWars } from '@/update/warState.mjs';
 import { detectWarChanges, startMarker } from '@/update/warChanges.mjs';
 import { notifyPush } from '@/update/pushNotifier.mjs';
 import { notifyDiscord } from '@/update/discordNotifier.mjs';
+import { notifyDirect } from '@/update/directNotifier.mjs';
 import { computeBucket } from '@/shared/utils/bucketing.mjs';
 import { cleanupRateLimitWindows } from '@/shared/utils/api/rateLimit.mjs';
 import { isWorkerEnabled } from '@/shared/utils/initializeWorker.mjs';
@@ -83,6 +84,8 @@ async function announceChanges() {
 
     // Not part of the pass: anyone can register a slow push endpoint, and it must not hold Discord.
     after(() => runSender('push-notify', notifyPush(changes, lastWar)));
+    // Also not part of it: 1,000 direct messages take 100 seconds. It reports its own errors.
+    after(() => notifyDirect(changes));
     await runSender('discord-notify', notifyDiscord(changes));
 }
 

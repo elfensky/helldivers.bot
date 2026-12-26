@@ -81,6 +81,27 @@ describe('exportUserData', () => {
             },
         });
     });
+
+    test('exports the direct messages', async () => {
+        vi.mocked(auth.api.getSession).mockResolvedValue(session);
+        await exportUserData(userId);
+        const { include } = vi.mocked(db.user.findUnique).mock.lastCall[0];
+        expect(include.discordDm).toEqual({
+            select: {
+                discord_id: true,
+                channel_id: true,
+                war_won: true,
+                war_lost: true,
+                war_started: true,
+                factions: true,
+                battles: true,
+                sectors: true,
+                last_war: true,
+                connected_at: true,
+                refused_at: true,
+            },
+        });
+    });
 });
 
 // ─── deleteUserAccount ──────────────────────────────────────────────

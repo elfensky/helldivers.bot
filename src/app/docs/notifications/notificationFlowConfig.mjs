@@ -57,13 +57,13 @@ export const notificationFlowConfig = createFlowConfig({
                 {
                     type: 'text',
                     content:
-                        'API route that runs updateStatus() and updateSeason() on the poller lease holder; a replica without the lease answers standby and writes nothing. After successful DB writes, triggers push notification check (fire-and-forget). Clients poll for fresh data independently.',
+                        'API route that runs updateStatus() and updateSeason() on the poller lease holder; a replica without the lease answers standby and writes nothing. After the response, it finds the war changes and gives them to three senders: web push, the Discord channels and the Discord direct messages. Clients poll for fresh data independently.',
                 },
                 { type: 'heading', content: 'Sequence' },
                 {
                     type: 'text',
                     content:
-                        '1. Validate bearer token\n2. claimLease() (a standby replica stops here)\n3. updateStatus() \u2192 DB writes\n4. updateSeason() \u2192 snapshot sync\n5. detectWarChanges() and notifyPush() (after the response)',
+                        '1. Validate bearer token\n2. claimLease() (a standby replica stops here)\n3. updateStatus() \u2192 DB writes\n4. updateSeason() \u2192 snapshot sync\n5. detectWarChanges(), then notifyPush(), notifyDiscord() and notifyDirect() (after the response)',
                 },
             ],
         },

@@ -131,6 +131,18 @@ describe('AccountActions', () => {
         });
     });
 
+    test('download and deletion name the channels and the direct messages', () => {
+        render(<AccountActions {...props} />);
+        expect(
+            screen.getByText(
+                /^One file with .*Discord channels and direct message settings$/,
+            ),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(/^This removes .*Discord channels and your direct message/),
+        ).toHaveTextContent('Hellbot stops posting in the channels and messaging you.');
+    });
+
     test('each control is tracked', () => {
         const { container } = render(<AccountActions {...props} />);
         for (const control of container.querySelectorAll('a, button, input'))

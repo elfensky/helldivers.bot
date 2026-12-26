@@ -195,7 +195,7 @@ function DownloadData({ userId }) {
         <Card title="Your data">
             <CardRow
                 label="Download my data"
-                hint="One file with your account, API keys and Discord channels"
+                hint="One file with your account, API keys, Discord channels and direct message settings"
             >
                 <Button
                     variant="outline"
@@ -246,8 +246,9 @@ function DeleteAccount({ userId }) {
         >
             <CardBody>
                 <p className="mb-0!">
-                    This removes your account, your API keys and your Discord channels.
-                    Hellbot stops posting in them. You cannot undo it.
+                    This removes your account, your API keys, your Discord channels and
+                    your direct message settings. Hellbot stops posting in the channels
+                    and messaging you. You cannot undo it.
                 </p>
                 <Button
                     variant="danger"

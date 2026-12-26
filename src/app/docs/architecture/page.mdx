@@ -58,6 +58,7 @@ graph LR
         DET["detectWarChanges()<br/><small>after each poll</small>"]
         PUSH["notifyPush()<br/><small>web-push library</small>"]
         DISC["notifyDiscord()<br/><small>webhooks</small>"]
+        DIRECT["notifyDirect()<br/><small>bot, one run at a time</small>"]
     end
 
     ULD -->|"fetch every 10s"| LIVE
@@ -65,14 +66,18 @@ graph LR
     ULD --> DC
     DC --> TOAST
     DC -->|"leader only"| WEB
-    DET --> PUSH
-    DET --> DISC
+    DET -->|"outside the pass"| PUSH
+    DET -->|"in the pass"| DISC
+    DET -->|"outside the pass"| DIRECT
     DISC -->|"message"| CH["Discord channels"]
+    DIRECT -->|"direct message"| DM["Discord users"]
     PUSH -->|"push event"| SW["Service Worker"]
 
     style Client fill:#1a1a2e,stroke:#a855f7,color:#c084fc
     style Server fill:#0f1a0f,stroke:#22c55e,color:#4ade80
 ```
+
+After each poll, one pass finds the war changes and gives the list to three senders. The pass waits only for the Discord channels. Web push and the direct messages run outside it, so that a slow run does not hold the changes of the next poll. See [Notifications](/docs/notifications) for the rules of each sender.
 
 ### PWA & Service Worker
 

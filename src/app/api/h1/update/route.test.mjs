@@ -9,6 +9,7 @@ vi.mock('@/update/status', () => ({ updateStatus: vi.fn() }));
 vi.mock('@/update/season', () => ({ updateSeason: vi.fn() }));
 vi.mock('@/update/pushNotifier.mjs', () => ({ notifyPush: vi.fn() }));
 vi.mock('@/update/discordNotifier.mjs', () => ({ notifyDiscord: vi.fn() }));
+vi.mock('@/update/directNotifier.mjs', () => ({ notifyDirect: vi.fn() }));
 vi.mock('@/update/warState.mjs', () => ({ loadWars: vi.fn() }));
 // The lease decides whether this instance is the poller. Default: held, fresh
 // state — the shape a single-instance deploy sees on its first poll.
@@ -21,6 +22,7 @@ import { claimLease, persistPollerState } from '@/update/lease.mjs';
 import { after } from 'next/server';
 import { notifyPush } from '@/update/pushNotifier.mjs';
 import { notifyDiscord } from '@/update/discordNotifier.mjs';
+import { notifyDirect } from '@/update/directNotifier.mjs';
 import { loadWars } from '@/update/warState.mjs';
 import db from '@/db/db';
 
@@ -267,6 +269,7 @@ describe('GET /api/h1/update — war changes', () => {
         vi.mocked(updateSeason).mockResolvedValue({});
         vi.mocked(notifyPush).mockResolvedValue(undefined);
         vi.mocked(notifyDiscord).mockResolvedValue(undefined);
+        vi.mocked(notifyDirect).mockResolvedValue(undefined);
         vi.mocked(persistPollerState).mockResolvedValue(true);
     });
 
@@ -374,6 +377,23 @@ describe('GET /api/h1/update — war changes', () => {
         await Promise.all([first, second]);
     });
 
+    test('a slow direct sender holds neither the channels nor the next pass', async () => {
+        let finish;
+        vi.mocked(notifyDirect).mockReturnValue(
+            new Promise((resolve) => (finish = resolve)),
+        );
+        const first = poll({ loaded: wars(WON), lastWarPushed: 161 });
+        await vi.waitFor(() => expect(notifyDirect).toHaveBeenCalledTimes(1));
+        await vi.waitFor(() => expect(notifyDiscord).toHaveBeenCalledTimes(1));
+
+        const second = poll({ loaded: wars(WON), lastWarPushed: 162 });
+        await vi.waitFor(() => expect(notifyDirect).toHaveBeenCalledTimes(2));
+        await vi.waitFor(() => expect(notifyDiscord).toHaveBeenCalledTimes(2));
+
+        finish();
+        await Promise.all([first, second]);
+    });
+
     test('a slow Discord pass holds the next one', async () => {
         let finish;
         vi.mocked(notifyDiscord).mockReturnValue(
@@ -402,6 +422,12 @@ describe('GET /api/h1/update — war changes', () => {
         const [changes] = vi.mocked(notifyPush).mock.calls[0];
         expect(changes).toEqual([{ kind: 'war_won', season: 162, enemy: 2 }]);
         expect(notifyDiscord).toHaveBeenCalledExactlyOnceWith(changes);
+    });
+
+    test('the direct sender gets the same list', async () => {
+        await poll({ loaded: wars(WON), lastWarPushed: 161 });
+        const [changes] = vi.mocked(notifyDiscord).mock.calls[0];
+        expect(notifyDirect).toHaveBeenCalledExactlyOnceWith(changes);
     });
 
     test.each([

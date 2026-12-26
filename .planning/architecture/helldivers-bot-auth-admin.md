@@ -23,8 +23,8 @@ Optional authentication, public API keys, and the admin surface.
   key (Bearer). The key is stored as a SHA-256 hash. Rate limiting counts per client IP (per key for
   rebroadcast) in the `api_rate_limit` table.
 - Account area: `/profile` (linked providers, picture, data export, account deletion),
-  `/profile/discord` (Discord channels) and `/profile/api-keys`. Each page checks the session itself
-  with `requireProfileUser()`.
+  `/profile/discord` (Discord direct messages and channels) and `/profile/api-keys`. Each page checks
+  the session itself with `requireProfileUser()`.
 - Admin area on `/profile/admin`, behind `requireProfileAdmin()`: system overview (all replicas,
   poller highlight), user role and ban management, API key list with last use and revoke, debug
   tools (test toasts, a test push to all subscribers, a test GlitchTip error). An admin-only season

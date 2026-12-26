@@ -70,6 +70,7 @@ function checkAnalytics() {
 /**
  * Check auth env vars. If BETTER_AUTH_SECRET is absent, auth is intentionally disabled.
  * If BETTER_AUTH_SECRET is present but other auth vars are missing, that's a misconfiguration — throw.
+ * Only AUTH_DISCORD_BOT_TOKEN is optional: without it, one warning.
  * @returns {boolean} true if auth is configured
  * @throws {Error} if auth is partially configured (secret present but other vars missing)
  */
@@ -100,6 +101,12 @@ function checkAuth() {
     }
     if (!process.env.AUTH_GOOGLE_SECRET) {
         throw new Error('AUTH_GOOGLE_SECRET is not set');
+    }
+    // Optional: sign-in and the Discord channels work without it.
+    if (!process.env.AUTH_DISCORD_BOT_TOKEN) {
+        console.warn(
+            'AUTH_DISCORD_BOT_TOKEN is not set — Discord direct messages and role names disabled',
+        );
     }
     return true;
 }

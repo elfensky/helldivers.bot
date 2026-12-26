@@ -12,6 +12,7 @@ const ALL_ENV_VARS = {
     BETTER_AUTH_URL: 'http://localhost:3000',
     AUTH_DISCORD_ID: 'test-discord-id',
     AUTH_DISCORD_SECRET: 'test-discord-secret',
+    AUTH_DISCORD_BOT_TOKEN: 'test-discord-bot-token',
     AUTH_GITHUB_ID: 'test-github-id',
     AUTH_GITHUB_SECRET: 'test-github-secret',
     AUTH_GOOGLE_ID: 'test-google-id',
@@ -89,6 +90,25 @@ describe('initializeEnvironmentVariables', () => {
             expect.stringContaining('BETTER_AUTH_SECRET'),
         );
         warnSpy.mockRestore();
+    });
+
+    test('warns once without the bot token', async () => {
+        vi.stubEnv('AUTH_DISCORD_BOT_TOKEN', '');
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const result = await initializeEnvironmentVariables();
+        expect(result.auth).toBe(true);
+        const warnings = warnSpy.mock.calls.filter(([text]) =>
+            text.includes('AUTH_DISCORD_BOT_TOKEN'),
+        );
+        expect(warnings).toHaveLength(1);
+    });
+
+    test('does not warn with the bot token', async () => {
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        await initializeEnvironmentVariables();
+        expect(warnSpy).not.toHaveBeenCalledWith(
+            expect.stringContaining('AUTH_DISCORD_BOT_TOKEN'),
+        );
     });
 
     test('warns but does not throw when analytics vars are missing', async () => {
