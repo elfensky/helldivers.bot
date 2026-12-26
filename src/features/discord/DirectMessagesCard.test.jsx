@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import DirectMessages from '@/features/discord/DirectMessages.jsx';
+import DirectMessagesCard from '@/features/discord/DirectMessagesCard';
 import {
     saveDirectMessages,
     stopDirectMessages,
@@ -27,7 +27,7 @@ const ROW = {
 const SOLID = buttonClass('solid', 'touch').split(' ');
 
 const view = (props) => (
-    <DirectMessages
+    <DirectMessagesCard
         row={null}
         hasChannels={false}
         isNew={false}
@@ -51,7 +51,7 @@ beforeEach(() => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
 });
 
-describe('DirectMessages', () => {
+describe('DirectMessagesCard', () => {
     test('offers the messages to a new player', () => {
         show();
         expect(screen.getByText('Example')).toBeInTheDocument();

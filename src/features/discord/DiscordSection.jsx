@@ -1,8 +1,7 @@
 import { getDirectMessages, getDiscordChannels } from '@/features/discord/actions.mjs';
 import { MAX_CHANNELS } from '@/features/discord/connection.mjs';
 import ConnectLink from '@/features/discord/ConnectLink';
-// With `.jsx`: macOS ignores case, so the name alone can find `directMessages.mjs`.
-import DirectMessages from '@/features/discord/DirectMessages.jsx';
+import DirectMessagesCard from '@/features/discord/DirectMessagesCard';
 import DiscordChannelForm from '@/features/discord/DiscordChannelForm';
 
 /** @typedef {{ tone: keyof typeof TONES, title: string, text: string }} Result */
@@ -149,7 +148,7 @@ export default async function DiscordSection({ result, connectedId, card }) {
                             className="group-has-data-removed/messages:hidden"
                         />
                     )}
-                    <DirectMessages
+                    <DirectMessagesCard
                         row={row}
                         hasChannels={channels.length > 0}
                         isNew={isNew}
