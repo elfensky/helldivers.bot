@@ -146,23 +146,25 @@ describe('EventCard (sector view — default)', () => {
         expect(meta.textContent).toContain('500');
     });
 
-    test('pace "ahead" renders ▲ glyph in success color, no "ahead" word', () => {
+    test('pace "ahead" renders ▲ glyph in success color, with the word only for a screen reader', () => {
         const { container } = render(
             <EventCard {...baseProps} pace={{ status: 'ahead', delta: 500 }} />,
         );
         const paceEl = container.querySelector('.sector-card-pace');
         expect(paceEl.textContent).toContain('▲');
-        expect(paceEl.textContent).not.toMatch(/ahead/i);
+        expect(screen.getByText('▲')).toHaveAttribute('aria-hidden', 'true');
+        expect(screen.getByText('Ahead by')).toHaveClass('sr-only');
         expect(paceEl.style.color).toBe('var(--color-success)');
     });
 
-    test('pace "behind" renders ▼ glyph in danger color, no "behind" word', () => {
+    test('pace "behind" renders ▼ glyph in danger color, with the word only for a screen reader', () => {
         const { container } = render(
             <EventCard {...baseProps} pace={{ status: 'behind', delta: 1200 }} />,
         );
         const paceEl = container.querySelector('.sector-card-pace');
         expect(paceEl.textContent).toContain('▼');
-        expect(paceEl.textContent).not.toMatch(/behind/i);
+        expect(screen.getByText('▼')).toHaveAttribute('aria-hidden', 'true');
+        expect(screen.getByText('Behind by')).toHaveClass('sr-only');
         expect(paceEl.textContent).toContain('1,200');
         expect(paceEl.style.color).toBe('var(--color-danger)');
     });

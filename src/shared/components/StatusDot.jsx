@@ -7,6 +7,9 @@ import { useLiveDataContext } from '@/shared/providers/LiveDataContext.mjs';
  *
  * Three states: green (live — last poll succeeded), yellow (polling — request
  * in flight), red (offline — last poll failed or loaded from PWA cache).
+ *
+ * The dot is only for the eye. A screen reader hears one thing: the connection is lost.
+ * Live and polling change every few seconds, so they say nothing.
  */
 export default function StatusDot() {
     const { status } = useLiveDataContext();
@@ -18,18 +21,15 @@ export default function StatusDot() {
             offline: 'bg-danger',
         }[status] ?? 'bg-warning';
 
-    const label =
-        {
-            live: 'Connection: live',
-            polling: 'Connection: polling',
-            offline: 'Connection: offline',
-        }[status] ?? 'Connection: polling';
-
     return (
-        <span
-            className={`inline-block h-1.5 w-1.5 rounded-full ${color}`}
-            role="status"
-            aria-label={label}
-        />
+        <>
+            <span
+                aria-hidden="true"
+                className={`inline-block h-1.5 w-1.5 rounded-full ${color}`}
+            />
+            <span role="status" className="sr-only">
+                {status === 'offline' && 'Connection lost'}
+            </span>
+        </>
     );
 }

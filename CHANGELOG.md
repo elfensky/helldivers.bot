@@ -5,6 +5,24 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
+## Unreleased
+
+- **Better:** A screen reader now says what a menu entry or a number means, not what its symbol looks like. It no longer
+  repeats the state of the connection every few seconds.
+
+<details>
+<summary>Technical notes</summary>
+
+### Fixed
+
+- The symbols in the menus and on the cards (`◈ ▣ ◇ ▲ ▼ ▪ · → █`) are hidden from screen readers (`aria-hidden`). Where a
+  symbol has a meaning, a hidden text says it: "Ahead by", "Behind by", "Up", "Down", "Rising", "Falling".
+- `StatusDot` speaks only when the connection is lost. Before, each poll changed the text of a `role="status"`.
+- The bottom bar, the header and the docs menu have a name, and the link of the current page has `aria-current="page"`.
+  The button of the docs menu says if the menu is open (`aria-expanded`).
+
+</details>
+
 ## 0.105.0 - 2026-12-26
 
 - **New:** Hellbot can message you in Discord when a war is won. Switch it on in your profile, no server needed.

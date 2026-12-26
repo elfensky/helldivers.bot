@@ -6,7 +6,7 @@ import UserSection from '@/shared/components/Navigation/UserSection';
 
 export default function Navigation() {
     return (
-        <nav className="z-50 flex items-center gap-3">
+        <nav aria-label="Header" className="z-50 flex items-center gap-3">
             {/* External links */}
             <div className="hidden items-center gap-3 min-[250px]:flex">
                 <Link

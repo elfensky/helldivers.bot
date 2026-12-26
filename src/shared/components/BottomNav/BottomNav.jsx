@@ -14,7 +14,7 @@ export default function BottomNav() {
     ];
 
     return (
-        <nav className="bottom-nav">
+        <nav className="bottom-nav" aria-label="Main">
             {tabs.map(({ href, label, icon, live, track }) => {
                 const isActive =
                     href === '/' ? pathname === '/' : pathname.startsWith(href);
@@ -24,12 +24,13 @@ export default function BottomNav() {
                         href={href}
                         prefetch={false}
                         data-umami-event={track}
+                        aria-current={isActive ? 'page' : undefined}
                         className={`bottom-nav-tab ${isActive ? 'active' : ''}`}
                     >
                         <span className="bottom-nav-icon">
                             {live ?
                                 <StatusDot />
-                            :   icon}
+                            :   <span aria-hidden="true">{icon}</span>}
                         </span>
                         <span className="bottom-nav-label">{label}</span>
                     </Link>

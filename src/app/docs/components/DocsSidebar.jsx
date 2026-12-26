@@ -102,18 +102,24 @@ export default function DocsSidebar() {
             <button
                 onClick={() => setOpen(!open)}
                 data-umami-event="docs-sidebar-toggle"
+                aria-expanded={open}
                 className="flex w-full items-center gap-2 border-b border-ghost bg-surface-1 px-4 py-3 text-body lg:hidden"
             >
-                <span className="text-text-muted">Docs /</span>
+                <span className="text-text-muted">
+                    Docs <span aria-hidden="true">/</span>
+                </span>
                 <span className="text-primary">{currentPage}</span>
-                <span className="ml-auto text-xs text-text-muted">
+                <span aria-hidden="true" className="ml-auto text-xs text-text-muted">
                     {open ? '\u25B2' : '\u25BC'}
                 </span>
             </button>
 
             {/* Mobile dropdown */}
             {open && (
-                <nav className="border-b border-ghost bg-surface-1 py-4 lg:hidden">
+                <nav
+                    aria-label="Docs"
+                    className="border-b border-ghost bg-surface-1 py-4 lg:hidden"
+                >
                     <SidebarContent
                         pathname={pathname}
                         onNavigate={() => setOpen(false)}
@@ -124,6 +130,7 @@ export default function DocsSidebar() {
             {/* Desktop sidebar — surface cards per section */}
             <div className="hidden lg:block">
                 <nav
+                    aria-label="Docs"
                     className="flex flex-col gap-3 py-5"
                     style={{
                         position: 'sticky',
@@ -156,6 +163,7 @@ function SidebarContent({ pathname, onNavigate }) {
                             href={item.href}
                             prefetch={false}
                             data-umami-event={item.track}
+                            aria-current={isActive ? 'page' : undefined}
                             onClick={onNavigate}
                             className={`block px-3 py-1.5 text-body ${
                                 isActive ?
@@ -181,6 +189,7 @@ function SidebarContent({ pathname, onNavigate }) {
                                 href={item.href}
                                 prefetch={false}
                                 data-umami-event={item.track}
+                                aria-current={isActive ? 'page' : undefined}
                                 onClick={onNavigate}
                                 className={`block px-3 py-1.5 text-body ${
                                     isActive ?
