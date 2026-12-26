@@ -154,8 +154,8 @@ export default function LegalPage() {
                         infrastructure is self-hosted on Ministry-controlled servers. No
                         intelligence is sold, traded, or given to advertising networks or
                         data brokers. A third party receives data only for a function that
-                        you use yourself: signing in, a Gravatar picture, push alerts or
-                        Discord announcements.
+                        you use yourself: signing in, a Gravatar picture, push alerts,
+                        Discord announcements or Discord direct messages.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
@@ -280,6 +280,33 @@ export default function LegalPage() {
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
+                        Discord Direct Messages
+                    </h3>
+                    <p>
+                        If you switch on direct messages from Hellbot, the terminal stores
+                        your Discord user ID, the ID of your conversation with Hellbot,
+                        your alert choices, the number of the last finished war it has
+                        handled for you and the date of the connection. It can also store
+                        the date on which Discord refused a message to you. It stores no
+                        Discord token for these messages, and of the profile that Discord
+                        returns it keeps only the ID. It uses this data only for the war
+                        news you choose, a first message that confirms the connection, and
+                        the test messages you request. The lawful basis is the service you
+                        request (Article 6(1)(b)). The messages and both IDs go to Discord
+                        (Discord Inc., United States). Discord states that it complies
+                        with the EU-U.S. Data Privacy Framework, for which the European
+                        Commission has an adequacy decision.
+                    </p>
+                    <p>
+                        To stop the messages, press Stop messages to me on the Discord
+                        page of your profile, or delete your account. Hellbot stays on
+                        your Discord account until you remove it there: User Settings,
+                        Connected Apps, helldivers.bot. Download my data on the profile
+                        page gives you a file with both IDs, your alert choices and the
+                        date of the connection.
+                    </p>
+
+                    <h3 className="text-h3 font-bold text-text uppercase">
                         Data Retention Protocols
                     </h3>
                     <p>
@@ -291,7 +318,13 @@ export default function LegalPage() {
                         standard stability monitoring practices. Push notification
                         subscriptions are deleted on unsubscribe. A Discord connection is
                         deleted when you remove it, or when Discord answers a message with
-                        the report that its webhook no longer exists.
+                        the report that its webhook no longer exists. A connection for
+                        direct messages is deleted when you stop the messages, when you
+                        delete your account, and when Discord refuses a message to you. If
+                        many messages fail at once, the terminal only notes the refusal,
+                        and deletes the connection at the latest at the first refusal
+                        after a day. A refusal does not count if Discord stops the whole
+                        delivery.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
@@ -399,7 +432,7 @@ export default function LegalPage() {
                                     <td className="py-2 pr-4">HttpOnly, Secure</td>
                                     <td className="py-2 pr-4">
                                         Confirms that you started the connection of a
-                                        Discord channel
+                                        Discord channel or of direct messages
                                     </td>
                                     <td className="py-2">10 minutes at most</td>
                                 </tr>
@@ -408,8 +441,8 @@ export default function LegalPage() {
                     </div>
                     <p className="text-small text-text-muted">
                         The first cookie is set only when you sign in, the second only
-                        when you connect a Discord channel. Both are strictly necessary
-                        for what you asked for and require no consent.
+                        when you connect a Discord channel or direct messages. Both are
+                        strictly necessary for what you asked for and require no consent.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
