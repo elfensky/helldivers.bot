@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, use, useId } from 'react';
+import { Suspense, use, useId, useState } from 'react';
 import {
     removeDiscordChannel,
     saveDiscordChannel,
@@ -56,6 +56,9 @@ export default function DiscordChannelForm({
     const news = useNewsActions(ACTIONS);
     const { state } = news;
     const general = generalErrorOf(state);
+    // The message at the end names the channel, and `channel` is gone by then.
+    const [label, setLabel] = useState(channel?.label);
+    if (channel && channel.label !== label) setLabel(channel.label);
 
     // A refresh takes `channel` away, and these two views must stay, so they come first.
     if (state?.removed)
@@ -65,20 +68,20 @@ export default function DiscordChannelForm({
                     role="alert"
                     tabIndex={-1}
                     ref={focusOnMount}
-                    className="mb-0! border border-ghost bg-danger-tint p-4 text-danger"
+                    className="mb-0! border border-ghost bg-danger-tint p-4 break-words text-danger"
                 >
-                    {general}
+                    <b>{label}:</b> {general}
                 </p>
             :   <p
                     data-removed
                     role="status"
                     tabIndex={-1}
                     ref={focusOnMount}
-                    className="mb-0! border border-success bg-surface-1 px-4 py-3"
+                    className="mb-0! border border-success bg-surface-1 px-4 py-3 break-words"
                 >
-                    <b className="text-success">Stopped.</b> Hellbot posts nothing more in
-                    this channel, and its settings are deleted. Hellbot stays in your
-                    server until you remove it there.
+                    <b className="text-success">Stopped.</b> Hellbot posts nothing more in{' '}
+                    {label}, and its settings are deleted. Hellbot stays in your server
+                    until you remove it there.
                 </p>;
     if (!channel) return null;
 
