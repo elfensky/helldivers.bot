@@ -96,7 +96,9 @@ describe('exportUserData', () => {
                 factions: true,
                 battles: true,
                 sectors: true,
+                last_war: true,
                 connected_at: true,
+                refused_at: true,
             },
         });
     });

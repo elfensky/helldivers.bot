@@ -304,8 +304,7 @@ export default function LegalPage() {
                         Connected Apps, helldivers.bot. If you only remove or block
                         Hellbot there, the terminal learns this when Discord refuses its
                         next message, and then deletes the connection. Download my data on
-                        the profile page gives you a file with both IDs, your alert
-                        choices and the date of the connection.
+                        the profile page gives you a file with all of this data.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
@@ -324,10 +323,12 @@ export default function LegalPage() {
                         exists. A connection for direct messages is deleted when you stop
                         the messages, when you delete your account, when someone connects
                         the same Discord account from another account here, and when
-                        Discord refuses a message to you. If many messages fail at once,
-                        the terminal only notes the refusal, and deletes the connection at
-                        the latest at the first refusal after a day. While Discord blocks
-                        all messages from Hellbot, a refusal does not count.
+                        Discord refuses a message to you. If messages to many players fail
+                        at the same time, the fault can be ours: the terminal then keeps
+                        the connection and notes the date. It deletes the connection when
+                        Discord refuses a message to you again more than a day later.
+                        While Discord blocks all messages from Hellbot, a refusal does not
+                        count.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
@@ -340,12 +341,12 @@ export default function LegalPage() {
                         traced back to you without an authenticated session. Under the
                         GDPR you may also request access to data concerning you, its
                         correction, its erasure, a limit on its use, or a copy that you
-                        can take elsewhere, or object to its collection. You may complain
-                        to the data protection authority of your country. The switch below
-                        stops analytics collection in this browser only, until you clear
-                        its site data, and does not carry over to other browsers or
-                        devices. For a request that does not depend on your browser,
-                        contact the operator through the routes below.
+                        can take elsewhere, or object to its use. You may complain to the
+                        data protection authority of your country. The switch below stops
+                        analytics collection in this browser only, until you clear its
+                        site data, and does not carry over to other browsers or devices.
+                        For a request that does not depend on your browser, contact the
+                        operator through the routes below.
                     </p>
                     <AnalyticsOptOut />
 
