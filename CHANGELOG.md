@@ -97,6 +97,12 @@ No change that a visitor sees.
 - `playwright` 1.66.1, together with the image of the visual tests. The Vitest configs set the JSX runtime,
   because Vite 8.4 follows `jsx: preserve` in `jsconfig.json`.
 
+### Security
+
+- The rate limits by client address read `CF-Connecting-IP` first (`getClientIp`). Before, they read the first
+  `X-Forwarded-For` entry, which the client can write, because Cloudflare appends to that header. Without
+  Cloudflare, `X-Forwarded-For` and then `X-Real-IP` still apply.
+
 </details>
 
 ## 0.103.0 - 2026-12-23
