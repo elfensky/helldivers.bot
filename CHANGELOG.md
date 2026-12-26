@@ -7,7 +7,7 @@ has no tag.
 
 ## Unreleased
 
-No change that a visitor sees, except the text of the privacy notice.
+- **Better:** The privacy notice lists all your rights under the GDPR.
 
 <details>
 <summary>Technical notes</summary>
@@ -29,8 +29,7 @@ the page has no Stop button. The part that adds the settings to the page removes
   and stop the messages of the signed-in user. A test that Discord refuses deletes the row. No page uses them yet.
 - `/sign-in?to=discord` is the link in each direct message. A signed-in player goes directly to
   `/profile/discord?card=me`, and the others go there after the sign-in. `to` is a key in a fixed list, never an address.
-- The data export (`exportUserData()`) contains the row of `discord_dm`: both IDs, the toggles and the date of the
-  connection. It is `null` for a user without direct messages.
+- The data export (`exportUserData()`) contains the row of `discord_dm`. It is `null` for a user without direct messages.
 - The start of the server gives one warning if sign-in is configured and `AUTH_DISCORD_BOT_TOKEN` is missing. Sign-in
   and the channels work without the token.
 - The privacy notice on `/legal` covers direct messages: the data, the purpose, the receiver, how to stop, the
