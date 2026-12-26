@@ -32,9 +32,10 @@ function accidentalRateTooltip(accidentals, deaths) {
  * `n` is a signed delta: positive → green ▲, negative → red ▼, zero → a
  * neutral, un-tinted ▪. The ▲/▼ triangles sit below their optical centre
  * so they're lifted 1.5px; ▪ is already centred in its em box and isn't
- * nudged.
+ * nudged. A screen reader gets `up` or `down` in place of the triangle, and
+ * nothing for ▪.
  */
-function deltaArrow(n) {
+function deltaArrow(n, up, down) {
     const glyph =
         n > 0 ? '▲'
         : n < 0 ? '▼'
@@ -44,7 +45,18 @@ function deltaArrow(n) {
         : n < 0 ? 'text-danger'
         : '';
     const nudgeClass = n !== 0 ? '-translate-y-[1.5px]' : '';
-    return <span className={`${nudgeClass} ${colorClass}`}>{glyph}</span>;
+    const word =
+        n > 0 ? up
+        : n < 0 ? down
+        : null;
+    return (
+        <>
+            <span aria-hidden="true" className={`${nudgeClass} ${colorClass}`}>
+                {glyph}
+            </span>
+            {word && <span className="sr-only">{word}</span>}
+        </>
+    );
 }
 
 /**
@@ -58,7 +70,7 @@ function playersDeltaSubtitle(currentPlayers, avgPlayers) {
     const delta = currentPlayers - avgPlayers;
     return (
         <span className="inline-flex items-center gap-1.5 tracking-wide text-ghost uppercase">
-            {deltaArrow(delta)}
+            {deltaArrow(delta, 'Up', 'Down')}
             <span>
                 <AnimatedStat value={Math.abs(delta)} />
             </span>
@@ -91,7 +103,7 @@ function killsTrendSubtitle(current, baseline) {
     const trend = prev24h == null ? 0 : last24h - prev24h;
     return (
         <span className="inline-flex items-center gap-1.5 tracking-wide text-ghost uppercase">
-            {deltaArrow(trend)}
+            {deltaArrow(trend, 'Rising:', 'Falling:')}
             <span>
                 <AnimatedStat value={last24h} />
             </span>
@@ -194,7 +206,11 @@ function redactedCard(label) {
     return (
         <StatCard
             label={label}
-            value={<span className="text-ghost">████████</span>}
+            value={
+                <span aria-hidden="true" className="text-ghost">
+                    ████████
+                </span>
+            }
             subtitle={
                 <span className="tracking-wide text-ghost uppercase">
                     Data redacted — Ministry of Truth

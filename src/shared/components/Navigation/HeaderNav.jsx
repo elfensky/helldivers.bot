@@ -24,6 +24,7 @@ export default function HeaderNav() {
                         href={href}
                         prefetch={false}
                         data-umami-event={track}
+                        aria-current={isActive ? 'page' : undefined}
                         className={`header-nav-link ${isActive ? 'header-nav-link--active' : ''}`}
                     >
                         {live && <StatusDot />}

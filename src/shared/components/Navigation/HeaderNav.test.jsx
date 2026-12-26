@@ -50,6 +50,13 @@ describe('HeaderNav', () => {
         expect(archivesLink.className).not.toContain('header-nav-link--active');
     });
 
+    test('names the pages without the dot, and marks the current one', () => {
+        vi.mocked(usePathname).mockReturnValue('/');
+        render(<HeaderNav />);
+        const live = screen.getByRole('link', { name: 'Live' });
+        expect(screen.getByRole('link', { current: 'page' })).toBe(live);
+    });
+
     test('links have correct href attributes', () => {
         render(<HeaderNav />);
         expect(screen.getByRole('link', { name: /Live/i })).toHaveAttribute('href', '/');

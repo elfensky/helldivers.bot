@@ -54,7 +54,8 @@ export default function CascadeLogCard({ cascade, onSelectCascade }) {
                     className="event-log-card-chain"
                     data-faction={String(cascade.factionIndex)}
                 >
-                    {cascade.regions.join(' → ')}
+                    <span aria-hidden="true">{cascade.regions.join(' → ')}</span>
+                    <span className="sr-only">Regions {cascade.regions.join(', ')}</span>
                 </span>
             </div>
         </Link>

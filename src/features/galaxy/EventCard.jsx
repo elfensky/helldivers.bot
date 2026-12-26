@@ -126,6 +126,7 @@ function PaceIndicator({ pace }) {
         : pace.status === 'behind' ? 'behind'
         : 'ahead';
     const glyph = { ahead: '▲', behind: '▼', on_track: '▪' }[key];
+    const word = { ahead: 'Ahead by', behind: 'Behind by', on_track: 'On pace' }[key];
     // ▲/▼ glyphs sit below their optical centre — lift them; ▪ is centred.
     const nudge = key === 'on_track' ? '' : '-translate-y-[1.5px]';
     return (
@@ -134,7 +135,10 @@ function PaceIndicator({ pace }) {
             style={{ color: PACE_COLORS[key] }}
             suppressHydrationWarning
         >
-            <span className={nudge}>{glyph}</span>
+            <span aria-hidden="true" className={nudge}>
+                {glyph}
+            </span>
+            <span className="sr-only">{word}</span>
             <AnimatedStat value={pace.delta} />
         </span>
     );
@@ -337,7 +341,12 @@ export default function EventCard({
                                 etaForecast?.mode === 'median') && (
                                 <>
                                     {barLabel && (
-                                        <span className="sector-card-sep">&middot;</span>
+                                        <span
+                                            aria-hidden="true"
+                                            className="sector-card-sep"
+                                        >
+                                            &middot;
+                                        </span>
                                     )}
                                     <EtaLine forecast={etaForecast} />
                                 </>
@@ -345,7 +354,12 @@ export default function EventCard({
                             {showEventEta && (
                                 <>
                                     {barLabel && (
-                                        <span className="sector-card-sep">&middot;</span>
+                                        <span
+                                            aria-hidden="true"
+                                            className="sector-card-sep"
+                                        >
+                                            &middot;
+                                        </span>
                                     )}
                                     <EventEta eta={eventEta} pace={pace} />
                                 </>
@@ -353,7 +367,9 @@ export default function EventCard({
                         </span>
                         {pace && (
                             <>
-                                <span className="sector-card-sep">&middot;</span>
+                                <span aria-hidden="true" className="sector-card-sep">
+                                    &middot;
+                                </span>
                                 <PaceIndicator pace={pace} />
                             </>
                         )}
@@ -403,7 +419,9 @@ export default function EventCard({
                     {endTime && <EventCountdown endTime={endTime} now={now} />}
                     {!barLabel && pace && (
                         <>
-                            <span className="sector-card-sep">&middot;</span>
+                            <span aria-hidden="true" className="sector-card-sep">
+                                &middot;
+                            </span>
                             <PaceIndicator pace={pace} />
                         </>
                     )}

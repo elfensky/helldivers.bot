@@ -230,7 +230,9 @@ function WaveWindow({ forecast, warStart, now }) {
                 <span className="sector-card-points">
                     {Math.round(p24 * 100)}% within 24h
                 </span>
-                <span className="sector-card-sep">&middot;</span>
+                <span aria-hidden="true" className="sector-card-sep">
+                    &middot;
+                </span>
                 <span className="sector-card-points">
                     {Math.round(p48 * 100)}% within 48h
                 </span>

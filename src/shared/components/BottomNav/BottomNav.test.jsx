@@ -49,6 +49,19 @@ describe('BottomNav', () => {
         expect(aboutLink.className).toContain('active');
     });
 
+    test('a screen reader gets the page names, without the symbols or the dot', () => {
+        render(<BottomNav />);
+        expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+        for (const name of ['Live', 'Archives', 'Stats', 'Docs'])
+            expect(screen.getByRole('link', { name })).toBeInTheDocument();
+    });
+
+    test('only the link of the current page is marked as current', () => {
+        vi.mocked(usePathname).mockReturnValue('/stats');
+        render(<BottomNav />);
+        expect(screen.getByRole('link', { current: 'page' })).toHaveTextContent('Stats');
+    });
+
     test('links have correct href attributes', () => {
         render(<BottomNav />);
         expect(screen.getByRole('link', { name: /Live/i })).toHaveAttribute('href', '/');
