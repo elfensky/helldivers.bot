@@ -54,7 +54,7 @@ export default function DirectMessagesCard({ row, hasChannels, isNew, isOpen, is
     const news = useNewsActions(ACTIONS);
     const { state } = news;
 
-    // The page is not refreshed after these two, so they come before `row`.
+    // A refresh brings `row` = null, and these two views must stay, so they come before `row`.
     if (state?.removed) {
         const general = generalErrorOf(state);
         return general ?

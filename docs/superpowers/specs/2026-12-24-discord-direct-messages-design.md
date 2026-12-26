@@ -149,8 +149,9 @@ best protection against **Report Spam**.
   becomes: "Stopped. Hellbot sends you nothing more, and your choices are deleted. Hellbot stays on your Discord account
   until you remove it there: User Settings, Connected Apps, helldivers.bot." The focus moves to this message. The site
   cannot remove the app from the account. That removal does not end the channels of the player (check 3).
-- **Stop** and a test that finds a refusal do not refresh the page. A refresh would replace "Stopped" with the page of a
-  player without messages. The card sets `data-removed`, which hides the result message above it, as for a channel.
+- **Stop** and a test that finds a refusal refresh the page, so that Browser Back does not show the old card. The card
+  keeps "Stopped" and the repair text over the refresh. It sets `data-removed`, which hides the result message above it,
+  as for a channel.
 - If the player removes or blocks Hellbot in Discord, the next message gets a refusal and the row is deleted.
 - If a test finds this: "Direct messages are off. Discord does not let Hellbot message you any more. This happens when
   you remove or block Hellbot. If you blocked it, unblock it first. Then switch the messages on again. Your choices
