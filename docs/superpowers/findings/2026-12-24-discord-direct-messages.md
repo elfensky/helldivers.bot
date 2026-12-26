@@ -73,13 +73,28 @@ User install is on in the live application, with the scope `applications.command
 - The list of apps is now under User Settings, **Connected Apps**, with the title "Authorized Apps".
 - The **Authorize** button works only after the player scrolls to the end of the question.
 
+### Check on a phone (2026-12-26)
+
+iPhone Air with Safari and the Discord app 359.1 installed, on the live site, signed in. The test used the question for
+channels ("Add another channel"), because the page has no direct messages yet. Both kinds go through the same two
+routes and the same address of Discord.
+
+| Step | Result |
+|---|---|
+| Press "Add another channel" | The question opens in the same Safari tab. The Discord app does not open |
+| Cancel | Discord first asks "Wait! Are you human?". Then the profile page, still signed in: "Cancelled. No channel was added." |
+| Authorize | The profile page, still signed in: "Connected. Choose what Hellbot posts, and save." |
+
+- Discord asks for the human check also after **Cancel**. The site cannot change that.
+- Safari was not signed in at the start. The sign-in on the phone worked.
+
 ### Not tested
 
 - A message to the bot, or a command, from a player without the install.
 - Many recipients, and the real number for code 40003.
 - Discord's spam filter: the test account has it off.
 - Webhook events such as `APPLICATION_DEAUTHORIZED`: they need a public address.
-- The mobile apps.
+- A phone with Android, another browser on a phone, and the question for direct messages itself on a phone.
 
 ## Facts for the design
 

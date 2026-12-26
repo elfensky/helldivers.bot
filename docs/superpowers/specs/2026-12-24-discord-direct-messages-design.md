@@ -301,7 +301,7 @@ Run on 2026-12-25 with the live application and the account of Andrei. The numbe
 | 1 | `identify` and `applications.commands` with `integration_type=1` in one request | Works. Discord shows one question and returns one code. The code gives the player ID |
 | 2 | A user install without any registered command | Works. The first message arrived, with direct messages closed in the shared server |
 | 3 | What **Deauthorize** does to the channel webhooks of the same player | The webhook stays. The next direct message gets `403` with `50278`. The "Stopped" text needs no warning |
-| 4 | The flow on a phone (iOS and Android) with the Discord app installed. The app can take over the question and return to another browser, without the cookie and the session | **Open.** It needs a real phone. If it fails, the flow changes, and the new flow goes to Andrei before plan 2 starts |
+| 4 | The flow on a phone (iOS and Android) with the Discord app installed. The app can take over the question and return to another browser, without the cookie and the session | **iOS works** (2026-12-26, with the question for channels). The question stays in Safari, and Cancel and Authorize both return to the page with the session. Discord asks for a human check, also after Cancel. **Android is not tested** |
 
 ## Checks before release
 
@@ -327,5 +327,5 @@ Run on 2026-12-25 with the live application and the account of Andrei. The numbe
 - Done on 2026-12-25, with his approval: **User Install** is on in the live application, with the scope
   `applications.commands`. This is the one permanent change to it. The install link of the application already goes to
   `https://helldivers.bot/profile` and not to Discord, so nobody adds Hellbot without the site.
-- Open: check 4 on a phone.
+- Done on 2026-12-26: check 4 on an iPhone. Android is not tested.
 - No new secret and no new redirect URL.
