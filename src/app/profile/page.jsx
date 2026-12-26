@@ -49,7 +49,7 @@ export default async function AccountPage({ searchParams }) {
                         >
                             Manage channels
                         </Link>
-                    :   <ConnectLink variant="solid">Add to Discord</ConnectLink>}
+                    :   <ConnectLink variant="solid">Add to a server</ConnectLink>}
                 </CardBody>
             </Card>
 

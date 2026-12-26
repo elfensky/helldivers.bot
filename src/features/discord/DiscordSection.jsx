@@ -28,7 +28,7 @@ const RESULTS = new Map([
     ],
 ]);
 const STEPS = [
-    'Press Add to Discord.',
+    'Press Add to a server.',
     'Discord asks you for the server and the channel.',
     'You come back here and choose what Hellbot posts.',
 ];
@@ -154,7 +154,7 @@ function Intro() {
                     </li>
                 ))}
             </ol>
-            <ConnectLink variant="solid">Add to Discord</ConnectLink>
+            <ConnectLink variant="solid">Add to a server</ConnectLink>
             <p className="mb-0! text-small text-text/75">
                 It must be your server, or the owner must give you the permission Manage
                 Server.

@@ -238,7 +238,7 @@ describe('DiscordChannelForm', () => {
         click('Stop news in this channel');
         expect(await screen.findByRole('alert')).toHaveTextContent('Also delete');
         expect(screen.queryByRole('button')).toBeNull();
-        expect(screen.getByRole('link', { name: 'Add to Discord' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Add to a server' })).toBeInTheDocument();
     });
 
     test('asks before it removes', async () => {
@@ -268,5 +268,17 @@ describe('DiscordChannelForm', () => {
             'did not get an answer',
         );
         expect(screen.getByLabelText('Name on this page')).toHaveValue('Mods');
+    });
+
+    test('a lost connection keeps the choices', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.mocked(saveDiscordChannel).mockRejectedValue(new TypeError('Failed to fetch'));
+        await show();
+        fireEvent.click(screen.getByRole('checkbox', { name: /^Sectors/ }));
+        click('Save');
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'did not get an answer',
+        );
+        expect(screen.getByRole('checkbox', { name: /^Sectors/ })).toBeChecked();
     });
 });
