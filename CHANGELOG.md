@@ -7,19 +7,38 @@ has no tag.
 
 ## Unreleased
 
-- **Better:** A screen reader now says what a menu entry or a number means, not what its symbol looks like. It no longer
-  repeats the state of the connection every few seconds.
+- **Better:** A screen reader now says what a menu entry or a number means, not what its symbol looks like.
+- **Better:** When you stop the news in a Discord channel, the page now says so. Before, the channel only disappeared.
+- **Better:** A screen reader stays on the button after you save, test or stop Discord news. Before, it went back to the
+  top of the page.
+- **Better:** A screen reader no longer repeats the state of the connection every few seconds. It says once when the
+  connection is lost.
+- **Fixed:** A Discord channel that was removed no longer shows again when you go back.
 
 <details>
 <summary>Technical notes</summary>
+
+### Changed
+
+- `ChannelList` holds the channel cards of `/profile/discord`. It keeps the card of a channel that a refresh takes away,
+  so that the card can say how the channel ended.
+- The count of the channels and the button to add one stay visible after a removal, because they are now correct.
 
 ### Fixed
 
 - The symbols in the menus and on the cards (`◈ ▣ ◇ ▲ ▼ ▪ · → █`) are hidden from screen readers (`aria-hidden`). Where a
   symbol has a meaning, a hidden text says it: "Ahead by", "Behind by", "Up", "Down", "Rising", "Falling".
-- `StatusDot` speaks only when the connection is lost. Before, each poll changed the text of a `role="status"`.
 - The bottom bar, the header and the docs menu have a name, and the link of the current page has `aria-current="page"`.
   The button of the docs menu says if the menu is open (`aria-expanded`).
+- `StatusDot` has a `role="status"` that speaks only when the connection is lost. An outage goes through `polling` at
+  each poll, so the text changes only at the answer of a poll.
+- `NewsCard` uses `aria-disabled` on its buttons during a request and blocks a second use in the handler. A disabled
+  button loses the focus.
+- `removeDiscordChannel()` without an answer of Discord and `testDiscordChannel()` with a deleted webhook call
+  `revalidatePath()`. Before, the browser showed the old card after Back.
+- `/sign-in` no longer gets `s-maxage=30, stale-while-revalidate=60`, because it depends on the session.
+- The report of the test on phones and with screen readers is in
+  `docs/superpowers/findings/2026-12-26-mobile-and-screen-readers.md`.
 
 </details>
 
