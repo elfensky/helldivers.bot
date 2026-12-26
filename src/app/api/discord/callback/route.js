@@ -75,7 +75,7 @@ async function connect(request) {
 }
 
 /**
- * The user comes back from Discord's menu with a code for the new webhook.
+ * The user comes back from Discord with a code for a new webhook, or for direct messages.
  *
  * @param {import('next/server').NextRequest} request - Has `code` and `state`, or `error`.
  * @returns {Promise<NextResponse>}

@@ -149,7 +149,7 @@ test.each([
 
 - [ ] **Step 2:** Update the docs. They say: the third sender and its queue, the table `discord_dm`, the kind in `state`, `/sign-in?to=`, the second use of the bot token. `/docs/data-flow` and `/docs/architecture` show that the run is outside the pass. Run `npx vitest run src/app/docs`. Expected: PASS.
 
-- [ ] **Step 3:** `CHANGELOG.md`, under `## Unreleased`: `- **New:** Hellbot can message you in Discord when a war is won. Switch it on in your profile, no server needed.` The developer note goes in "Technical notes".
+- [ ] **Step 3:** `CHANGELOG.md`, under `## Unreleased`: `- **New:** Hellbot can message you in Discord when a war is won. Switch it on in your profile, no server needed.` The developer note goes in "Technical notes". Remove the note "Do not cut a version yet" there.
 
 - [ ] **Step 4:** Run the four gate commands, `npm run test:smoke` and `npm run test:visual`. Expected: PASS.
 

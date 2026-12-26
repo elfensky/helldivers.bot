@@ -36,6 +36,7 @@ const ROLE = '222222222222222222';
 const OWN = '111111111111111111';
 const MINE = { id: ID, user_id: 'u1' };
 const DM = '333333333333333333';
+const SINCE = new Date('2026-12-01T00:00:00Z');
 const REF = { id: ID, token: 'secret-token' };
 
 /** Form data of a channel; an undefined value leaves the field out. */
@@ -55,7 +56,10 @@ beforeEach(() => {
     vi.mocked(deleteWebhook).mockResolvedValue(204);
     vi.mocked(sendDm).mockResolvedValue({ status: 200 });
     vi.mocked(db.discord_dm.updateMany).mockResolvedValue({ count: 1 });
-    vi.mocked(db.discord_dm.findUnique).mockResolvedValue({ channel_id: DM });
+    vi.mocked(db.discord_dm.findUnique).mockResolvedValue({
+        channel_id: DM,
+        connected_at: SINCE,
+    });
     vi.stubEnv('AUTH_DISCORD_BOT_TOKEN', 'bot-token');
     vi.mocked(getGuildRoles).mockResolvedValue(null);
     vi.mocked(db.account.findFirst).mockResolvedValue({ accountId: OWN });
@@ -392,7 +396,7 @@ describe('direct messages', () => {
                 removed: true,
             });
             expect(db.discord_dm.deleteMany).toHaveBeenCalledWith({
-                where: { user_id: 'u1', channel_id: DM },
+                where: { user_id: 'u1', connected_at: SINCE },
             });
             expect(revalidatePath).not.toHaveBeenCalled();
         },
