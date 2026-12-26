@@ -8,7 +8,8 @@ has no tag.
 ## Unreleased
 
 - **New:** Hellbot can message you in Discord when a war is won. Switch it on in your profile, no server needed.
-- **Better:** The privacy notice lists all your rights under the GDPR.
+- **Better:** The privacy notice names who runs the site, how to write to them, and what a sign-in stores. It lists all
+  your rights under the GDPR.
 
 <details>
 <summary>Technical notes</summary>
@@ -39,6 +40,8 @@ has no tag.
   **Add to a server**, because both sections add Hellbot to Discord.
 - The first card of `/profile` shows if direct messages are on and how many channels are connected, with one link to
   `/profile/discord`. Without `AUTH_DISCORD_BOT_TOKEN`, neither page offers direct messages.
+- `/legal` names SRL DRUNIK as the controller with `privacy@drunik.be`, Google sign-in, the stored email address and
+  sign-in tokens, and Hetzner and Cloudflare as receivers. It links the central notice on drunik.be (part of #619).
 - The public docs describe the third sender, the table `discord_dm` and `/sign-in?to=`.
 
 </details>

@@ -55,10 +55,11 @@ export default function LegalPage() {
                     </h3>
                     <p>
                         This terminal is an independent, non-commercial fan project
-                        operated by a private citizen. It is not affiliated with, endorsed
-                        by, or connected to Arrowhead Game Studios or Sony Interactive
-                        Entertainment. All game data is sourced from the official
-                        Helldivers 1 API and rebroadcast for informational purposes.
+                        operated by SRL DRUNIK, the one-person company of Andrei Lavrenov.
+                        It is not affiliated with, endorsed by, or connected to Arrowhead
+                        Game Studios or Sony Interactive Entertainment. All game data is
+                        sourced from the official Helldivers 1 API and rebroadcast for
+                        informational purposes.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
@@ -106,7 +107,7 @@ export default function LegalPage() {
                         Citizen Accounts
                     </h3>
                     <p>
-                        Registration is facilitated through Discord or GitHub
+                        Registration is facilitated through Discord, GitHub or Google
                         authentication. Accounts may be suspended or terminated for abuse.
                         Citizens may delete their account at any time from the{' '}
                         <Link
@@ -153,9 +154,11 @@ export default function LegalPage() {
                         respects the digital autonomy of its citizens. All monitoring
                         infrastructure is self-hosted on Ministry-controlled servers. No
                         intelligence is sold, traded, or given to advertising networks or
-                        data brokers. A third party receives data only for a function that
-                        you use yourself: signing in, a Gravatar picture, push alerts,
-                        Discord announcements or Discord direct messages.
+                        data brokers. Hetzner Online GmbH hosts the servers of this site
+                        in Germany. Cloudflare delivers its pages and receives your IP
+                        address for that. Any other third party receives data only for a
+                        function that you use yourself: signing in, a Gravatar picture,
+                        push alerts, Discord announcements or Discord direct messages.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
@@ -183,8 +186,8 @@ export default function LegalPage() {
                     </h3>
                     <p>
                         When you are logged in, your internal citizen ID and
-                        authentication provider (Discord or GitHub) are linked to your
-                        analytics session. This allows the Ministry to understand how
+                        authentication provider (Discord, GitHub or Google) are linked to
+                        your analytics session. This allows the Ministry to understand how
                         authenticated citizens use the terminal. This data is used for
                         internal operational analysis only and is never shared externally.
                     </p>
@@ -203,11 +206,16 @@ export default function LegalPage() {
                         Authentication Intelligence
                     </h3>
                     <p>
-                        Signing in via Discord or GitHub provides this terminal with your
-                        username, avatar URL, and provider account ID. This data is stored
-                        in a Ministry-controlled database. Your session is maintained via
-                        a secure, HttpOnly cookie. You may unlink authentication providers
-                        or delete your account entirely from the{' '}
+                        Signing in via Discord, GitHub or Google provides this terminal
+                        with your name or username, your email address, the address of
+                        your profile picture, your account ID at that provider and sign-in
+                        tokens. This data is stored in a Ministry-controlled database. It
+                        is used to sign you in and to show your profile. The lawful basis
+                        is the service you request (Article 6(1)(b)). The IP address and
+                        browser of each session are stored to protect your account
+                        (legitimate interest, Article 6(1)(f)). Your session is maintained
+                        via a secure, HttpOnly cookie. You may unlink authentication
+                        providers or delete your account entirely from the{' '}
                         <Link
                             href="/profile"
                             prefetch={false}
@@ -354,7 +362,31 @@ export default function LegalPage() {
                         Contact the Operator
                     </h3>
                     <p>
-                        Inquiries may be directed through{' '}
+                        The controller of your data is SRL DRUNIK, Chaussée de Tirlemont
+                        513, 1370 Jodoigne, Belgium, enterprise number 1026.002.256.
+                        Andrei Lavrenov is its sole shareholder and director. For a
+                        privacy question or request, write to{' '}
+                        <a
+                            href="mailto:privacy@drunik.be"
+                            data-umami-event="legal-privacy-email"
+                            className="text-primary hover:underline"
+                        >
+                            privacy@drunik.be
+                        </a>
+                        . You get an answer within one month. The{' '}
+                        <a
+                            href="https://drunik.be/privacy/helldivers-bot"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-umami-event="legal-drunik-notice"
+                            className="text-primary hover:underline"
+                        >
+                            DRUNIK privacy notice for helldivers.bot
+                        </a>{' '}
+                        also covers server logs, security alerts and backups.
+                    </p>
+                    <p>
+                        Other inquiries may be directed through{' '}
                         <a
                             href="https://github.com/elfensky/helldivers.bot"
                             target="_blank"
