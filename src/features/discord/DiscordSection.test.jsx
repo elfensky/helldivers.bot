@@ -27,7 +27,7 @@ async function show(channels, props = {}) {
     return act(async () => render(section));
 }
 const names = () =>
-    screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent.trim());
+    screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent.trim());
 const openCards = (container) => container.querySelectorAll('details[open]').length;
 
 describe('DiscordSection', () => {
@@ -35,7 +35,7 @@ describe('DiscordSection', () => {
 
     test('a new user gets one way to start', async () => {
         await show([]);
-        expect(screen.getByRole('link', { name: 'Add to Discord' })).toHaveAttribute(
+        expect(screen.getByRole('link', { name: 'Add to a server' })).toHaveAttribute(
             'href',
             '/api/discord/connect',
         );
