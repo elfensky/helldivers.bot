@@ -175,6 +175,8 @@ describe('DirectMessagesCard', () => {
         expect(alert).toHaveTextContent(
             'Direct messages are off. Discord does not let Hellbot message you any more.',
         );
+        // The button that had the focus is gone.
+        expect(alert).toHaveFocus();
         expect(container.querySelector('[data-repair][data-removed]')).not.toBeNull();
         expect(container.querySelector('details')).toBeNull();
         expect(start()).toHaveClass(...SOLID);
