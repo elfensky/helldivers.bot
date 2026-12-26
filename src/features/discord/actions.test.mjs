@@ -266,8 +266,8 @@ describe('testDiscordChannel', () => {
             removed: true,
         });
         expect(db.discord_webhook.deleteMany).toHaveBeenCalledWith({ where: MINE });
-        // A refresh would remove the form together with this message.
-        expect(revalidatePath).not.toHaveBeenCalled();
+        // Else the browser shows the old card after Back.
+        expect(revalidatePath).toHaveBeenCalledWith('/profile', 'layout');
     });
 
     test.each([0, 400, 429, 500])('status %i keeps the row', async (status) => {
@@ -299,7 +299,7 @@ describe('removeDiscordChannel', () => {
                 removed: true,
             });
             expect(db.discord_webhook.deleteMany).toHaveBeenCalledWith({ where: MINE });
-            expect(revalidatePath).not.toHaveBeenCalled();
+            expect(revalidatePath).toHaveBeenCalledWith('/profile', 'layout');
         },
     );
 });

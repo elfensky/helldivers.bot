@@ -279,9 +279,23 @@ describe('DiscordChannelForm', () => {
         });
         await show();
         click('Stop news in this channel');
-        expect(await screen.findByRole('alert')).toHaveTextContent('Also delete');
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent('Also delete');
+        // The button that had the focus is gone.
+        expect(alert).toHaveFocus();
         expect(screen.queryByRole('button')).toBeNull();
-        expect(screen.getByRole('link', { name: 'Add to a server' })).toBeInTheDocument();
+    });
+
+    test('a stopped channel says so, with the focus on the message', async () => {
+        vi.mocked(removeDiscordChannel).mockResolvedValue({
+            data: { removed: true },
+            removed: true,
+        });
+        await show();
+        click('Stop news in this channel');
+        const message = (await screen.findByText('Stopped.')).closest('[role="status"]');
+        expect(message).toHaveFocus();
+        expect(screen.queryByRole('button')).toBeNull();
     });
 
     test('asks before it removes', async () => {
