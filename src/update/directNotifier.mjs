@@ -1,5 +1,5 @@
 import db from '@/db/db';
-import { isRefusal, sendDm } from '@/shared/utils/discordApi.mjs';
+import { isRefusal, isSent, sendDm } from '@/shared/utils/discordApi.mjs';
 import { reportError } from '@/shared/utils/observability.mjs';
 import {
     TOGGLE,
@@ -43,9 +43,6 @@ let queue = Promise.resolve();
 let activeRuns = 0;
 let pausedUntil = 0;
 let earlyEndReported = false;
-
-/** @param {DmAnswer} answer - Any answer. */
-const isSent = ({ status }) => status >= 200 && status < 300;
 
 /**
  * No answer or a server error is expected, and a 403 can be a temporary block.

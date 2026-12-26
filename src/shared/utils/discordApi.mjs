@@ -248,6 +248,12 @@ export const isRefusal = ({ status, code }) =>
     status === 403 && (code === 50278 || code === 50007);
 
 /**
+ * @param {DmAnswer} answer - Any answer.
+ * @returns {boolean} True for a 2xx status.
+ */
+export const isSent = ({ status }) => status >= 200 && status < 300;
+
+/**
  * The roles that a message can ping, in the order of Discord. Without `@everyone`, and
  * without the roles that Discord makes for each bot.
  *
