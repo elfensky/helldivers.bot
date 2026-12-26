@@ -398,7 +398,8 @@ describe('direct messages', () => {
             expect(db.discord_dm.deleteMany).toHaveBeenCalledWith({
                 where: { user_id: 'u1', connected_at: SINCE },
             });
-            expect(revalidatePath).not.toHaveBeenCalled();
+            // Else the browser shows the old card after Back.
+            expect(revalidatePath).toHaveBeenCalledWith('/profile', 'layout');
         },
     );
 
@@ -407,7 +408,7 @@ describe('direct messages', () => {
         expect(await testDirectMessages(null, form())).toEqual({
             errors: {
                 general:
-                    'Discord did not accept the message (no answer). Try again later.',
+                    'Discord did not answer in time. Look in your Discord messages before you try again.',
             },
         });
         expect(db.discord_dm.deleteMany).not.toHaveBeenCalled();
@@ -431,7 +432,7 @@ describe('direct messages', () => {
         expect(db.discord_dm.deleteMany).toHaveBeenCalledExactlyOnceWith({
             where: { user_id: 'u1' },
         });
-        expect(revalidatePath).not.toHaveBeenCalled();
+        expect(revalidatePath).toHaveBeenCalledWith('/profile', 'layout');
         expect(sendDm).not.toHaveBeenCalled();
         expect(postWebhook).not.toHaveBeenCalled();
     });

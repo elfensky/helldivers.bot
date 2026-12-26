@@ -321,7 +321,8 @@ export async function testDirectMessages(_, _formData) {
         await db.discord_dm.deleteMany({
             where: { user_id: user.id, connected_at: row.connected_at },
         });
-        // No refresh: it would remove the form together with this message.
+        // Else the browser shows the old card after Back. The card keeps this message.
+        revalidatePath('/profile', 'layout');
         return {
             errors: {
                 general:
@@ -332,7 +333,11 @@ export async function testDirectMessages(_, _formData) {
     }
     return {
         errors: {
-            general: `Discord did not accept the message (${answer.status || 'no answer'}). Try again later.`,
+            general:
+                answer.status ?
+                    `Discord did not accept the message (${answer.status}). Try again later.`
+                    // The message can still have arrived.
+                :   'Discord did not answer in time. Look in your Discord messages before you try again.',
         },
     };
 }
@@ -349,5 +354,7 @@ export async function stopDirectMessages(_, _formData) {
     if (error || !user) return { errors: { auth: error ?? undefined } };
 
     await db.discord_dm.deleteMany({ where: { user_id: user.id } });
+    // Else the browser shows the old card after Back. The card keeps "Stopped".
+    revalidatePath('/profile', 'layout');
     return { data: { removed: true }, removed: true };
 }
