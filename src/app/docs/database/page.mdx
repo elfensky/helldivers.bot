@@ -143,6 +143,7 @@ erDiagram
     User ||--o| Settings : "settings"
     User ||--o{ ApiKey : "apiKeys"
     User ||--o{ discord_webhook : "discordWebhooks"
+    User ||--o| discord_dm : "discordDm"
 
     User {
         String   id            PK
@@ -225,6 +226,21 @@ erDiagram
         Boolean  sectors
         Int      last_war
         DateTime created_at
+    }
+
+    discord_dm {
+        String   user_id      PK, FK
+        String   discord_id   UK
+        String   channel_id
+        Boolean  war_won
+        Boolean  war_lost
+        Boolean  war_started
+        Boolean  factions
+        Boolean  battles
+        Boolean  sectors
+        Int      last_war
+        DateTime connected_at
+        DateTime refused_at   "nullable"
     }
 
     app_instance {
@@ -478,6 +494,8 @@ Central user record. Extended beyond the BetterAuth baseline with `username`, `r
 | `sessions` | `Session[]` | Active sessions                 |
 | `settings` | `Settings?` | One-to-one application settings |
 | `apiKeys`  | `ApiKey[]`  | API access keys                 |
+| `discordWebhooks` | `discord_webhook[]` | Connected Discord channels |
+| `discordDm` | `discord_dm?` | Discord direct messages, one row at most |
 
 ---
 
@@ -609,6 +627,23 @@ One row per connected Discord channel. A user connects a channel on `/profile/di
 | `last_war`                                                             | Int      | Required                         | Newest war result that this channel handled. It moves only after Discord accepts the message, or when the toggle is off |
 | `created_at`                                                           | DateTime | Default `now()`                  | Connection time                                                                          |
 
+### discord_dm
+
+One row per user who gets Discord direct messages. The row is stored only after Discord accepts a first message. It is deleted when the user stops the messages, when the account is deleted, when another user connects the same Discord account, and after a refusal of Discord (see [Notifications](/docs/notifications)).
+
+| Column                                                      | Type      | Constraints                   | Description                                                                                                       |
+| ----------------------------------------------------------- | --------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `user_id`                                                   | String    | PK, FK → `User`, cascade      | The user who gets the messages. A user has one row at most                                                        |
+| `discord_id`                                                | String    | Unique                        | Discord user ID, from the answer of Discord only. It never goes to a log or an error report                       |
+| `channel_id`                                                | String    | Required                      | Discord ID of the conversation between Hellbot and the user                                                       |
+| `war_won`                                                   | Boolean   | Default `true`                | Send a won war                                                                                                    |
+| `war_lost`, `war_started`, `factions`, `battles`, `sectors` | Boolean   | Default `false`               | The other toggles                                                                                                 |
+| `last_war`                                                  | Int       | Required                      | Newest war result that this user is done with. It starts at the last finished war, so an old war is never sent     |
+| `connected_at`                                              | DateTime  | Default `now()`               | Time of the last connection. A refusal deletes the row only if this time did not change since the message         |
+| `refused_at`                                                | DateTime? | Nullable                      | First refusal in a run that ended after too many failures. An accepted message or a new connection clears it      |
+
+**Used by:** `src/update/directNotifier.mjs` (sends and marks), `src/features/discord/directMessages.mjs` (connection), `src/features/discord/actions.mjs` (settings, test and stop).
+
 ---
 
 ## 7. Worker Health
@@ -719,6 +754,8 @@ This table enumerates every uniqueness constraint and index across the schema.
 | `discord_webhook`   | `@id`           | `id`                       | Discord's webhook ID                         |
 | `discord_webhook`   | `@unique`       | `channel_id`               | One connection per Discord channel           |
 | `discord_webhook`   | `@@index`       | `[user_id]`                |                                              |
+| `discord_dm`        | `@id`           | `user_id`                  | One row per user, also the FK                |
+| `discord_dm`        | `@unique`       | `discord_id`               | One row per Discord account                  |
 | `worker_heartbeat`  | `@id`           | `worker_type`              | One lease row (`cron_api_poller`)            |
 | `app_instance`      | `@id`           | `id`                       | One row per running process (HOLDER_ID)      |
 | `seed_state`        | `@id`           | `id`                       | One row (id 1)                               |

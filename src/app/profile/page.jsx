@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import db from '@/db/db';
 import AccountActions from '@/features/account/AccountActions';
-import ConnectLink from '@/features/discord/ConnectLink';
 import { requireProfileUser } from '@/features/account/requireProfileUser.mjs';
 import { buttonClass } from '@/shared/components/Button/Button';
 import Card, { CardBody, CardRow } from '@/shared/components/Card';
@@ -14,6 +13,8 @@ import { tryCatch } from '@/shared/utils/tryCatch.mjs';
  */
 export default async function AccountPage({ searchParams }) {
     const user = await requireProfileUser();
+    // Without the bot token nothing can be sent, so direct messages are never on.
+    const hasBot = Boolean(process.env.AUTH_DISCORD_BOT_TOKEN);
 
     const { data, error } = await tryCatch(
         Promise.all([
@@ -21,35 +22,46 @@ export default async function AccountPage({ searchParams }) {
                 where: { userId: user.id },
                 select: { id: true, providerId: true },
             }),
+            hasBot ? db.discord_dm.count({ where: { user_id: user.id } }) : 0,
             db.discord_webhook.count({ where: { user_id: user.id } }),
             db.ApiKey.count({ where: { userId: user.id } }),
         ]),
     );
     if (error) throw error;
-    const [accounts, channels, keys] = data;
+    const [accounts, messages, channels, keys] = data;
 
     return (
         <div className="flex flex-col gap-6">
             <h1>Account</h1>
 
-            <Card title="War news in your Discord server">
-                <CardBody>
-                    <p className="mb-0!">
-                        {channels ?
-                            `${channels} ${channels === 1 ? 'channel is' : 'channels are'} connected.`
-                        :   'Hellbot posts in a channel of your choice when a war is won, and more if you want.'
+            <Card title="War news in Discord">
+                {hasBot && (
+                    <CardRow
+                        label="Direct messages"
+                        hint={
+                            messages ? 'On' : (
+                                'Off. Hellbot can message you when a war is won'
+                            )
                         }
-                    </p>
-                    {channels ?
-                        <Link
-                            href="/profile/discord"
-                            prefetch={false}
-                            data-umami-event="profile-open-discord"
-                            className={buttonClass('solid', 'touch')}
-                        >
-                            Manage channels
-                        </Link>
-                    :   <ConnectLink variant="solid">Add to a server</ConnectLink>}
+                    />
+                )}
+                <CardRow
+                    label="Your servers"
+                    hint={
+                        channels ?
+                            `${channels} ${channels === 1 ? 'channel is' : 'channels are'} connected`
+                        :   'No channel is connected'
+                    }
+                />
+                <CardBody>
+                    <Link
+                        href="/profile/discord"
+                        prefetch={false}
+                        data-umami-event="profile-open-discord"
+                        className={buttonClass('solid', 'touch')}
+                    >
+                        {messages || channels ? 'Manage' : 'Set up war news'}
+                    </Link>
                 </CardBody>
             </Card>
 

@@ -214,7 +214,7 @@ The admin page (`/profile/admin`) has a Debug section with these buttons:
 A signed-in user can connect a Discord channel. `notifyDiscord()` in `src/update/discordNotifier.mjs` then gets the same list as web push, after each poll.
 
 1. `GET /api/discord/connect` sends the user to Discord with the OAuth scopes `webhook.incoming` and `bot`. Discord shows its own menu for the server and the channel. The user needs `Manage Server`. Hellbot joins the server without permissions (`permissions=0`)
-2. `GET /api/discord/callback` compares the one-time `state`, exchanges the code and stores the webhook in `discord_webhook`. The access token of the flow is not stored. The first label of the channel is the name of the server. If Discord does not send it, it is the name of the webhook or `Hellbot`. The browser then goes to `/profile/discord?discord=<result>&channel=<webhook id>`, which shows the result and opens the settings of the new channel
+2. `GET /api/discord/callback` compares the one-time `state` with a cookie, exchanges the code and stores the webhook in `discord_webhook`. The access token of the flow is not stored. The first label of the channel is the name of the server. If Discord does not send it, it is the name of the webhook or `Hellbot`. The browser then goes to `/profile/discord?discord=<result>&channel=<webhook id>#servers`, which shows the result and opens the settings of the new channel
 3. A channel has one connection. If it is connected again, the new webhook replaces the old one and the settings stay. If another user connects it, a ping of a person is cleared and the label starts again
 4. `/profile/discord` reads the roles of each server with the bot token (`getGuildRoles()` in `src/shared/utils/discordApi.mjs`), with at most 60 calls a minute for each user. The roles are not stored. The page does not wait for them: only the ping field of a channel loads later. If Discord does not give them, all other settings still work and the saved role stays
 5. Hellbot must stay in the server. If it leaves, the webhook stops working and the announcements stop. The next message or test then deletes the row (see `401` and `404` below), and the user must connect the channel again
@@ -228,6 +228,32 @@ Delivery rules:
 - `401` and `404` mean that the webhook is gone: the row is deleted
 - Account deletion deletes the webhooks in Discord first. The data export contains the channels without the webhook token
 - The webhook token is part of the URL. Each call to Discord runs in `Sentry.suppressTracing`, so the token does not reach the error tracker
+
+## Discord Direct Messages
+
+A signed-in user can get the same news as a direct message from Hellbot, without a server. `notifyDirect()` in `src/update/directNotifier.mjs` is the third sender of the list, beside web push and the channels. Without `AUTH_DISCORD_BOT_TOKEN` it sends nothing, and the profile does not offer direct messages.
+
+1. `GET /api/discord/connect?for=me` sends the user to Discord with the OAuth scopes `identify` and `applications.commands` and with `integration_type=1`. The user thus adds Hellbot to their account and not to a server. The limit of 10 channels does not apply
+2. The `state` of both flows starts with its kind: `me.<uuid>` or `channel.<uuid>`. `GET /api/discord/callback` compares the whole value with the cookie first, and reads the kind only after a match
+3. The callback exchanges the code and uses the access token for one call, which gives the Discord ID of the user. The token is not stored. `storeDirectMessages()` then opens the conversation and sends a first message. The row in `discord_dm` is stored only after Discord accepts that message. If Discord refuses it, an existing row of that Discord account is deleted
+4. The browser goes to `/profile/discord?discord=<result>#messages`. The result is `dm-on`, `dm-refused` or `dm-cancelled`. Every other problem gives `failed`, for channels too, and shows above both sections
+5. A user has at most one row, and so has a Discord account. If another user connects the same Discord account, the old row is deleted. If the same user connects again, the toggles and `last_war` stay
+6. On `/profile/discord` the user selects the news, sends a test or stops the messages. A stop deletes the row. Hellbot stays on the Discord account until the user removes it in Discord
+7. Each message ends with the link "Change or stop these messages". It goes to `/sign-in?to=discord` (see [Authentication](/docs/authentication))
+
+A new connection and a test share the limit `push`: 20 a minute for each user.
+
+Delivery rules:
+
+- One message per player and list, with the texts and the toggle rules of the channels (`pickChanges()`). There is no ping and no link preview
+- The run is not part of the pass that finds the changes, because 1,000 messages take about 100 seconds. Each replica has one queue with one run at a time, and a new list waits for the run before it. A list with only war results is dropped while a run is active, because the next poll brings it again
+- A run takes the players in random order, 10 at a time, and sends at most one batch a second. It reads the rows of a batch directly before it sends, so a player who just stopped gets nothing more
+- `last_war` moves after Discord accepts the war result, or when the toggle is off. After no answer, `429`, `5xx` or a `403` that is not a refusal, the next poll tries the war result again. All other changes are sent once
+- A `403` with the code `50278` or `50007` is a refusal, for example because the user removed or blocked Hellbot. The row is deleted when the run is complete. A refused test deletes it at once
+- Any other answer, such as `400` or `404`, is not tried again when the run is complete. It gives one error report for the run
+- A run ends early at a `401`, at a `429` with a wait of more than 5 seconds (60 seconds count if Discord does not say how long), or when more than 5 and more than half of the last 30 messages failed. After such a `429`, no run starts before the wait has passed, and lists that come in that time are dropped
+- A run that ends early can have a cause on the side of the site, so it deletes nobody for a first refusal. After too many failures, `refused_at` keeps the time of the first refusal, and a refusal more than 24 hours later deletes the row. An accepted message clears `refused_at`
+- No log and no error report contains a Discord ID. Account deletion deletes the row, and the data export contains it
 
 ## PWA & Offline
 
@@ -306,9 +332,12 @@ The web app manifest (`public/site.webmanifest`) and layout metadata enable full
 | `src/update/warState.mjs`                           | Loads the two newest wars for the detector                        |
 | `src/update/warChanges.mjs`                         | Server-side detector of war changes, and their texts              |
 | `src/update/pushNotifier.mjs`                       | Server-side push fan-out                                          |
-| `src/update/discordNotifier.mjs`                    | Server-side Discord sender                                        |
+| `src/update/discordNotifier.mjs`                    | Server-side sender for Discord channels, shared toggle rules      |
+| `src/update/directNotifier.mjs`                     | Server-side sender for Discord direct messages                    |
 | `src/shared/utils/discordApi.mjs`                   | The only file that calls Discord                                  |
-| `src/features/discord/connection.mjs`               | Stores a connected channel                                        |
-| `src/app/api/discord/{connect,callback}/route.js`   | OAuth flow for a channel                                          |
+| `src/features/discord/connection.mjs`               | Stores a connected channel, and makes the `state` of both flows   |
+| `src/features/discord/directMessages.mjs`           | Sends the first direct message and stores the player              |
+| `src/features/discord/actions.mjs`                  | Settings, test and stop for channels and direct messages          |
+| `src/app/api/discord/{connect,callback}/route.js`   | OAuth flow for a channel or for direct messages                   |
 | `src/app/api/notifications/subscribe/route.js`      | Push subscription CRUD                                            |
 | `public/site.webmanifest`                           | PWA manifest (install, icons, orientation)                        |

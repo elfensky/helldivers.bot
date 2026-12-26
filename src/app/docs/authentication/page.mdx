@@ -192,12 +192,20 @@ Ensures users can only act on their own resources (API keys, account data).
 
 ### Sign-In
 
-`src/app/sign-in/page.jsx` — client component with Discord and GitHub OAuth buttons.
+`src/app/sign-in/page.jsx` — server component that reads `to` from the address. The Discord, GitHub and Google OAuth buttons are in the client component `src/app/sign-in/SignInButtons.jsx`.
+
+`/sign-in?to=<key>` continues on another page than `/profile`. `to` is a key in a fixed list and never an address, so a link cannot send a user to another site. An unknown key changes nothing.
+
+| Key       | Continues on               | Used by                                                                  |
+| --------- | -------------------------- | ------------------------------------------------------------------------ |
+| `discord` | `/profile/discord?card=me` | The link in each [Discord direct message](/docs/notifications) of Hellbot |
+
+A user who is signed in goes there directly. The others go there after the sign-in.
 
 **Flow:**
 
-1. User clicks "Sign in with Discord" or "Sign in with GitHub"
-2. `signIn('discord')` from `@/auth-client` calls `authClient.signIn.social({ provider: 'discord', callbackURL: '/profile' })`
+1. User clicks "Sign in with Discord", "Sign in with GitHub" or "Sign in with Google"
+2. `signIn('discord')` from `@/auth-client` calls `authClient.signIn.social({ provider: 'discord', callbackURL: '/profile' })`. With a known `to`, the `callbackURL` is the page of that key
 3. BetterAuth redirects to the provider's OAuth consent page
 4. On approval, provider redirects to `/api/auth/callback/discord`
 5. BetterAuth creates/links the `Account`, creates a `Session`, sets the session cookie
@@ -267,7 +275,7 @@ See [API Reference](/docs/api) section 4 for the rebroadcast endpoint's full aut
 
 ## 7. Environment Variables
 
-Auth is **optional** — if `BETTER_AUTH_SECRET` is absent, all auth features are disabled (no sign-in UI, `/profile` redirects to home, auth API returns 503). If `BETTER_AUTH_SECRET` is present, all other auth vars are required (partial config throws at startup).
+Auth is **optional** — if `BETTER_AUTH_SECRET` is absent, all auth features are disabled (no sign-in UI, `/profile` redirects to home, auth API returns 503). If `BETTER_AUTH_SECRET` is present, all other auth vars except `AUTH_DISCORD_BOT_TOKEN` are required (partial config throws at startup). A missing bot token only logs a warning.
 
 | Variable              | Required         | Description                                                               |
 | --------------------- | ---------------- | ------------------------------------------------------------------------- |
@@ -275,7 +283,7 @@ Auth is **optional** — if `BETTER_AUTH_SECRET` is absent, all auth features ar
 | `BETTER_AUTH_URL`     | If auth enabled  | Base URL (e.g., `http://localhost:3000`)                                  |
 | `AUTH_DISCORD_ID`     | If auth enabled  | Discord OAuth app client ID                                               |
 | `AUTH_DISCORD_SECRET` | If auth enabled  | Discord OAuth app client secret                                           |
-| `AUTH_DISCORD_BOT_TOKEN` | No               | Discord bot token of the same application. Reads the role names for the ping of Discord announcements. Without it, no role can be selected |
+| `AUTH_DISCORD_BOT_TOKEN` | No               | Discord bot token of the same application. Sends the Discord direct messages, and reads the role names for the ping of Discord announcements. Without it, the profile does not offer direct messages and no role can be selected |
 | `AUTH_GITHUB_ID`      | If auth enabled  | GitHub OAuth app client ID                                                |
 | `AUTH_GITHUB_SECRET`  | If auth enabled  | GitHub OAuth app client secret                                            |
 | `AUTH_GOOGLE_ID`      | If auth enabled  | Google OAuth app client ID                                                |

@@ -35,7 +35,7 @@
 - BetterAuth 1.6.25 (`src/auth.js`, `src/auth-client.js`) — optional, entirely gated on `BETTER_AUTH_SECRET` (module exports `null` when absent, disabling all auth UI/routes)
 - Database sessions via `prismaAdapter(db, { provider: 'postgresql' })` — sessions persisted in Postgres, no external session store
 - Social providers (each independently optional, set-all-or-none per provider):
-  - Discord — `AUTH_DISCORD_ID` / `AUTH_DISCORD_SECRET`; optional `AUTH_DISCORD_BOT_TOKEN` reads role names for Discord announcements
+  - Discord — `AUTH_DISCORD_ID` / `AUTH_DISCORD_SECRET`; optional `AUTH_DISCORD_BOT_TOKEN` sends Discord direct messages and reads role names for Discord announcements
   - GitHub — `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET`
   - Google — `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`
   - `accountLinking.trustedProviders: ['discord', 'github', 'google']`, `allowDifferentEmails: true`

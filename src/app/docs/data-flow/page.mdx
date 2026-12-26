@@ -160,7 +160,8 @@ Every replica runs the cron thread, but only one replica polls the official API 
 - A holder that stops renewing loses the lease after at most 60 s. The next replica to poll takes it over. There is no election and no manual step.
 - The poller state lives in the same row: `prev_events` and `prev_fronts` (the baselines of the change detector), `last_war_pushed` (the newest war whose result went to web push) and `last_season_observed` (for the closing pass). A new holder inherits them, so a handover does not start blind.
 - `persistPollerState()` writes them back only while the caller is still the holder, so a replica whose lease expired mid-poll cannot overwrite the new holder.
-- After the response, `detectWarChanges()` finds what changed, and web push and Discord send it. A replica runs one such pass at a time. The pass claims the lease again to read the newest baselines, so a slow pass and the next poll cannot send the same change twice.
+- After the response, `detectWarChanges()` finds what changed, and three senders get the list: web push, the Discord channels and the Discord direct messages. A replica runs one such pass at a time. The pass claims the lease again to read the newest baselines, so a slow pass and the next poll cannot send the same change twice.
+- The pass waits only for the Discord channels. Web push and the direct messages run outside it, so that they do not hold the next pass. A run of direct messages can take minutes, and a new list waits in a queue for the run before it (see [Notifications](/docs/notifications)).
 - A replica with `WORKER_ENABLED=false` never spawns the thread, and its update route answers 403.
 - Replica topology: see [Infrastructure](/docs/infrastructure).
 
