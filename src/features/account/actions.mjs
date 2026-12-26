@@ -182,7 +182,7 @@ export async function deleteApiKey(_, formData) {
 
 /**
  * Export all data for the authenticated user (profile, accounts, settings, API keys,
- * Discord channels). Secrets stay out: the key hash and the webhook token.
+ * Discord channels, Discord direct messages). Secrets stay out: the key hash and the webhook token.
  * Auth guard: session must exist and match the requested userId.
  * @param {string} userId - User ID to export data for
  */
@@ -222,6 +222,19 @@ export async function exportUserData(userId) {
                         battles: true,
                         sectors: true,
                         created_at: true,
+                    },
+                },
+                discordDm: {
+                    select: {
+                        discord_id: true,
+                        channel_id: true,
+                        war_won: true,
+                        war_lost: true,
+                        war_started: true,
+                        factions: true,
+                        battles: true,
+                        sectors: true,
+                        connected_at: true,
                     },
                 },
             },
