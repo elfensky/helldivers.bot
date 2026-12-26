@@ -101,6 +101,7 @@
 **Optional env vars (grouped, degrade gracefully when absent):**
 - Site: `NEXT_PUBLIC_SITE_URL`, `PORT`
 - Auth (set all-or-none): `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `AUTH_DISCORD_ID/SECRET`, `AUTH_GITHUB_ID/SECRET`, `AUTH_GOOGLE_ID/SECRET`
+- Discord (optional also when auth is on): `AUTH_DISCORD_BOT_TOKEN`
 - Analytics: `UMAMI_SITE_URL`, `UMAMI_SITE_ID`
 - Error tracking: `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_URL`, `SENTRY_ORG`, `SENTRY_PROJECT`, `GLITCHTIP_HEARTBEAT_URL`, `SENTRY_SERVER_NAME`, `NEXT_PUBLIC_DEPLOY_ENV`, `DEPLOY_ENV`
 - Push (set all-or-none): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`
@@ -115,10 +116,13 @@
 
 **Incoming:**
 - OAuth callback routes for Discord/GitHub/Google under BetterAuth's catch-all route `src/app/api/auth/[...all]/route.js`
+- `/api/discord/callback` — OAuth callback that connects a Discord channel or direct messages, started by `/api/discord/connect`
 - `/api/h1/update` — internal worker poll endpoint, authenticated via `UPDATE_KEY`, invoked by `public/workers/cron.js`
 
 **Outgoing:**
 - Web Push notifications via `web-push` (`src/update/pushNotifier.mjs`) to browser push subscriptions stored in the `push_subscription` table (VAPID key pair required)
+- Discord webhook messages (`src/update/discordNotifier.mjs`) to the channels stored in the `discord_webhook` table
+- Discord direct messages (`src/update/directNotifier.mjs`) to the players stored in the `discord_dm` table (`AUTH_DISCORD_BOT_TOKEN` required)
 - GlitchTip heartbeat POST (`GLITCHTIP_HEARTBEAT_URL`) at worker poll interval
 - Umami event POSTs (server-side, production-only)
 

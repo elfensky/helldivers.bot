@@ -70,7 +70,7 @@ helldivers.bot/
 
 **`src/update/`:**
 - Purpose: The ingestion pipeline — everything between "fetch from HD1 API" and "row written to `h1_*` tables".
-- Contains: `fetch.mjs` (upstream HTTP), `status.mjs` (`get_campaign_status` → `h1_status`/`h1_statistic`), `season.mjs` (`get_snapshots` → `h1_event`/`h1_event_progress`/`h1_season`/`h1_statistic`), `lease.mjs` (poller coordination), `warState.mjs` and `warChanges.mjs` (load the wars, find the changes), `pushNotifier.mjs` (web-push sender).
+- Contains: `fetch.mjs` (upstream HTTP), `status.mjs` (`get_campaign_status` → `h1_status`/`h1_statistic`), `season.mjs` (`get_snapshots` → `h1_event`/`h1_event_progress`/`h1_season`/`h1_statistic`), `lease.mjs` (poller coordination), `warState.mjs` and `warChanges.mjs` (load the wars, find the changes), `pushNotifier.mjs` (web-push sender), `discordNotifier.mjs` (sender for Discord channels), `directNotifier.mjs` (sender for Discord direct messages).
 - Key files: `src/update/lease.mjs` (multi-replica lease, #517), consumed exclusively by `src/app/api/h1/update/route.js`.
 
 **`src/db/`:**
