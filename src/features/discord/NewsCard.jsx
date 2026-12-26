@@ -24,12 +24,15 @@ import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 export const generalErrorOf = (state) => state?.errors?.general ?? state?.errors?.auth;
 
 /**
- * For the message that replaces a card, because the button that had the focus is gone. Outside
- * the components, so that React calls it only when the message appears.
+ * For the message that replaces a card, when the button that had the focus is gone with it. A
+ * user who is in another card by then stays there. Outside the components, so that React calls
+ * it only when the message appears.
  *
  * @param {HTMLElement | null} node - The message.
  */
-export const focusOnMount = (node) => node?.focus();
+export const focusOnMount = (node) => {
+    if (document.activeElement === document.body) node?.focus();
+};
 
 /**
  * Holds the state of a card, so that the caller can show its own "removed" view.

@@ -387,21 +387,21 @@ describe('DiscordSection', () => {
                     'Stop news in this channel',
                     removeDiscordChannel,
                     { data: { removed: true }, removed: true },
-                    /^Stopped\./,
+                    /^Stopped\. Hellbot posts nothing more in Channel 2,/,
                 ],
                 [
                     'a stop without an answer of Discord',
                     'Stop news in this channel',
                     removeDiscordChannel,
                     { errors: { general: 'Disconnected here.' }, removed: true },
-                    'Disconnected here.',
+                    'Channel 2: Disconnected here.',
                 ],
                 [
                     'a test that finds no webhook',
                     'Send a test',
                     testDiscordChannel,
                     { errors: { general: 'No longer exists.' }, removed: true },
-                    'No longer exists.',
+                    'Channel 2: No longer exists.',
                 ],
             ])('%s', async (_name, button, action, answer, text) => {
                 vi.mocked(action).mockResolvedValue(answer);

@@ -295,7 +295,24 @@ describe('DiscordChannelForm', () => {
         click('Stop news in this channel');
         const message = (await screen.findByText('Stopped.')).closest('[role="status"]');
         expect(message).toHaveFocus();
+        expect(message).toHaveTextContent('Hellbot posts nothing more in War room');
         expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    test('the message leaves the focus where the user is now', async () => {
+        /** @type {(value: object) => void} */
+        let answer = () => {};
+        vi.mocked(removeDiscordChannel).mockReturnValue(
+            new Promise((resolve) => (answer = resolve)),
+        );
+        await show();
+        await act(async () => click('Stop news in this channel'));
+        const other = document.body.appendChild(document.createElement('input'));
+        other.focus();
+        await act(async () => answer({ data: { removed: true }, removed: true }));
+        expect(screen.getByText('Stopped.')).toBeInTheDocument();
+        expect(other).toHaveFocus();
+        other.remove();
     });
 
     test('asks before it removes', async () => {
