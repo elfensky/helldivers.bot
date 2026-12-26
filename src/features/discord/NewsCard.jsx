@@ -98,7 +98,11 @@ export default function NewsCard({
     // Not `<form action>`: React resets the form after an action, also after an error.
     const submit = (submitEvent) => {
         submitEvent.preventDefault();
+        if (pending) return;
         const { submitter } = submitEvent.nativeEvent;
+        // Safari does not focus a button at a click, and Enter in a field leaves the focus
+        // in a field that is disabled during the request.
+        submitter?.focus();
         if (submitter?.value === 'remove' && !window.confirm(texts.confirm)) return;
         const formData = new FormData(submitEvent.currentTarget, submitter);
         startTransition(() => dispatch(formData));
@@ -145,7 +149,7 @@ export default function NewsCard({
                 onSubmit={submit}
                 onChange={() => setUnsaved(true)}
                 data-unsaved={unsaved || undefined}
-                className="border-t border-ghost p-4"
+                className="flex flex-col gap-5 border-t border-ghost p-4"
             >
                 {/* No change during a request: the answer would not contain it. */}
                 <fieldset disabled={pending} className="flex flex-col gap-5">
@@ -176,65 +180,67 @@ export default function NewsCard({
                     </fieldset>
 
                     {children}
-
-                    <div className="flex flex-wrap items-center gap-3 border-t border-ghost pt-4">
-                        <p
-                            role="status"
-                            className={`mb-0! basis-full text-small ${
-                                unsaved ? 'text-warning'
-                                : state?.data ? 'text-success'
-                                : 'text-text/75'
-                            }`}
-                        >
-                            {unsaved ?
-                                'Not saved yet. Save first, then you can send a test.'
-                            : state?.data?.saved ?
-                                texts.saved
-                            : state?.data?.sent ?
-                                texts.sent
-                            :   texts.idle}
-                        </p>
-                        <Button
-                            type="submit"
-                            name="intent"
-                            value="save"
-                            variant={unsaved ? 'solid' : 'outline'}
-                            size="touch"
-                            disabled={pending}
-                            data-umami-event={`${event}-save`}
-                        >
-                            Save
-                        </Button>
-                        <Button
-                            type="submit"
-                            name="intent"
-                            value="test"
-                            variant="outline"
-                            size="touch"
-                            disabled={pending || unsaved}
-                            data-umami-event={`${event}-test`}
-                        >
-                            Send a test
-                        </Button>
-                        <Button
-                            type="submit"
-                            name="intent"
-                            value="remove"
-                            variant="quiet"
-                            size="touch"
-                            className="ml-auto"
-                            disabled={pending}
-                            data-umami-event={names.stop ?? `${event}-remove`}
-                        >
-                            {texts.stop}
-                        </Button>
-                    </div>
-                    {general && (
-                        <p role="alert" className="mb-0! text-danger">
-                            {general}
-                        </p>
-                    )}
                 </fieldset>
+
+                {/* `aria-disabled`: a disabled button loses the focus. `submit` blocks a second use. */}
+                <div className="flex flex-wrap items-center gap-3 border-t border-ghost pt-4">
+                    <p
+                        role="status"
+                        className={`mb-0! basis-full text-small ${
+                            unsaved ? 'text-warning'
+                            : state?.data ? 'text-success'
+                            : 'text-text/75'
+                        }`}
+                    >
+                        {unsaved ?
+                            'Not saved yet. Save first, then you can send a test.'
+                        : state?.data?.saved ?
+                            texts.saved
+                        : state?.data?.sent ?
+                            texts.sent
+                        :   texts.idle}
+                    </p>
+                    <Button
+                        type="submit"
+                        name="intent"
+                        value="save"
+                        variant={unsaved ? 'solid' : 'outline'}
+                        size="touch"
+                        aria-disabled={pending}
+                        data-umami-event={`${event}-save`}
+                    >
+                        Save
+                    </Button>
+                    <Button
+                        type="submit"
+                        name="intent"
+                        value="test"
+                        variant="outline"
+                        size="touch"
+                        disabled={unsaved}
+                        aria-disabled={pending}
+                        data-umami-event={`${event}-test`}
+                    >
+                        Send a test
+                    </Button>
+                    <Button
+                        type="submit"
+                        name="intent"
+                        value="remove"
+                        variant="quiet"
+                        size="touch"
+                        className="ml-auto"
+                        aria-disabled={pending}
+                        data-umami-event={names.stop ?? `${event}-remove`}
+                    >
+                        {texts.stop}
+                    </Button>
+                </div>
+                {general && (
+                    <p role="alert" className="mb-0! text-danger">
+                        {general}
+                    </p>
+                )}
             </form>
         </details>
     );

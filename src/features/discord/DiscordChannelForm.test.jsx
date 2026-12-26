@@ -181,6 +181,49 @@ describe('DiscordChannelForm', () => {
         expect(container.querySelector('form[data-unsaved]')).toBeNull();
     });
 
+    // A disabled button loses the focus, and a screen reader then goes to the top of the page.
+    test.each([
+        ['Save', saveDiscordChannel],
+        ['Send a test', testDiscordChannel],
+    ])('"%s" keeps the focus and works once per answer', async (name, action) => {
+        /** @type {(value: object) => void} */
+        let answer = () => {};
+        vi.mocked(action).mockImplementation(
+            () => new Promise((resolve) => (answer = resolve)),
+        );
+        await show();
+        const button = screen.getByRole('button', { name });
+        await act(async () => fireEvent.click(button));
+        expect(button).toHaveFocus();
+        for (const each of screen.getAllByRole('button')) {
+            expect(each).toBeEnabled();
+            expect(each).toHaveAttribute('aria-disabled', 'true');
+            await act(async () => fireEvent.click(each));
+        }
+        expect(window.confirm).not.toHaveBeenCalled();
+
+        await act(async () => answer({ errors: { general: 'Try again later.' } }));
+        expect(action).toHaveBeenCalledTimes(1);
+        expect(removeDiscordChannel).not.toHaveBeenCalled();
+        expect(button).toHaveFocus();
+        expect(button).toHaveAttribute('aria-disabled', 'false');
+
+        await act(async () => fireEvent.click(button));
+        expect(action).toHaveBeenCalledTimes(2);
+        // An open request would hold the actions of the next test.
+        await act(async () => answer({}));
+    });
+
+    // The fields are locked during a request, so the focus cannot stay in one.
+    test('Enter in a field moves the focus to "Save"', async () => {
+        await show();
+        screen.getByLabelText('Name on this page').focus();
+        // What a browser does at Enter: it clicks the first submit button.
+        click('Save');
+        await screen.findByText(/^Saved\./);
+        expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus();
+    });
+
     test('a failed save leaves the change unsaved', async () => {
         vi.mocked(saveDiscordChannel).mockResolvedValue({
             errors: { label: 'Bad name' },
