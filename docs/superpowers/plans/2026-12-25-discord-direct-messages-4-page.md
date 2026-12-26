@@ -85,7 +85,7 @@ export default function ConnectLink({ to = 'channel', variant, className, childr
 - Produces:
 
 ```jsx
-DirectMessages({ row, hasChannels, isNew, isOpen, isExit }) // client; `row` from getDirectMessages, or null
+DirectMessagesCard({ row, hasChannels, isNew, isOpen, isExit }) // client; `row` from getDirectMessages, or null
 DiscordSection({ result, connectedId, card }) // `card` is ?card=…, only 'me' counts
 ```
 
@@ -104,7 +104,7 @@ DiscordSection({ result, connectedId, card }) // `card` is ?card=…, only 'me' 
 
 **Yellow:** the wrapper of the page is `group/page`. The server gives **Add another channel** `solid` with one channel or more, and **Send me war news** `solid` without channels, except with `isExit`. Each solid link loses the yellow with `group-has-[details[open]]/page:`. A refused test sets `data-repair` on its view, and **Add another channel** also loses the yellow with `group-has-data-repair/page:`.
 
-- [ ] **Step 1: Write the failing tests for `DirectMessages`**
+- [ ] **Step 1: Write the failing tests for `DirectMessagesCard`**
 
 | Test | Assertion |
 |---|---|

@@ -59,7 +59,7 @@ export default function DirectMessagesCard({ row, hasChannels, isNew, isOpen, is
         const general = generalErrorOf(state);
         return general ?
                 <div data-removed data-repair className={`${ENDED} border-warning`}>
-                    <p role="alert" className="mb-0!">
+                    <p role="alert" tabIndex={-1} ref={focusOnMount} className="mb-0!">
                         <b className="text-warning">Direct messages are off.</b> {general}
                     </p>
                     <Start variant="solid" />

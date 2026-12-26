@@ -284,6 +284,12 @@ describe('DiscordSection', () => {
         ['both on', { row: ROW, count: 2 }, {}, ['Add another channel']],
         ['only messages', { row: ROW, count: 0 }, {}, []],
         ['exit link, nothing on', { row: null, count: 0 }, { card: 'me' }, []],
+        [
+            'exit link, only channels',
+            { row: null, count: 2 },
+            { card: 'me' },
+            ['Add another channel'],
+        ],
         ['10 channels', { row: null, count: 10 }, {}, []],
     ])('one yellow button at most: %s', async (_name, data, props, names) => {
         await show(data, props);
