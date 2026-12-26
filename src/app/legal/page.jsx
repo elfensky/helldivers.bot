@@ -301,9 +301,11 @@ export default function LegalPage() {
                         To stop the messages, press Stop messages to me on the Discord
                         page of your profile, or delete your account. Hellbot stays on
                         your Discord account until you remove it there: User Settings,
-                        Connected Apps, helldivers.bot. Download my data on the profile
-                        page gives you a file with both IDs, your alert choices and the
-                        date of the connection.
+                        Connected Apps, helldivers.bot. If you only remove or block
+                        Hellbot there, the terminal learns this when Discord refuses its
+                        next message, and then deletes the connection. Download my data on
+                        the profile page gives you a file with both IDs, your alert
+                        choices and the date of the connection.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
@@ -316,15 +318,16 @@ export default function LegalPage() {
                         recordings, is retained until deleted by the operator; no
                         automatic expiry is configured. Error reports are retained per
                         standard stability monitoring practices. Push notification
-                        subscriptions are deleted on unsubscribe. A Discord connection is
-                        deleted when you remove it, or when Discord answers a message with
-                        the report that its webhook no longer exists. A connection for
-                        direct messages is deleted when you stop the messages, when you
-                        delete your account, and when Discord refuses a message to you. If
-                        many messages fail at once, the terminal only notes the refusal,
-                        and deletes the connection at the latest at the first refusal
-                        after a day. A refusal does not count if Discord stops the whole
-                        delivery.
+                        subscriptions are deleted on unsubscribe. The connection of a
+                        Discord channel is deleted when you remove it, or when Discord
+                        answers a message with the report that its webhook no longer
+                        exists. A connection for direct messages is deleted when you stop
+                        the messages, when you delete your account, when someone connects
+                        the same Discord account from another account here, and when
+                        Discord refuses a message to you. If many messages fail at once,
+                        the terminal only notes the refusal, and deletes the connection at
+                        the latest at the first refusal after a day. While Discord blocks
+                        all messages from Hellbot, a refusal does not count.
                     </p>
 
                     <h3 className="text-h3 font-bold text-text uppercase">
@@ -335,12 +338,14 @@ export default function LegalPage() {
                         This triggers a cascading deletion of all associated data. You may
                         disable push notifications at any time. Analytics data cannot be
                         traced back to you without an authenticated session. Under the
-                        GDPR you may also request access to data concerning you, request
-                        its erasure, or object to its collection. The switch below stops
-                        analytics collection in this browser only, until you clear its
-                        site data, and does not carry over to other browsers or devices.
-                        For a request that does not depend on your browser, contact the
-                        operator through the routes below.
+                        GDPR you may also request access to data concerning you, its
+                        correction, its erasure, a limit on its use, or a copy that you
+                        can take elsewhere, or object to its collection. You may complain
+                        to the data protection authority of your country. The switch below
+                        stops analytics collection in this browser only, until you clear
+                        its site data, and does not carry over to other browsers or
+                        devices. For a request that does not depend on your browser,
+                        contact the operator through the routes below.
                     </p>
                     <AnalyticsOptOut />
 

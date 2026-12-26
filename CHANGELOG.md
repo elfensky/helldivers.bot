@@ -34,8 +34,8 @@ the page has no Stop button. The part that adds the settings to the page removes
 - The start of the server gives one warning if sign-in is configured and `AUTH_DISCORD_BOT_TOKEN` is missing. Sign-in
   and the channels work without the token.
 - The privacy notice on `/legal` covers direct messages: the data, the purpose, the receiver, how to stop, the
-  retention and the cookie `discord_oauth_state`. It already names the button **Stop messages to me**, which the page
-  does not have yet.
+  retention and the cookie `discord_oauth_state`. Its list of rights is now complete (GDPR Article 13(2)). The notice
+  already names the button **Stop messages to me**, which the page does not have yet.
 
 </details>
 
