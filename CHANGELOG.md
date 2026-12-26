@@ -5,7 +5,7 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
-## Unreleased
+## 0.105.0 - 2026-12-26
 
 - **New:** Hellbot can message you in Discord when a war is won. Switch it on in your profile, no server needed.
 - **Better:** The privacy notice names who runs the site, how to write to them, and what a sign-in stores. It lists all
