@@ -4,7 +4,7 @@
 
 **Goal:** A player switches the war news on and off on `/profile/discord`, and a moderator still finds the servers there.
 
-**Architecture:** The card of a channel becomes a shared `NewsCard`. `DiscordSection` stays the server component of the page and gets two sections. `DirectMessages` is the client part of the first one.
+**Architecture:** The card of a channel becomes a shared `NewsCard`. `DiscordSection` stays the server component of the page and gets two sections. `DirectMessagesCard` is the client part of the first one.
 
 **Tech Stack:** React 19, Tailwind v4 tokens from `src/app/layout.css`, Vitest with Testing Library.
 
@@ -74,8 +74,8 @@ export default function ConnectLink({ to = 'channel', variant, className, childr
 
 **Files:**
 
-- Create: `src/features/discord/DirectMessages.jsx`
-- Test: `src/features/discord/DirectMessages.test.jsx`
+- Create: `src/features/discord/DirectMessagesCard.jsx`
+- Test: `src/features/discord/DirectMessagesCard.test.jsx`
 - Modify: `src/features/discord/DiscordSection.jsx`, `src/app/profile/discord/page.jsx`
 - Test: `src/features/discord/DiscordSection.test.jsx`
 

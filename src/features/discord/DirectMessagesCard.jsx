@@ -50,7 +50,7 @@ const focusOnMount = (node) => node?.focus();
  * @param {boolean} props.isOpen - The card starts open.
  * @param {boolean} props.isExit - The link in a message found nothing to stop.
  */
-export default function DirectMessages({ row, hasChannels, isNew, isOpen, isExit }) {
+export default function DirectMessagesCard({ row, hasChannels, isNew, isOpen, isExit }) {
     const news = useNewsActions(ACTIONS);
     const { state } = news;
 
