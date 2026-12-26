@@ -15,11 +15,15 @@ No change that a visitor sees.
 ### Added
 
 - `notifyDirect()` (`src/update/directNotifier.mjs`) sends the war changes as Discord direct messages to the players in
-  the new table `discord_dm`. Nobody can switch them on yet, so the table is empty.
+  the new table `discord_dm`. No page offers the messages yet, so nobody can switch them on and the table stays empty.
 - The sender runs outside the pass of the poll: one run at a time, 10 messages a second. A run ends early when most of
   the last 30 messages fail, at a `401` and at a long `429`. A complete run deletes the players who refused. A run with
   too many failures deletes only those whose first refusal is more than 24 hours old.
 - Without `AUTH_DISCORD_BOT_TOKEN` the sender does nothing.
+- `/api/discord/connect?for=me` and its callback connect a player for direct messages. `storeDirectMessages()`
+  opens the conversation, sends a first message and stores the row in `discord_dm`.
+- `getDirectMessages()`, `saveDirectMessages()`, `testDirectMessages()` and `stopDirectMessages()` read, save, test
+  and stop the messages of the signed-in user. A test that Discord refuses deletes the row. No page uses them yet.
 
 </details>
 

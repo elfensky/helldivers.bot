@@ -6,9 +6,16 @@ import { parsePing } from '@/features/discord/parsePing.mjs';
 import { TOGGLES } from '@/features/discord/toggles.mjs';
 import { requireSession } from '@/shared/utils/api/authGuards.mjs';
 import { checkRateLimit } from '@/shared/utils/api/rateLimit.mjs';
-import { deleteWebhook, getGuildRoles, postWebhook } from '@/shared/utils/discordApi.mjs';
+import {
+    deleteWebhook,
+    getGuildRoles,
+    isRefusal,
+    isSent,
+    postWebhook,
+    sendDm,
+} from '@/shared/utils/discordApi.mjs';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
-import { discordBody } from '@/update/discordNotifier.mjs';
+import { directBody, discordBody } from '@/update/discordNotifier.mjs';
 
 /**
  * @typedef {object} DiscordActionState
@@ -19,6 +26,7 @@ import { discordBody } from '@/update/discordNotifier.mjs';
 
 const labelSchema = z.string().trim().min(1).max(80);
 const NOT_CONNECTED = { errors: { general: 'This channel is not connected.' } };
+const DM_OFF = { errors: { general: 'Direct messages are off. Reload the page.' } };
 
 /**
  * @param {string} userId - The user of the session.
@@ -224,5 +232,121 @@ export async function removeDiscordChannel(_, formData) {
             removed: true,
         };
     revalidatePath('/profile', 'layout');
+    return { data: { removed: true }, removed: true };
+}
+
+/**
+ * The direct messages of the user. Never the Discord ID.
+ *
+ * @returns {Promise<{ errors: { auth?: string } } | { data: { isAvailable: boolean, row: Record<string, string | boolean> | null } }>}
+ */
+export async function getDirectMessages() {
+    const { user, error } = await requireSession();
+    if (error || !user) return { errors: { auth: error ?? undefined } };
+
+    // Without the bot token nothing can be sent, so the page does not offer it.
+    if (!process.env.AUTH_DISCORD_BOT_TOKEN)
+        return { data: { isAvailable: false, row: null } };
+    const row = await db.discord_dm.findUnique({
+        where: { user_id: user.id },
+        select: {
+            channel_id: true,
+            ...Object.fromEntries(TOGGLES.map(({ name }) => [name, true])),
+        },
+    });
+    return { data: { isAvailable: true, row } };
+}
+
+/**
+ * Save the toggles of the direct messages.
+ *
+ * @param {unknown} _ - Previous state.
+ * @param {FormData} formData - The toggles.
+ * @returns {Promise<DiscordActionState>}
+ */
+export async function saveDirectMessages(_, formData) {
+    const { user, error } = await requireSession();
+    if (error || !user) return { errors: { auth: error ?? undefined } };
+
+    const toggles = Object.fromEntries(
+        TOGGLES.map(({ name }) => [name, formData.has(name)]),
+    );
+    const { count } = await db.discord_dm.updateMany({
+        where: { user_id: user.id },
+        data: toggles,
+    });
+    if (count === 0) return DM_OFF;
+    revalidatePath('/profile', 'layout');
+    return { data: { saved: true } };
+}
+
+/**
+ * Send a test message as a direct message.
+ *
+ * @param {unknown} _ - Previous state.
+ * @param {FormData} _formData - Not used.
+ * @returns {Promise<DiscordActionState>}
+ */
+export async function testDirectMessages(_, _formData) {
+    const { user, error } = await requireSession();
+    if (error || !user) return { errors: { auth: error ?? undefined } };
+
+    const limit = await checkRateLimit('push', user.id);
+    if (!limit.ok)
+        return {
+            errors: {
+                general: `Too many tests. Try again in ${limit.retryAfter} seconds.`,
+            },
+        };
+
+    const row = await db.discord_dm.findUnique({
+        where: { user_id: user.id },
+        select: { channel_id: true },
+    });
+    if (!row) return DM_OFF;
+
+    const answer = await sendDm(
+        row.channel_id,
+        directBody(['**Test message** Hellbot is on duty here.']),
+    );
+    if (isSent(answer)) {
+        await db.discord_dm.updateMany({
+            where: { user_id: user.id },
+            data: { refused_at: null },
+        });
+        return { data: { sent: true } };
+    }
+    if (isRefusal(answer)) {
+        await db.discord_dm.deleteMany({
+            where: { user_id: user.id, channel_id: row.channel_id },
+        });
+        // No refresh: it would remove the form together with this message.
+        return {
+            errors: {
+                general:
+                    'Discord does not let Hellbot message you any more. This happens when you remove or block Hellbot. If you blocked it, unblock it first. Then switch the messages on again. Your choices start again.',
+            },
+            removed: true,
+        };
+    }
+    return {
+        errors: {
+            general: `Discord did not accept the message (${answer.status || 'no answer'}). Try again later.`,
+        },
+    };
+}
+
+/**
+ * Stop the direct messages. Discord has nothing to delete.
+ *
+ * @param {unknown} _ - Previous state.
+ * @param {FormData} _formData - Not used.
+ * @returns {Promise<DiscordActionState>}
+ */
+export async function stopDirectMessages(_, _formData) {
+    const { user, error } = await requireSession();
+    if (error || !user) return { errors: { auth: error ?? undefined } };
+
+    await db.discord_dm.deleteMany({ where: { user_id: user.id } });
     return { data: { removed: true }, removed: true };
 }

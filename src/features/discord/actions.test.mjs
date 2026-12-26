@@ -3,11 +3,21 @@ import { revalidatePath } from 'next/cache';
 import db from '@/db/db';
 import { requireSession } from '@/shared/utils/api/authGuards.mjs';
 import { checkRateLimit } from '@/shared/utils/api/rateLimit.mjs';
-import { deleteWebhook, getGuildRoles, postWebhook } from '@/shared/utils/discordApi.mjs';
 import {
+    deleteWebhook,
+    getGuildRoles,
+    postWebhook,
+    sendDm,
+} from '@/shared/utils/discordApi.mjs';
+import { directBody } from '@/update/discordNotifier.mjs';
+import {
+    getDirectMessages,
     getDiscordChannels,
     removeDiscordChannel,
+    saveDirectMessages,
     saveDiscordChannel,
+    stopDirectMessages,
+    testDirectMessages,
     testDiscordChannel,
 } from '@/features/discord/actions.mjs';
 
@@ -18,12 +28,14 @@ vi.mock('@/shared/utils/discordApi.mjs', async (importOriginal) => ({
     deleteWebhook: vi.fn(),
     getGuildRoles: vi.fn(),
     postWebhook: vi.fn(),
+    sendDm: vi.fn(),
 }));
 
 const ID = '123456789012345678';
 const ROLE = '222222222222222222';
 const OWN = '111111111111111111';
 const MINE = { id: ID, user_id: 'u1' };
+const DM = '333333333333333333';
 const REF = { id: ID, token: 'secret-token' };
 
 /** Form data of a channel; an undefined value leaves the field out. */
@@ -41,6 +53,10 @@ beforeEach(() => {
     vi.mocked(checkRateLimit).mockResolvedValue({ ok: true });
     vi.mocked(postWebhook).mockResolvedValue(200);
     vi.mocked(deleteWebhook).mockResolvedValue(204);
+    vi.mocked(sendDm).mockResolvedValue({ status: 200 });
+    vi.mocked(db.discord_dm.updateMany).mockResolvedValue({ count: 1 });
+    vi.mocked(db.discord_dm.findUnique).mockResolvedValue({ channel_id: DM });
+    vi.stubEnv('AUTH_DISCORD_BOT_TOKEN', 'bot-token');
     vi.mocked(getGuildRoles).mockResolvedValue(null);
     vi.mocked(db.account.findFirst).mockResolvedValue({ accountId: OWN });
     vi.mocked(db.discord_webhook.updateMany).mockResolvedValue({ count: 1 });
@@ -56,6 +72,10 @@ test.each([
     ['saveDiscordChannel', saveDiscordChannel],
     ['testDiscordChannel', testDiscordChannel],
     ['removeDiscordChannel', removeDiscordChannel],
+    ['getDirectMessages', getDirectMessages],
+    ['saveDirectMessages', saveDirectMessages],
+    ['testDirectMessages', testDirectMessages],
+    ['stopDirectMessages', stopDirectMessages],
 ])('%s needs a session', async (_name, action) => {
     vi.mocked(requireSession).mockResolvedValue({ user: null, error: 'no session' });
     expect(await action(null, form())).toEqual({ errors: { auth: 'no session' } });
@@ -64,6 +84,10 @@ test.each([
     expect(db.discord_webhook.deleteMany).not.toHaveBeenCalled();
     expect(postWebhook).not.toHaveBeenCalled();
     expect(deleteWebhook).not.toHaveBeenCalled();
+    expect(db.discord_dm.findUnique).not.toHaveBeenCalled();
+    expect(db.discord_dm.updateMany).not.toHaveBeenCalled();
+    expect(db.discord_dm.deleteMany).not.toHaveBeenCalled();
+    expect(sendDm).not.toHaveBeenCalled();
 });
 
 test.each([
@@ -274,4 +298,137 @@ describe('removeDiscordChannel', () => {
             expect(revalidatePath).not.toHaveBeenCalled();
         },
     );
+});
+
+describe('direct messages', () => {
+    const TOGGLE_NAMES = [
+        'war_won',
+        'war_lost',
+        'war_started',
+        'factions',
+        'battles',
+        'sectors',
+    ];
+    const OFF = 'Direct messages are off. Reload the page.';
+
+    test('reads the own row without the Discord ID', async () => {
+        const row = { channel_id: DM, war_won: true };
+        vi.mocked(db.discord_dm.findUnique).mockResolvedValue(row);
+        expect(await getDirectMessages()).toEqual({ data: { isAvailable: true, row } });
+        const [{ where, select }] = vi.mocked(db.discord_dm.findUnique).mock.calls[0];
+        expect(where).toEqual({ user_id: 'u1' });
+        expect(Object.keys(select).sort()).toEqual(
+            ['channel_id', ...TOGGLE_NAMES].sort(),
+        );
+        expect(select).not.toHaveProperty('discord_id');
+    });
+
+    test('is not available without the bot token', async () => {
+        vi.stubEnv('AUTH_DISCORD_BOT_TOKEN', '');
+        expect(await getDirectMessages()).toEqual({
+            data: { isAvailable: false, row: null },
+        });
+        expect(db.discord_dm.findUnique).not.toHaveBeenCalled();
+    });
+
+    test('saves the toggles of the own row', async () => {
+        const result = await saveDirectMessages(
+            null,
+            form({ war_won: 'on', battles: 'on', user_id: 'u2', discord_id: '1' }),
+        );
+        expect(result).toEqual({ data: { saved: true } });
+        expect(db.discord_dm.updateMany).toHaveBeenCalledExactlyOnceWith({
+            where: { user_id: 'u1' },
+            data: {
+                war_won: true,
+                war_lost: false,
+                war_started: false,
+                factions: false,
+                battles: true,
+                sectors: false,
+            },
+        });
+        expect(revalidatePath).toHaveBeenCalledWith('/profile', 'layout');
+    });
+
+    test('says that the messages are off', async () => {
+        vi.mocked(db.discord_dm.updateMany).mockResolvedValue({ count: 0 });
+        expect(await saveDirectMessages(null, form())).toEqual({
+            errors: { general: OFF },
+        });
+        expect(revalidatePath).not.toHaveBeenCalled();
+
+        vi.mocked(db.discord_dm.findUnique).mockResolvedValue(null);
+        expect(await testDirectMessages(null, form())).toEqual({
+            errors: { general: OFF },
+        });
+        expect(sendDm).not.toHaveBeenCalled();
+    });
+
+    test('sends a test', async () => {
+        expect(await testDirectMessages(null, form())).toEqual({ data: { sent: true } });
+        expect(db.discord_dm.findUnique).toHaveBeenCalledWith(
+            expect.objectContaining({ where: { user_id: 'u1' } }),
+        );
+        expect(sendDm).toHaveBeenCalledExactlyOnceWith(
+            DM,
+            directBody(['**Test message** Hellbot is on duty here.']),
+        );
+        expect(db.discord_dm.updateMany).toHaveBeenCalledWith({
+            where: { user_id: 'u1' },
+            data: { refused_at: null },
+        });
+    });
+
+    test.each([50278, 50007])(
+        'a test that is refused (%i) deletes the row',
+        async (code) => {
+            vi.mocked(sendDm).mockResolvedValue({ status: 403, code });
+            expect(await testDirectMessages(null, form())).toEqual({
+                errors: {
+                    general:
+                        'Discord does not let Hellbot message you any more. This happens when you remove or block Hellbot. If you blocked it, unblock it first. Then switch the messages on again. Your choices start again.',
+                },
+                removed: true,
+            });
+            expect(db.discord_dm.deleteMany).toHaveBeenCalledWith({
+                where: { user_id: 'u1', channel_id: DM },
+            });
+            expect(revalidatePath).not.toHaveBeenCalled();
+        },
+    );
+
+    test('a test without an answer keeps the row', async () => {
+        vi.mocked(sendDm).mockResolvedValue({ status: 0 });
+        expect(await testDirectMessages(null, form())).toEqual({
+            errors: {
+                general:
+                    'Discord did not accept the message (no answer). Try again later.',
+            },
+        });
+        expect(db.discord_dm.deleteMany).not.toHaveBeenCalled();
+        expect(db.discord_dm.updateMany).not.toHaveBeenCalled();
+    });
+
+    test('limits the tests', async () => {
+        vi.mocked(checkRateLimit).mockResolvedValue({ ok: false, retryAfter: 9 });
+        expect(await testDirectMessages(null, form())).toEqual({
+            errors: { general: 'Too many tests. Try again in 9 seconds.' },
+        });
+        expect(checkRateLimit).toHaveBeenCalledWith('push', 'u1');
+        expect(sendDm).not.toHaveBeenCalled();
+    });
+
+    test('stops the messages', async () => {
+        expect(await stopDirectMessages(null, form())).toEqual({
+            data: { removed: true },
+            removed: true,
+        });
+        expect(db.discord_dm.deleteMany).toHaveBeenCalledExactlyOnceWith({
+            where: { user_id: 'u1' },
+        });
+        expect(revalidatePath).not.toHaveBeenCalled();
+        expect(sendDm).not.toHaveBeenCalled();
+        expect(postWebhook).not.toHaveBeenCalled();
+    });
 });
