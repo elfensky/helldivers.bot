@@ -140,6 +140,10 @@ describe('StatGrid', () => {
             // last 24h: 2250 − 2000 = 250; prior 24h: 2000 − 1650 = 350; pace down
             expect(killsSubtitle()?.textContent).toContain('250');
             expect(killsSubtitle()?.querySelector('.text-danger')?.textContent).toBe('▼');
+            // The number is the volume, so the word is about the pace, not "down 250".
+            expect(killsSubtitle()?.querySelector('.sr-only')?.textContent).toBe(
+                'Falling:',
+            );
         });
 
         test('ENEMIES_KILLED arrow is a neutral ▪ when there is no 48h baseline', () => {

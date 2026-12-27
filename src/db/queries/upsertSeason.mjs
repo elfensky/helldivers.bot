@@ -19,7 +19,6 @@ import { isValidNumber } from '@/validators/isValidNumber.mjs';
  *                                seasonDuration?: number }
  */
 export async function upsertSeason(season, confirm = false, metadata = null) {
-    'use server';
     const start = performance.now();
 
     if (season == null) throw new Error('season is missing');

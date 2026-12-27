@@ -634,9 +634,9 @@ npx pwa-asset-generator public/images/logo_square.png public/splash \
 | `/svgs/*`                                                                   | `public, max-age=31536000, immutable` (1 year)   |
 | `/workers/*`                                                                | `public, max-age=86400, immutable` (1 day)       |
 | `/sw.js`                                                                    | `no-cache, no-store, must-revalidate`            |
-| HTML page routes (not the paths above, `/api/*`, `/_next/*`, `/profile*`, `/stats.js` or `/opengraph-image`) | `public, s-maxage=30, stale-while-revalidate=60` |
+| HTML page routes (not the paths above, `/api/*`, `/_next/*`, `/profile*`, `/sign-in*`, `/stats.js` or `/opengraph-image`) | `public, s-maxage=30, stale-while-revalidate=60` |
 
-The service worker is built from `src/sw.js` into `public/sw.js` by `serwist build`, which `npm run build` runs after `next build`. The built file is git-ignored. It is never HTTP-cached, so a browser detects a new version on every navigation. `skipWaiting` and `clientsClaim` in `src/sw.js` then activate it. The `s-maxage` header on page routes lets Cloudflare collapse concurrent visitors into one origin request per 30 seconds. Browsers still revalidate normally.
+The service worker is built from `src/sw.js` into `public/sw.js` by `serwist build`, which `npm run build` runs after `next build`. The built file is git-ignored. It is never HTTP-cached, so a browser detects a new version on every navigation. `skipWaiting` and `clientsClaim` in `src/sw.js` then activate it. The `s-maxage` header on page routes lets Cloudflare collapse concurrent visitors into one origin request per 30 seconds. Browsers still revalidate normally. The content of `/profile*` and `/sign-in*` depends on who is signed in, so no rule here applies to them, and Next.js answers `private, no-cache, no-store, max-age=0, must-revalidate`.
 
 Every path also gets `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and a `Strict-Transport-Security` header.
 

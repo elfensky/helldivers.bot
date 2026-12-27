@@ -5,7 +5,11 @@ import {
     testDirectMessages,
 } from '@/features/discord/actions.mjs';
 import ConnectLink from '@/features/discord/ConnectLink';
-import NewsCard, { generalErrorOf, useNewsActions } from '@/features/discord/NewsCard';
+import NewsCard, {
+    focusOnMount,
+    generalErrorOf,
+    useNewsActions,
+} from '@/features/discord/NewsCard';
 import { TOGGLES } from '@/features/discord/toggles.mjs';
 import { CardBody, CardRow } from '@/shared/components/Card';
 
@@ -32,13 +36,6 @@ function summaryOf(row) {
             `Sends: ${news.join(', ')}.`
         :   'Sends nothing. Choose at least one kind of news.';
 }
-
-/**
- * Outside the component, so that React calls it only when the message appears.
- *
- * @param {HTMLElement | null} node - The message.
- */
-const focusOnMount = (node) => node?.focus();
 
 /**
  * The direct messages of the player: the way to start, the card, or how they ended.

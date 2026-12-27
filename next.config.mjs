@@ -167,13 +167,14 @@ const nextConfig = {
                 //                        Cache-Control
                 //   /workers/*         — cron worker source (immutable above)
                 //   /profile/*         — per-user content, must not be shared
+                //   /sign-in           — sends a signed-in visitor on (`?to=`)
                 //   /opengraph-image   — sets its own outcome-dependent Cache-Control
                 //                        (public max-age on a real render, no-store on
                 //                        the crash fallback, per #503/D-08) — this
                 //                        config-level header previously overrode both,
                 //                        silently freezing a cached fallback in front
                 //                        of every crawler until the segment TTL expired
-                source: '/((?!api/|_next/|profile|favicons/|fonts/|icons/|images/|svgs/|sw\\.js|stats\\.js|workers/|opengraph-image).*)',
+                source: '/((?!api/|_next/|profile|sign-in|favicons/|fonts/|icons/|images/|svgs/|sw\\.js|stats\\.js|workers/|opengraph-image).*)',
                 headers: [
                     {
                         key: 'Cache-Control',

@@ -8,6 +8,7 @@ import {
     removeDiscordChannel,
     stopDirectMessages,
     testDirectMessages,
+    testDiscordChannel,
 } from '@/features/discord/actions.mjs';
 import { buttonClass } from '@/shared/components/Button/Button';
 
@@ -35,19 +36,28 @@ const ROW = {
 const channel = (id) => ({ id, label: `Channel ${id}`, roles: Promise.resolve([]) });
 const list = (count) => Array.from({ length: count }, (_, i) => channel(String(i + 1)));
 
-/** `row` is the row of the direct messages, `count` the number of channels. */
-async function show({ row = null, count = 0, isAvailable = true } = {}, props = {}) {
+/**
+ * What the server renders. `row` is the row of the direct messages, `count` the number of
+ * channels, and `channels` replaces the list.
+ */
+function section(
+    { row = null, count = 0, channels = list(count), isAvailable = true } = {},
+    props = {},
+) {
     vi.mocked(getDirectMessages).mockResolvedValue({ data: { isAvailable, row } });
     vi.mocked(getDiscordChannels).mockResolvedValue({
-        data: { channels: list(count), ownDiscordId: null },
+        data: { channels, ownDiscordId: null },
     });
-    const section = await DiscordSection({
+    return DiscordSection({
         result: undefined,
         connectedId: undefined,
         card: undefined,
         ...props,
     });
-    return act(async () => render(section));
+}
+async function show(data, props) {
+    const element = await section(data, props);
+    return act(async () => render(element));
 }
 const names = () =>
     screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent.trim());
@@ -352,10 +362,90 @@ describe('DiscordSection', () => {
             });
             await show({ row: ROW, count: 1 }, { result: 'dm-refused' });
             await click('Stop news in this channel');
-            expect(isHidden(screen.getByText('1 of 10 channels'))).toBe(true);
             expect(isHidden(screen.getByText('Not switched on.'))).toBe(false);
             expect(isHidden(screen.getByText('Messages to you'))).toBe(false);
-            expect(yellow()).toEqual([]);
+        });
+
+        // Each end of a channel refreshes the page, and the new list has no such channel.
+        describe('the end of a channel stays visible over the refresh', () => {
+            beforeEach(() => vi.spyOn(window, 'confirm').mockReturnValue(true));
+
+            /** Uses a button of the last channel, then renders what the server sends. */
+            async function end(name, count) {
+                const { rerender } = await show({ count });
+                const card = screen.getByText(`Channel ${count}`).closest('details');
+                await click(name, within(card));
+                const channels = list(count - 1);
+                const element = await section({ channels });
+                await act(async () => rerender(element));
+                return rerender;
+            }
+
+            test.each([
+                [
+                    'a stop',
+                    'Stop news in this channel',
+                    removeDiscordChannel,
+                    { data: { removed: true }, removed: true },
+                    /^Stopped\. Hellbot posts nothing more in Channel 2,/,
+                ],
+                [
+                    'a stop without an answer of Discord',
+                    'Stop news in this channel',
+                    removeDiscordChannel,
+                    { errors: { general: 'Disconnected here.' }, removed: true },
+                    'Channel 2: Disconnected here.',
+                ],
+                [
+                    'a test that finds no webhook',
+                    'Send a test',
+                    testDiscordChannel,
+                    { errors: { general: 'No longer exists.' }, removed: true },
+                    'Channel 2: No longer exists.',
+                ],
+            ])('%s', async (_name, button, action, answer, text) => {
+                vi.mocked(action).mockResolvedValue(answer);
+                await end(button, 2);
+                expect(document.activeElement).toHaveTextContent(text);
+                expect(names()).toEqual(['Channel 1']);
+                expect(isHidden(screen.getByText('1 of 10 channels'))).toBe(false);
+                expect(yellow()).toEqual(['Add another channel']);
+            });
+
+            test('also for the last channel', async () => {
+                vi.mocked(removeDiscordChannel).mockResolvedValue({
+                    data: { removed: true },
+                    removed: true,
+                });
+                await end('Stop news in this channel', 1);
+                expect(document.activeElement).toHaveTextContent(/^Stopped\./);
+                expect(
+                    servers().getAllByRole('link', { name: 'Add to a server' }),
+                ).toHaveLength(1);
+            });
+
+            test('a channel that ended elsewhere leaves nothing', async () => {
+                const { rerender } = await show({ count: 2 });
+                const element = await section({ channels: list(1) });
+                await act(async () => rerender(element));
+                expect(names()).toEqual(['Channel 1']);
+                expect(screen.queryByText('Stopped.')).toBeNull();
+            });
+
+            test('also for a channel that came with a refresh', async () => {
+                vi.mocked(removeDiscordChannel).mockResolvedValue({
+                    data: { removed: true },
+                    removed: true,
+                });
+                const { rerender } = await show({ count: 1 });
+                const more = await section({ channels: list(2) });
+                await act(async () => rerender(more));
+                const card = screen.getByText('Channel 2').closest('details');
+                await click('Stop news in this channel', within(card));
+                const less = await section({ channels: list(1) });
+                await act(async () => rerender(less));
+                expect(document.activeElement).toHaveTextContent(/^Stopped\./);
+            });
         });
 
         test('a change makes the failed connection old', async () => {

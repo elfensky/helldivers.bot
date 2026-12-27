@@ -13,6 +13,23 @@ describe('isValidStatus', () => {
         expect(result.success).toBe(true);
     });
 
+    test.each([
+        [
+            'defend_event.region',
+            (s) => (s.defend_event = makeDefendEvent({ region: 2_000_000_000 })),
+        ],
+        ['defend_event.enemy', (s) => (s.defend_event = makeDefendEvent({ enemy: 7 }))],
+        ['campaign_status.season', (s) => (s.campaign_status[0].season = 2_000_000_000)],
+        [
+            'attack_events.season',
+            (s) => (s.attack_events = [makeAttackEvent({ season: 0 })]),
+        ],
+    ])('rejects %s outside the range of the game', (_name, change) => {
+        const status = makeValidStatus();
+        change(status);
+        expect(isValidStatus.safeParse(status).success).toBe(false);
+    });
+
     test('accepts null defend_event', () => {
         const result = isValidStatus.safeParse(makeValidStatus({ defend_event: null }));
         expect(result.success).toBe(true);

@@ -26,8 +26,13 @@ export const auth =
                 provider: 'postgresql',
             }),
             account: {
+                // Provider tokens are stored encrypted with the auth secret. The app never calls a
+                // provider with a stored user token.
+                encryptOAuthTokens: true,
                 accountLinking: {
-                    trustedProviders: ['discord', 'github', 'google'],
+                    // No trustedProviders: the library then links a provider to an existing user
+                    // on sign-in only when that provider reports the address as verified.
+                    // allowDifferentEmails covers only the link that a signed-in user starts.
                     allowDifferentEmails: true,
                 },
             },

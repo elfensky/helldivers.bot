@@ -32,7 +32,7 @@ const SIZE = {
  * @returns {string} Class names.
  */
 export const buttonClass = (variant, size) =>
-    `inline-flex cursor-pointer items-center justify-center border transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${SIZE[size] ?? SIZE.sm} ${VARIANT[variant] ?? VARIANT.ghost}`;
+    `inline-flex cursor-pointer items-center justify-center border transition-colors disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${SIZE[size] ?? SIZE.sm} ${VARIANT[variant] ?? VARIANT.ghost}`;
 
 /**
  * Native `<button>` props (so `...rest` passthrough like `title`, `aria-*`,

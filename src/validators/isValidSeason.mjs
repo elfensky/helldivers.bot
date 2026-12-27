@@ -3,6 +3,7 @@ import { z } from 'zod';
 // raw-Node migrate container's seed script, where jsconfig path aliases
 // don't resolve.
 import { CAMPAIGN_STATUS, EVENT_STATUS } from '../shared/enums/events.mjs';
+import { enemyId, regionId, seasonNumber } from './isValidNumber.mjs';
 
 // Schema for the objects inside the stringified "data" field in snapshots
 const snapshotDataItemSchema = z.object({
@@ -34,23 +35,23 @@ const snapshotDataField = z.string().refine(
 
 // Schema for the "snapshots" array
 const snapshotSchema = z.object({
-    season: z.number(),
+    season: seasonNumber,
     time: z.number(),
     data: snapshotDataField,
 });
 
 // Schema for defend_events and attack_events (shared base)
 const eventSchema = z.object({
-    season: z.number(),
+    season: seasonNumber,
     event_id: z.number(),
     start_time: z.number(),
     end_time: z.number(),
-    enemy: z.number(),
+    enemy: enemyId,
     points_max: z.number(),
     points: z.number(),
     status: z.enum(Object.values(EVENT_STATUS)),
     players_at_start: z.number(),
-    region: z.number().optional(),
+    region: regionId.optional(),
 });
 
 export const isValidSeason = z.object({

@@ -1,4 +1,3 @@
-'use server';
 import db from '@/db/db';
 
 const FACTION_LABELS = { 0: 'bugs', 1: 'cyborgs', 2: 'illuminate' };

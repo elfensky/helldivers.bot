@@ -115,6 +115,7 @@ COPY package.json /tmp/project-package.json
 COPY package-lock.json ./
 COPY prisma ./prisma/
 COPY src/validators/isValidSeason.mjs ./src/validators/isValidSeason.mjs
+COPY src/validators/isValidNumber.mjs ./src/validators/isValidNumber.mjs
 COPY src/shared/enums/events.mjs ./src/shared/enums/events.mjs
 COPY prisma.config.mjs ./
 RUN \

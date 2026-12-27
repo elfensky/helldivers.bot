@@ -5,6 +5,71 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
+## 0.105.1 - 2026-12-27
+
+- **Better:** A screen reader now says what a menu entry or a number means, not what its symbol looks like.
+- **Better:** When you stop the news in a Discord channel, the page now says so. Before, the channel only disappeared.
+- **Better:** A screen reader stays on the button after you save, test or stop Discord news. Before, it went back to the
+  top of the page.
+- **Better:** A screen reader no longer repeats the state of the connection every few seconds. It says once when the
+  connection is lost.
+- **Better:** A sign-in with a second provider joins your account only when that provider has confirmed your email
+  address.
+- **Fixed:** A Discord channel that was removed no longer shows again when you go back.
+
+<details>
+<summary>Technical notes</summary>
+
+### Added
+
+- The seed data holds season 162. Each database gets it at the next start of the app.
+
+### Changed
+
+- `ChannelList` holds the channel cards of `/profile/discord`. It keeps the card of a channel that a refresh takes away,
+  so that the card can say how the channel ended.
+- The count of the channels and the button to add one stay visible after a removal, because they are now correct.
+- The functions in `src/db/queries/` no longer carry `'use server'`: server code calls them, and no client does.
+  `_meta/useServerPlacement.test.mjs` lists the modules that carry the directive.
+- The validators of the game API accept a season from 1 to 100000 (`MAX_SEASON`), a faction from 0 to 2 and a region
+  from 0 to 11. The archive list and the war change detector have the same bounds.
+- `getAvatarUrls()` returns a stored picture only when its address is an absolute `https` address.
+- `accountLinking` has no `trustedProviders`: a sign-in links a provider to an existing user only when the provider
+  reports the address as verified. A signed-in user can still link a second provider.
+- `getCampaignOrSeed()` answers `not_found` for a season above the newest stored season, without a call to the game
+  API.
+- `DELETE /api/notifications/subscribe` needs the `auth` key of the subscription in the body. `POST` keeps the
+  stored keys of an endpoint that exists.
+- The provider tokens of a sign-in are stored encrypted (`account.encryptOAuthTokens`). The migration
+  `20261224160000_clear_stored_oauth_tokens` clears the token columns of earlier sign-ins; the app does not use them.
+- Each third-party GitHub Action is pinned to a full commit SHA. `_meta/actionPins.test.mjs` checks it.
+
+### Fixed
+
+- The symbols in the menus and on the cards (`◈ ▣ ◇ ▲ ▼ ▪ · → █`) are hidden from screen readers (`aria-hidden`). Where a
+  symbol has a meaning, a hidden text says it: "Ahead by", "Behind by", "Up", "Down", "Rising", "Falling".
+- The bottom bar, the header and the docs menu have a name, and the link of the current page has `aria-current="page"`.
+  The button of the docs menu says if the menu is open (`aria-expanded`).
+- `StatusDot` has a `role="status"` that speaks only when the connection is lost. An outage goes through `polling` at
+  each poll, so the text changes only at the answer of a poll.
+- `NewsCard` uses `aria-disabled` on its buttons during a request and blocks a second use in the handler. A disabled
+  button loses the focus.
+- `removeDiscordChannel()` without an answer of Discord and `testDiscordChannel()` with a deleted webhook call
+  `revalidatePath()`. Before, the browser showed the old card after Back.
+- `/sign-in` no longer gets `s-maxage=30, stale-while-revalidate=60`, because it depends on the session.
+- Both images hold `src/validators/isValidNumber.mjs`, which the seed imports. `_meta/seedImageFiles.test.mjs` compares
+  the imports of the seed with the files that the images copy.
+- The report of the test on phones and with screen readers is in
+  `docs/superpowers/findings/2026-12-26-mobile-and-screen-readers.md`.
+
+### Security
+
+- The rate limits by client address read `CF-Connecting-IP` first (`getClientIp`). Before, they read the first
+  `X-Forwarded-For` entry, which the client can write, because Cloudflare appends to that header. Without
+  Cloudflare, `X-Forwarded-For` and then `X-Real-IP` still apply.
+
+</details>
+
 ## 0.105.0 - 2026-12-26
 
 - **New:** Hellbot can message you in Discord when a war is won. Switch it on in your profile, no server needed.

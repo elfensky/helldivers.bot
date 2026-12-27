@@ -1,12 +1,15 @@
 'use client';
-import { Suspense, use, useId } from 'react';
+import { Suspense, use, useId, useState } from 'react';
 import {
     removeDiscordChannel,
     saveDiscordChannel,
     testDiscordChannel,
 } from '@/features/discord/actions.mjs';
-import ConnectLink from '@/features/discord/ConnectLink';
-import NewsCard, { generalErrorOf, useNewsActions } from '@/features/discord/NewsCard';
+import NewsCard, {
+    focusOnMount,
+    generalErrorOf,
+    useNewsActions,
+} from '@/features/discord/NewsCard';
 import { TOGGLES } from '@/features/discord/toggles.mjs';
 
 /** @typedef {import('@/features/discord/actions.mjs').DiscordActionState} DiscordActionState */
@@ -37,10 +40,11 @@ function summaryOf({ ping_type, ...channel }) {
 }
 
 /**
- * One connected channel: a closed card with a summary, and its settings inside.
+ * One connected channel: a closed card with a summary and its settings inside, or how it ended.
  *
  * @param {object} props - Component props.
- * @param {Channel} props.channel - Row of `getDiscordChannels`.
+ * @param {Channel | undefined} props.channel - Row of `getDiscordChannels`, or undefined when
+ *   the channel is gone.
  * @param {string | null} props.ownDiscordId - Discord ID of the user, for the choice "me".
  * @param {boolean} [props.isConnected] - The user just connected this channel, so it is open.
  */
@@ -52,20 +56,34 @@ export default function DiscordChannelForm({
     const news = useNewsActions(ACTIONS);
     const { state } = news;
     const general = generalErrorOf(state);
+    // The message at the end names the channel, and `channel` is gone by then.
+    const [label, setLabel] = useState(channel?.label);
+    if (channel && channel.label !== label) setLabel(channel.label);
 
+    // A refresh takes `channel` away, and these two views must stay, so they come first.
     if (state?.removed)
         return general ?
-                <div
+                <p
                     data-removed
-                    className="flex flex-col items-start gap-3 border border-ghost bg-danger-tint p-4"
+                    role="alert"
+                    tabIndex={-1}
+                    ref={focusOnMount}
+                    className="mb-0! border border-ghost bg-danger-tint p-4 break-words text-danger"
                 >
-                    <p role="alert" className="mb-0! text-danger">
-                        {general}
-                    </p>
-                    {/* The list still counts this channel, so at the maximum it has no button. */}
-                    <ConnectLink variant="outline">Add to a server</ConnectLink>
-                </div>
-            :   null;
+                    <b>{label}:</b> {general}
+                </p>
+            :   <p
+                    data-removed
+                    role="status"
+                    tabIndex={-1}
+                    ref={focusOnMount}
+                    className="mb-0! border border-success bg-surface-1 px-4 py-3 break-words"
+                >
+                    <b className="text-success">Stopped.</b> Hellbot posts nothing more in{' '}
+                    {label}, and its settings are deleted. Hellbot stays in your server
+                    until you remove it there.
+                </p>;
+    if (!channel) return null;
 
     return (
         <NewsCard

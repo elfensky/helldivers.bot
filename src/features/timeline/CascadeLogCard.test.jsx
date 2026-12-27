@@ -29,6 +29,9 @@ describe('CascadeLogCard', () => {
         const chain = container.querySelector('.event-log-card-chain');
         expect(chain).toBeInTheDocument();
         expect(chain.textContent).toContain('8 → 7 → 6');
+        // A screen reader gets the list without "right arrow".
+        expect(chain.querySelector('[aria-hidden]').textContent).toContain('→');
+        expect(chain.querySelector('.sr-only').textContent).toMatch(/^Regions .*8, 7, 6/);
     });
 
     it('tags the chain with the faction index', () => {

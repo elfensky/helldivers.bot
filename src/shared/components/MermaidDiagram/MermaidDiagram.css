@@ -251,6 +251,8 @@
 @media (max-width: 768px) {
     .diagram-canvas::after {
         content: 'Scroll \2192';
+        /* No text for a screen reader. A browser without this syntax keeps the line above. */
+        content: 'Scroll \2192' / '';
         position: absolute;
         top: var(--space-2);
         right: var(--space-2);
