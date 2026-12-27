@@ -18,6 +18,10 @@ has no tag.
 <details>
 <summary>Technical notes</summary>
 
+### Added
+
+- The seed data holds season 162. Each database gets it at the next start of the app.
+
 ### Changed
 
 - `ChannelList` holds the channel cards of `/profile/discord`. It keeps the card of a channel that a refresh takes away,
