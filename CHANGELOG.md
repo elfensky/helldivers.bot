@@ -57,6 +57,8 @@ has no tag.
 - `removeDiscordChannel()` without an answer of Discord and `testDiscordChannel()` with a deleted webhook call
   `revalidatePath()`. Before, the browser showed the old card after Back.
 - `/sign-in` no longer gets `s-maxage=30, stale-while-revalidate=60`, because it depends on the session.
+- Both images hold `src/validators/isValidNumber.mjs`, which the seed imports. `_meta/seedImageFiles.test.mjs` compares
+  the imports of the seed with the files that the images copy.
 - The report of the test on phones and with screen readers is in
   `docs/superpowers/findings/2026-12-26-mobile-and-screen-readers.md`.
 
