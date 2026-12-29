@@ -5,6 +5,21 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
+## Unreleased
+
+No change that a visitor sees.
+
+<details>
+<summary>Technical notes</summary>
+
+### Changed
+
+- `better-auth` 1.7.31 to 1.7.32, `eslint-plugin-jsdoc` 65.9.3 to 65.10.0 and `github/codeql-action` 4.39.6 to 4.39.7,
+  now pinned to its commit. `prisma` stays on 7: version 8 has no `@prisma/client` and no `@prisma/adapter-pg`, and
+  `better-auth` accepts 7 at most.
+
+</details>
+
 ## 0.105.1 - 2026-12-27
 
 - **Better:** A screen reader now says what a menu entry or a number means, not what its symbol looks like.
