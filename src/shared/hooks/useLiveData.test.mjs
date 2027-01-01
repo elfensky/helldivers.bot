@@ -495,6 +495,20 @@ describe('useLiveData — localStorage cache fallback', () => {
         });
     });
 
+    test.each([
+        ['no cache', null, false],
+        ['a cache of this visit', 29, false],
+        ['a cache of an earlier visit', 30, true],
+    ])('isReturnVisit with %s', async (_, minutes, expected) => {
+        if (minutes)
+            localStorage.setItem(
+                'hd1-live-cache-v2',
+                JSON.stringify({ data: {}, ts: Date.now() - minutes * 60_000 }),
+            );
+        const { isReturnVisit } = await loadHookFresh();
+        expect(isReturnVisit).toBe(expected);
+    });
+
     test('writes the latest successful poll payload to localStorage', async () => {
         globalThis.fetch = vi.fn(() =>
             Promise.resolve(

@@ -504,7 +504,19 @@ export default function LegalPage() {
                                         hd1-live-cache-v2
                                     </td>
                                     <td className="py-2">
-                                        Stores last campaign data for offline/PWA fallback
+                                        Stores last campaign data for offline/PWA
+                                        fallback. Its age tells this terminal that you
+                                        were here before, so that it can offer the app.
+                                    </td>
+                                </tr>
+                                <tr className="border-b border-ghost/50">
+                                    <td className="py-2 pr-4 font-mono text-primary">
+                                        install-prompt
+                                    </td>
+                                    <td className="py-2">
+                                        Records your answer to the offer to install the
+                                        app: for 14 days, or for good. Set only when you
+                                        press a button of the offer.
                                     </td>
                                 </tr>
                                 <tr className="border-b border-ghost/50">

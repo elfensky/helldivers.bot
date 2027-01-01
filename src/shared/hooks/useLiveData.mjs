@@ -68,6 +68,10 @@ function saveCachedState(data, mapState) {
 // Cache loaded once for offline PWA fallback
 const cachedState = typeof window !== 'undefined' ? loadCachedState() : null;
 
+const VISIT_GAP_MS = 30 * 60 * 1000;
+/** The visitor was here before: the cache is from at least 30 minutes before this page load. */
+export const isReturnVisit = Date.now() - (cachedState?.ts ?? Infinity) >= VISIT_GAP_MS;
+
 // --- Module-level singleton store ---
 //
 // Live data lives in a module-level store shared across all hook instances.
