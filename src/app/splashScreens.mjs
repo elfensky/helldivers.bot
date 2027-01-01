@@ -29,7 +29,7 @@ export const SPLASH_SCREENS = [
 
 /**
  * The public path of a start screen.
- * @param {number[]} screen
+ * @param {number[]} screen A line of `SPLASH_SCREENS`: width, height and pixel ratio
  * @returns {string}
  */
 export function splashPath([width, height, ratio]) {
