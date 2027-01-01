@@ -1,20 +1,23 @@
 import db from '@/db/db';
 import { getWarVersion } from './getWars.mjs';
 
-vi.mock('@/db/db', () => ({
-    default: { h1_season: { findMany: vi.fn(), findFirst: vi.fn() } },
-}));
+vi.mock('@/db/db', () => ({ default: { h1_season: { findMany: vi.fn() } } }));
 
-const updatedAt = new Date(0);
+const row = (season, ms) => ({ season, last_updated: new Date(ms) });
+const version = (current, previous, ms) => ({
+    current,
+    previous,
+    updatedAt: new Date(ms),
+});
 
 test.each([
-    [[165, 163], { current: 165, previous: 163, updatedAt }],
-    [[1], { current: 1, previous: 1, updatedAt }],
-    [[], null],
-])('getWarVersion with the newest stored wars %j', async (seasons, expected) => {
-    db.h1_season.findMany.mockResolvedValue(seasons.map((season) => ({ season })));
-    db.h1_season.findFirst.mockResolvedValue(
-        seasons.length ? { last_updated: updatedAt } : null,
-    );
-    expect(await getWarVersion()).toEqual(expected);
+    // A new import of an old war changes the list too.
+    ['all wars', null, [row(165, 5), row(163, 9)], version(165, 163, 9)],
+    ['one war', 165, [row(165, 5), row(163, 9)], version(165, 163, 5)],
+    ['the only war', 1, [row(1, 5)], version(1, 1, 5)],
+    ['a war that is not stored', 164, [row(165, 5), row(163, 9)], null],
+    ['an empty database', null, [], null],
+])('getWarVersion: %s', async (_, war, rows, expected) => {
+    db.h1_season.findMany.mockResolvedValue(rows);
+    expect(await getWarVersion(war)).toEqual(expected);
 });

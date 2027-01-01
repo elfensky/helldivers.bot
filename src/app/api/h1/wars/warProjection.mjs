@@ -22,18 +22,17 @@ const ALL_DEFEATED = [0, 1, 2].map(() => ({ status: CAMPAIGN_STATUS.DEFEATED }))
  *
  * @param {import('@/db/queries/getWars.mjs').WarRow} war - One war.
  * @param {number} current - Number of the newest war.
+ * @param {Array<{ time: number, data: object[] }>} [snapshots] - Default: only the closing one,
+ *   which is all that the result needs.
  * @returns {ReturnType<typeof seasonRecord>}
  */
-export function warRecord(war, current) {
+export function warRecord(
+    war,
+    current,
+    snapshots = [{ time: war.won ?? war.ended, data: war.won ? ALL_DEFEATED : [] }],
+) {
     return seasonRecord(
-        {
-            events: war.events,
-            // The closing snapshot is all that the result needs.
-            snapshots: [
-                { time: war.won ?? war.ended, data: war.won ? ALL_DEFEATED : [] },
-            ],
-            war_start: war.started,
-        },
+        { events: war.events, snapshots, war_start: war.started },
         { isCurrent: war.season === current },
     );
 }
@@ -164,18 +163,18 @@ export function projectFactions({ snapshots, pointsMax, events, statistics }) {
 }
 
 /**
- * @param {import('@/db/queries/getWars.mjs').WarRow} war - One war.
+ * @param {import('@/db/queries/getWars.mjs').WarRow} row - One war.
  * @param {Awaited<ReturnType<typeof import('@/db/queries/getWars.mjs').getWarDetails>>} details - The rest of it.
  * @param {number} current - Number of the newest war.
  * @returns {object} The data of `GET /api/h1/wars/{war}`.
  */
-export function projectWarDetails(war, details, current) {
-    const record = warRecord(war, current);
+export function projectWarDetails(row, details, current) {
+    // A poll between the two queries moves the time of the newest snapshot, so all times come
+    // from the snapshots, and none from the row.
+    const war = { ...row, started: details.snapshots[0]?.time ?? row.started };
+    const record = warRecord(war, current, details.snapshots);
     const end = record.end ?? war.ended;
-    // The poller can store one more snapshot after a won war (war 162). Only then: a poll between
-    // the two queries moves the last snapshot of a running war past its end.
-    const snapshots =
-        war.won ? details.snapshots.filter((s) => s.time <= end) : details.snapshots;
+    const snapshots = /** @type {typeof details.snapshots} */ (record.snapshots);
     // An attack that the end of the war closed has a later end time (wars 107 and 159).
     const events =
         record.outcome === 'running' ?
