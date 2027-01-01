@@ -11,12 +11,12 @@ export const GET = publicGet({
         const version = await getWarVersion();
         return {
             version,
-            running: true,
-            read: async () => ({
-                data: (await getWars()).map((war) =>
-                    projectWar(war, warRecord(war, version?.current ?? 0)),
-                ),
-            }),
+            changing: true,
+            read: async () => {
+                const wars = await getWars();
+                const current = wars[0]?.season;
+                return { data: wars.map((w) => projectWar(w, warRecord(w, current))) };
+            },
         };
     },
 });

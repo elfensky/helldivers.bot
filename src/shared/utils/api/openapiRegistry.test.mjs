@@ -23,8 +23,10 @@ describe('generateOpenApiSpec', () => {
     });
 
     test.each(['/api/h1/wars', '/api/h1/wars/{war}'])(
-        '%s names each answer of publicApi.mjs',
+        '%s needs a key and names each answer of publicApi.mjs',
         (path) => {
+            expect(spec.paths[path].get.security).toEqual([{ apiKey: [] }]);
+            expect(spec.components.securitySchemes.apiKey.scheme).toBe('bearer');
             expect(Object.keys(spec.paths[path].get.responses)).toEqual(
                 expect.arrayContaining(['200', '304', '400', '401', '403', '429', '500']),
             );

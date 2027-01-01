@@ -86,8 +86,8 @@ function readParameters(query, path, schema) {
  * @typedef {object} Answer
  * @property {unknown} version - Changes each time the data changes. Cheap to read, because a
  *   304 needs nothing else.
- * @property {boolean} running - Whether the data includes the running war.
- * @property {() => Promise<object>} read - The response body.
+ * @property {boolean} changing - Whether the data can still change, so the cache time is short.
+ * @property {() => Promise<object | undefined>} read - The response body; undefined gives a 404.
  */
 
 /**
@@ -115,7 +115,7 @@ export function publicGet({ name, parameters, find, rateLimit = 'public_read' })
             );
 
         const limit = await checkRateLimit(rateLimit, key.keyId);
-        const headers = rateLimitHeaders(limit);
+        const headers = { ...rateLimitHeaders(limit), Vary: 'Authorization' };
         if (!limit.ok)
             return publicError(
                 'rate_limited',
@@ -139,10 +139,7 @@ export function publicGet({ name, parameters, find, rateLimit = 'public_read' })
 
         const { data: answer, error } = await tryCatch(find(input));
         if (error) return failed(error, name, headers);
-        if (!answer)
-            return publicError('not_found', 'Nothing is stored for this request.', {
-                headers,
-            });
+        if (!answer) return notFound(headers);
 
         const etag = computeEtag([
             process.env.NEXT_PUBLIC_APP_VERSION,
@@ -150,7 +147,7 @@ export function publicGet({ name, parameters, find, rateLimit = 'public_read' })
             answer.version,
         ]);
         const cacheControl = getCacheControl(
-            answer.running ? 'keyed-running' : 'keyed-closed',
+            answer.changing ? 'keyed-running' : 'keyed-closed',
         );
         // Not `===`: a proxy that compresses the body makes the ETag weak (`W/"…"`).
         if (request.headers.get('if-none-match')?.includes(etag))
@@ -158,6 +155,7 @@ export function publicGet({ name, parameters, find, rateLimit = 'public_read' })
 
         const { data: body, error: readError } = await tryCatch(answer.read());
         if (readError) return failed(readError, name, headers);
+        if (!body) return notFound(headers);
 
         return NextResponse.json(body, {
             headers: {
@@ -169,6 +167,13 @@ export function publicGet({ name, parameters, find, rateLimit = 'public_read' })
         });
     };
 }
+
+/**
+ * @param {Record<string, string>} headers - Rate-limit headers.
+ * @returns {NextResponse}
+ */
+const notFound = (headers) =>
+    publicError('not_found', 'Nothing is stored for this request.', { headers });
 
 /**
  * @param {Error} error - What went wrong.

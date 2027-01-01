@@ -79,7 +79,8 @@ Andrei asked what is missing. Three things were not in his list and are in this 
 - **Names**: `war` is the number. A faction is `bugs`, `cyborgs` or `illuminate`. `sector` is 1–10, 11 is the homeworld, 0 is Super Earth.
 - **Unknown is `null`**, never 0.
 - **Key**: `Authorization: Bearer <key>`. Limits per key, not per IP address: 120 requests per minute, and 30 for `/history`.
-- **Cache**: `private, max-age=10` when the answer contains the running war, else `max-age=3600`.
+- **Cache**: `private, max-age=10` when the answer contains one of the two newest wars, else `max-age=3600`.
+  The worker writes the last data of a war after the next one starts.
 - **ETag** from the app version, the URL and `h1_season.last_updated`. A 304 then costs one small query.
 - **No fetch from the official API.** A war that is not stored is a 404. The seed holds wars 1–162, and the poller stores the running one.
 

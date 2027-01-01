@@ -1,6 +1,6 @@
 import { FACTION_SLUG_BY_ID } from '@/shared/enums/factions.mjs';
 import { CAMPAIGN_STATUS, EVENT_STATUS, EVENT_TYPE } from '@/shared/enums/events.mjs';
-import { SECTOR_COUNT } from '@/shared/enums/worlds.mjs';
+import { HOMEWORLD_REGION, SECTOR_COUNT } from '@/shared/enums/worlds.mjs';
 import { campaignFront } from '@/shared/utils/game/campaignFront.mjs';
 import { countOutcomes } from '@/shared/utils/game/eventFilters.mjs';
 import { getEventRegionLabel } from '@/shared/utils/game/getEventRegionLabel.mjs';
@@ -145,10 +145,13 @@ export function projectFactions({ snapshots, pointsMax, events, statistics }) {
                 : null,
             front:
                 active ?
-                    {
-                        sector: front.sector,
-                        percent: Math.round(front.percent * 100) / 100,
-                    }
+                    front.held < SECTOR_COUNT ?
+                        {
+                            sector: front.sector,
+                            percent: Math.round(front.percent * 100) / 100,
+                        }
+                        // Some old wars have more points than the maximum.
+                    :   { sector: HOMEWORLD_REGION, percent: 0 }
                 :   null,
             ...Object.fromEntries(
                 Object.entries(STATISTICS).map(([name, column]) => [
@@ -171,21 +174,26 @@ export function projectWarDetails(war, details, current) {
     const end = record.end ?? war.ended;
     // The poller can store one more snapshot after a won war (war 162).
     const snapshots = details.snapshots.filter((s) => s.time <= end);
+    // An attack that the end of the war closed has a later end time (wars 107 and 159).
+    const events =
+        record.outcome === 'running' ?
+            record.events
+        :   record.events.map((e) => ({ ...e, end_time: Math.min(e.end_time, end) }));
     const progress = groupBy(details.progress, eventKey);
     return {
         ...projectWar(war, record),
         factions: projectFactions({
             snapshots,
             pointsMax: war.points_max,
-            events: record.events,
+            events,
             statistics: details.statistics,
         }),
-        events: record.events.map((e) => projectEvent(e, progress.get(eventKey(e)))),
+        events: events.map((e) => projectEvent(e, progress.get(eventKey(e)))),
         timeline: warTimeline({
             season: war.season,
             pointsMax: war.points_max,
             snapshots,
-            events: record.events,
+            events,
             outcome: record.outcome,
             end,
         }),
