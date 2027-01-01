@@ -5,7 +5,7 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
-## Unreleased
+## 0.106.1 - 2027-01-01
 
 - **Fixed:** The steps to add the site to your Home Screen now match the current Safari on an iPhone. Share is in the
   menu left of the address.
