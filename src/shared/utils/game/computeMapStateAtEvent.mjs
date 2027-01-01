@@ -100,15 +100,16 @@ function replayFaction(enemy, time, base, next, data) {
     for (const event of events) {
         gainUntil(Math.max(clock, event.start_time));
         status = CAMPAIGN_STATUS.ACTIVE;
+        const isRunning = event.end_time > time;
         if (event.type === EVENT_TYPE.ATTACK) {
             points = pointsMax;
         } else if (event.region > 0) {
+            if (isRunning) gainUntil(time);
             // One point inside the sector, so that rounding cannot move it across a border.
             const border = event.region * sector;
             points = Math.min(border - 1, Math.max(border - sector + 1, points));
         }
-        if (event.end_time > time)
-            return { enemy, points, points_max: pointsMax, status };
+        if (isRunning) return { enemy, points, points_max: pointsMax, status };
 
         gainUntil(event.end_time);
         if (event.status === EVENT_STATUS.FAIL) points = Math.max(0, points - sector);
