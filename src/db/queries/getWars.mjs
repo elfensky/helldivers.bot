@@ -1,4 +1,5 @@
 import db from '@/db/db';
+import { BUCKET_SIZE, computeBucket } from '@/shared/utils/bucketing.mjs';
 import { groupBy } from '@/shared/utils/groupBy.mjs';
 
 const MAX_INT4 = 2_147_483_647;
@@ -145,5 +146,86 @@ export async function getWarDetails(war) {
         })),
         statistics,
         progress,
+    };
+}
+
+/**
+ * @param {number | null} at - Unix seconds, or null for now.
+ * @returns {Promise<number | null>} The newest war that ran at that moment or before it.
+ */
+export async function getWarAt(at) {
+    const [row] = await db.$queryRaw`
+        SELECT w.season
+        FROM h1_season w
+        CROSS JOIN LATERAL (
+          SELECT time FROM h1_status
+          WHERE season = w.season AND enemy = 0
+          ORDER BY bucket
+          LIMIT 1
+        ) first
+        WHERE w.last_updated IS NOT NULL AND first.time <= ${at ?? MAX_INT4}
+        ORDER BY w.season DESC
+        LIMIT 1
+    `;
+    return row?.season ?? null;
+}
+
+/**
+ * @typedef {{
+ *   time: number,
+ *   data: Array<{ points: number, points_taken: number, status: string }>,
+ * }} Snapshot - One stored moment, indexed by enemy id.
+ */
+
+/**
+ * The stored moments just before and just after a time, from one statement.
+ *
+ * @param {WarRow} war - One war.
+ * @param {number | null} at - Unix seconds, or null for the last moment.
+ * @returns {Promise<{ before?: Snapshot, after?: Snapshot }>}
+ */
+export async function getSnapshotsAround(war, at) {
+    const time = at ?? MAX_INT4;
+    // The poller can store one more snapshot after a won war (war 162). By bucket, because each
+    // poll moves the time of the newest snapshot.
+    const last = war.won === null ? MAX_INT4 : computeBucket(war.won);
+    const rows = await db.$queryRaw`
+        (
+          SELECT max(time) AS time,
+            array_agg(points ORDER BY enemy) AS points,
+            array_agg(points_taken ORDER BY enemy) AS taken,
+            array_agg(status ORDER BY enemy) AS status
+          FROM h1_status
+          WHERE season = ${war.season} AND bucket <= ${Math.min(time, last)}
+          GROUP BY bucket
+          HAVING count(*) = 3 AND max(time) <= ${time}
+          ORDER BY bucket DESC
+          LIMIT 1
+        )
+        UNION ALL
+        (
+          SELECT max(time),
+            array_agg(points ORDER BY enemy),
+            array_agg(points_taken ORDER BY enemy),
+            array_agg(status ORDER BY enemy)
+          FROM h1_status
+          WHERE season = ${war.season} AND bucket > ${time - BUCKET_SIZE} AND bucket <= ${last}
+          GROUP BY bucket
+          HAVING count(*) = 3 AND max(time) > ${time}
+          ORDER BY bucket
+          LIMIT 1
+        )
+    `;
+    const snapshots = rows.map((row) => ({
+        time: row.time,
+        data: row.points.map((points, enemy) => ({
+            points,
+            points_taken: row.taken[enemy],
+            status: row.status[enemy],
+        })),
+    }));
+    return {
+        before: snapshots.find((s) => s.time <= time),
+        after: snapshots.find((s) => s.time > time),
     };
 }

@@ -1,4 +1,5 @@
 import { after, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getCacheControl } from '@/config/policy.mjs';
 import { computeEtag, notModified } from '@/shared/utils/api/etag.mjs';
 import { checkRateLimit, rateLimitHeaders } from '@/shared/utils/api/rateLimit.mjs';
@@ -23,6 +24,14 @@ const ERROR_STATUS = Object.freeze({
     internal: 500,
     unavailable: 503,
 });
+
+/** A time parameter, as unix seconds. Only UTC: the `+` of an offset is a space in a URL. */
+export const timeParameter = z
+    .union(
+        [z.iso.date(), z.iso.datetime()],
+        'Use a time in UTC, such as 2026-08-15 or 2026-08-15T12:00:00Z.',
+    )
+    .transform((time) => Math.floor(Date.parse(time) / 1000));
 
 /**
  * @param {keyof typeof ERROR_STATUS} code - Machine-readable reason.

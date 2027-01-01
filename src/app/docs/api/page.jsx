@@ -50,7 +50,9 @@ export default function ApiReferencePage() {
                     <Code>GET /api/h1/wars</Code> lists all wars.{' '}
                     <Code>GET /api/h1/wars/&#123;war&#125;</Code> gives one war: the
                     result, the last state of each faction, each battle, and a timeline of
-                    all that happened.
+                    all that happened. <Code>GET /api/h1/map</Code> gives the map now, and{' '}
+                    <Code>/api/h1/map?at=2026-08-15T12:00:00Z</Code> gives the map at that
+                    moment.
                 </p>
                 <pre className="mb-4 overflow-x-auto bg-surface-2 p-3 font-mono text-small text-text">
                     {EXAMPLE}
@@ -66,6 +68,12 @@ export default function ApiReferencePage() {
                         kinds, and later wars have one per 15 minutes. So a sector that
                         changed twice on one day can be absent from an old timeline.{' '}
                         <Code>accuracySeconds</Code> says how exact a time is.
+                    </li>
+                    <li>
+                        Between two stored moments, the map is calculated.{' '}
+                        <Code>basedOn</Code> gives the two moments. In a test on wars 158
+                        to 162, 97.8 % or more of the fronts were correct with one moment
+                        per day, and 99.8 % or more with one per 15 minutes.
                     </li>
                     <li>
                         Each key can send 120 requests per minute. The{' '}
@@ -170,9 +178,11 @@ export default function ApiReferencePage() {
                 </p>
                 <dl className="flex flex-col gap-3">
                     <div>
-                        <dt className="font-mono text-small text-text">/api/h1/wars</dt>
+                        <dt className="font-mono text-small text-text">
+                            /api/h1/wars · /api/h1/map
+                        </dt>
                         <dd className="text-body leading-[1.7] text-text-muted">
-                            The war archive. Needs an API key.
+                            The war archive, and the map at any moment. Needs an API key.
                         </dd>
                     </div>
                     <div>

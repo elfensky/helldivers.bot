@@ -285,11 +285,36 @@ describe.runIf(serverAvailable && apiKey !== '')('Keyed API smoke tests', () => 
         expect(again.status).toBe(304);
     });
 
+    test('GET /api/h1/map gives the map now, in a war, and between two wars', async () => {
+        const now = await get('/api/h1/map');
+        expect(now.status).toBe(200);
+        expect(now.headers.get('cache-control')).toBe('private, max-age=10');
+        expect((await now.json()).data.basedOn.after).toBeNull();
+
+        // War 161 in daily steps: the moment is between two snapshots.
+        const past = await get('/api/h1/map?at=2026-10-10T12:00:00Z');
+        expect(past.status).toBe(200);
+        const { data } = await past.json();
+        expect(data).toMatchObject({ war: 161, at: '2026-10-10T12:00:00Z' });
+        expect(data.basedOn.before < data.at && data.at < data.basedOn.after).toBe(true);
+        expect(data.fronts.bugs.sectors).toHaveLength(11);
+
+        // War 161 ended at 05:03:02, and war 162 began at 05:03:48.
+        const between = await get('/api/h1/map?at=2026-11-04T05:03:20Z');
+        expect((await between.json()).data).toMatchObject({
+            war: 161,
+            superEarth: { status: 'lost' },
+        });
+    });
+
     test('errors have a code and the parameter that is wrong', async () => {
         const cases = [
             ['/api/h1/wars/99999', 404, 'not_found', null],
             ['/api/h1/wars/abc', 400, 'invalid_parameter', 'war'],
             ['/api/h1/wars?season=1', 400, 'invalid_parameter', 'season'],
+            ['/api/h1/map?at=2015-01-01', 404, 'not_found', null],
+            ['/api/h1/map?at=2999-01-01', 400, 'invalid_parameter', 'at'],
+            ['/api/h1/map?at=yesterday', 400, 'invalid_parameter', 'at'],
         ];
         for (const [path, status, code, parameter] of cases) {
             const response = await get(path);

@@ -1,6 +1,6 @@
 # API redesign: design
 
-Status: approved by Andrei, revision 2, 2027-01-01. Step 1 of the build order is built. Scope: the game data endpoints under `/api/h1/` and `/api/v1/h1/`.
+Status: approved by Andrei, revision 2, 2027-01-01. Steps 1 and 2 of the build order are built. Scope: the game data endpoints under `/api/h1/` and `/api/v1/h1/`.
 
 ## Verdict
 
@@ -179,7 +179,7 @@ Sizes with points and players only. The other counters make them larger.
   "superEarth": { "status": "captured", "eventId": null } } }
 ```
 
-The example is shortened. The time alone says which war it is. Without `at` it is the map now.
+The example is shortened. `percent` is `null` for a past attack on a homeworld, because only its last points are stored. The time alone says which war it is. Without `at` it is the map now.
 `basedOn` says how good the answer is: the two snapshots around the moment. I tested the reconstruction on wars 158–162.
 With 15-minute data 99.8 % or more of the fronts are equal to the stored state.
 With one snapshot per day, as in wars 1–156, 97.8–98.9 % are equal to the 15-minute reconstruction.

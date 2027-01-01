@@ -11,6 +11,7 @@ has no tag.
 - **New:** The API has a war archive. `/api/h1/wars` lists all wars, and `/api/h1/wars/162` gives one war: the result,
   each battle, and a timeline of each sector that was captured or lost. The [API page](https://helldivers.bot/docs/api)
   shows how to use it with a free key.
+- **New:** The API gives the map at any past moment since 2015, for example `/api/h1/map?at=2026-08-15T12:00:00Z`.
 - **Better:** The bar at the bottom of a phone has a clear icon for each page.
 - **Better:** The API page says which endpoints go away, and what the rebroadcast leaves out of the official data.
 - **Better:** The installed app is now called "Hellbot", and its icon has a solid background. An app that you installed
@@ -33,6 +34,8 @@ has no tag.
   small query, and the `{ data }` and `{ error }` shapes.
 - `warTimeline.mjs` replays the snapshots through `detectWarChanges`, and gives each sector loss the time of the battle
   that caused it. No migration and no request to the official API.
+- `GET /api/h1/map`, the second step. It reads the two snapshots around the moment, and `computeMapStateAtEvent` replays
+  the battles between them. `percent` is null for a past attack on a homeworld, because only its last points are stored.
 
 ### Changed
 
