@@ -5,7 +5,7 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
-## Unreleased
+## 0.106.0 - 2027-01-01
 
 - **New:** From your second visit on, the live page offers to install the site as an app, in Chrome, in Edge and on an
   iPhone or iPad. Choose "Remind me later" or "Don't remind me again" if you do not want it now.
