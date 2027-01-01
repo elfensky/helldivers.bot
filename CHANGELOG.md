@@ -5,7 +5,7 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
-## Unreleased
+## 0.107.0 - 2027-01-02
 
 - **New:** On a phone, you can sign in from the header. Tap the person icon.
 - **New:** The API has a war archive. `/api/h1/wars` lists all wars, and `/api/h1/wars/162` gives one war: the result,
