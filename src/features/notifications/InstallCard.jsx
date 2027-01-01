@@ -5,7 +5,12 @@ import Button from '@/shared/components/Button/Button';
 import { isReturnVisit } from '@/shared/hooks/useLiveData.mjs';
 import { useTrack } from '@/shared/hooks/useTrack.mjs';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
-import { isIosTab, isSnoozed, snooze } from '@/features/notifications/installPrompt.mjs';
+import {
+    STORAGE_KEY,
+    isIosTab,
+    isSnoozed,
+    snooze,
+} from '@/features/notifications/installPrompt.mjs';
 
 const STEP = 'flex items-center gap-3 border-t border-ghost py-2';
 const STEP_NUMBER = 'font-mono font-bold text-primary';
@@ -38,19 +43,32 @@ export default function InstallCard({ isRequested, onClose }) {
     useEffect(() => {
         const onPrompt = (event) => setPrompt(event);
         const onInstalled = () => setPrompt(null);
+        // An answer in another tab counts here too.
+        const onStorage = ({ key }) => key === STORAGE_KEY && setIsOffered(false);
         window.addEventListener('beforeinstallprompt', onPrompt);
         window.addEventListener('appinstalled', onInstalled);
+        window.addEventListener('storage', onStorage);
         setPrompt(window.installPrompt ?? null);
         setIsIos(isIosTab());
         setIsOffered(isReturnVisit && !isSnoozed());
         return () => {
             window.removeEventListener('beforeinstallprompt', onPrompt);
             window.removeEventListener('appinstalled', onInstalled);
+            window.removeEventListener('storage', onStorage);
         };
     }, []);
 
     useEffect(() => {
-        if (isOpen) track('install-show', { platform, source });
+        if (!isOpen) return;
+        // The card can open before the tracker is there, and `track` drops such an event.
+        const send = () => {
+            if (!window.umami) return;
+            clearInterval(timer);
+            track('install-show', { platform, source });
+        };
+        const timer = setInterval(send, 500);
+        send();
+        return () => clearInterval(timer);
     }, [isOpen, platform, source, track]);
 
     // Only a card that the visitor asked for takes the focus, and gives it back.
@@ -72,6 +90,8 @@ export default function InstallCard({ isRequested, onClose }) {
 
     function close() {
         track('install-close', { platform });
+        // The visitor asked for the steps while the offer was open.
+        if (isOffered) snooze('later');
         setIsOffered(false);
         onClose();
     }

@@ -7,8 +7,8 @@ has no tag.
 
 ## Unreleased
 
-- **New:** From your second visit on, the live page offers to install the site as an app. Choose "Remind me later" or
-  "Don't remind me again" if you do not want it now.
+- **New:** From your second visit on, the live page offers to install the site as an app, in Chrome, in Edge and on an
+  iPhone or iPad. Choose "Remind me later" or "Don't remind me again" if you do not want it now.
 - **Better:** On an iPhone or iPad, "Get notifications" shows how to add the site to your Home Screen. Notifications only
   work from there. Before, the page only said "Notifications unavailable".
 

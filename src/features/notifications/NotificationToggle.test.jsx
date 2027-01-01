@@ -158,8 +158,11 @@ describe('NotificationToggle — render gates', () => {
         const onInstallHelp = vi.fn();
         render(<NotificationToggle onInstallHelp={onInstallHelp} />);
 
-        fireEvent.click(await screen.findByText('Get notifications'));
+        const button = await screen.findByText('Get notifications');
+        fireEvent.click(button);
         expect(onInstallHelp).toHaveBeenCalledOnce();
+        // The card gives the focus back to it. Safari does not focus a pressed button.
+        expect(button).toHaveFocus();
     });
 
     test('renders "Notifications blocked" link when permission is "denied"', async () => {
