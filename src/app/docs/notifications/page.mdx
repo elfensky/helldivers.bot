@@ -165,6 +165,24 @@ Browser-native notifications for when the tab is backgrounded:
 - **Leader election**: `BroadcastChannel` ensures only one tab sends OS notifications (all tabs show Sonner toasts independently)
 - **Trigger**: Same `detectChanges` output as toasts, but only fires when `document.hidden === true`
 
+## Install Offer
+
+`InstallCard` on the live page offers to install the site as an app. On an iPhone or iPad, notifications work only in the installed app.
+
+- **Chrome and Edge**: `captureInstallPrompt()` keeps the `beforeinstallprompt` event from before hydration, and the card has an Install button
+- **iPhone and iPad**: the browser has no install event, so the card shows the steps. `NotificationToggle` shows "Get notifications" in a browser tab, which opens the same card at any time
+- **Firefox, and Safari on a Mac**: no card. They send no install event, and notifications work in the tab
+- **When**: from the second visit on. The live data cache must be at least 30 minutes old at the page load (`isReturnVisit`)
+- **Answers**: "Remind me later" hides the card for 14 days, "Don't remind me again" until the browser deletes the data of the site (Safari can do that after seven days without a visit). Escape, and a "no" to the question of the browser, count as "later". The answer is in `localStorage` (`install-prompt`), and nothing is stored before an answer
+
+| Umami event | When | Data |
+| ----------- | ---- | ---- |
+| `install-show` | The card opens, or the visitor asks for it while it is open | `platform` (`ios` or `chromium`), `source` (`auto` or `button`) |
+| `install-start` | Install is pressed | `platform` |
+| `install-accept`, `install-decline` | The answer to the question of the browser | `platform` |
+| `install-later`, `install-never`, `install-close` | The button with that meaning | `platform` |
+| `install-complete` | The browser installed the app, also from its own menu. Not on an iPhone or iPad | none |
+
 ## Push Notifications
 
 Server-initiated notifications that work when the browser is closed:
@@ -330,6 +348,8 @@ A screen reader hears only "Connection lost". The dot and the states live and po
 | `src/shared/utils/game/detectChanges.mjs`           | Event transition detection (shared)                               |
 | `src/features/notifications/LiveToasts.jsx`         | Sonner toasts + Web Notifications                                 |
 | `src/features/notifications/NotificationToggle.jsx` | Combined notification + push toggle                               |
+| `src/features/notifications/InstallCard.jsx`        | Offer to install the site as an app                               |
+| `src/features/notifications/installPrompt.mjs`      | Install event, iPhone and iPad check, stored answer               |
 | `src/shared/components/StatusDot.jsx`               | Tri-state connection indicator                                    |
 | `src/update/warState.mjs`                           | Loads the two newest wars for the detector                        |
 | `src/update/warChanges.mjs`                         | Server-side detector of war changes, and their texts              |

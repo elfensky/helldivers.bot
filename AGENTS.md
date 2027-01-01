@@ -76,7 +76,7 @@ reaches `develop` through its own PR.
   feature keeps its view and logic files together in `src/features/<feature>/`; modules that more than
   one feature uses live in `src/shared/`. Do not move them to `src/components/` or `src/lib/`.
 - **One type declaration file** (exception to "no `.ts` files", decided 2026-11-09, #636):
-  `src/types/global.d.ts` declares `window.umami` for the type checker, because JSDoc cannot extend the
+  `src/types/global.d.ts` declares `window.umami` and `window.installPrompt` for the type checker, because JSDoc cannot extend the
   global `Window` type. It holds types only; add no runtime code and no other `.ts` file.
 - Migrations apply on app start under a Postgres advisory lock; after merging a branch that adds a
   migration, restart the dev server and check the `[migrate]` log lines.

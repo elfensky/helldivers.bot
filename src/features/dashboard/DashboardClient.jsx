@@ -1,8 +1,9 @@
 'use client';
-import { startTransition } from 'react';
+import { startTransition, useState } from 'react';
 import './DashboardClient.css';
 import Hijackable from '@/features/ministry/Hijackable';
 import NotificationToggle from '@/features/notifications/NotificationToggle';
+import InstallCard from '@/features/notifications/InstallCard';
 import LastUpdated from '@/shared/components/LastUpdated';
 import EventCard from '@/features/galaxy/EventCard';
 import { factionCards } from '@/features/dashboard/factionCards.mjs';
@@ -74,6 +75,8 @@ export default function DashboardClient({
         initialRegionsView,
     );
 
+    const [isHelpOpen, setIsHelpOpen] = useState(false);
+
     if (!data) {
         return (
             <div className="flex min-h-full w-full flex-col items-center justify-center py-12">
@@ -108,7 +111,11 @@ export default function DashboardClient({
                 </p>
                 <div className="flex flex-col items-start gap-2">
                     <LastUpdated lastUpdated={data.last_updated} />
-                    <NotificationToggle />
+                    <NotificationToggle onInstallHelp={() => setIsHelpOpen(true)} />
+                    <InstallCard
+                        isRequested={isHelpOpen}
+                        onClose={() => setIsHelpOpen(false)}
+                    />
                 </div>
             </section>
 

@@ -153,6 +153,18 @@ describe('NotificationToggle — render gates', () => {
         expect(link.getAttribute('data-umami-event')).toBe('notification-faq');
     });
 
+    test('offers the install steps in a browser tab on an iPhone', async () => {
+        vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone)');
+        const onInstallHelp = vi.fn();
+        render(<NotificationToggle onInstallHelp={onInstallHelp} />);
+
+        const button = await screen.findByText('Get notifications');
+        fireEvent.click(button);
+        expect(onInstallHelp).toHaveBeenCalledOnce();
+        // The card gives the focus back to it. Safari does not focus a pressed button.
+        expect(button).toHaveFocus();
+    });
+
     test('renders "Notifications blocked" link when permission is "denied"', async () => {
         installBrowserAPIs({ permission: 'denied' });
 

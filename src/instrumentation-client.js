@@ -7,6 +7,7 @@ import { SENTRY_DATA_COLLECTION } from '@/shared/utils/sentryDataCollection.mjs'
 import { guardedReload } from '@/shared/utils/reloadGuard.mjs';
 import { isChunkError } from '@/shared/utils/isChunkError.mjs';
 import { registerSwErrorBridge } from '@/shared/utils/swErrorBridge.mjs';
+import { captureInstallPrompt } from '@/features/notifications/installPrompt.mjs';
 
 Sentry.init({
     dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
@@ -44,6 +45,8 @@ Sentry.init({
 // Forward errors postMessage'd from the service worker (push handler etc.)
 // into Sentry. The SW context can't import the SDK directly.
 registerSwErrorBridge();
+
+captureInstallPrompt();
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
 
