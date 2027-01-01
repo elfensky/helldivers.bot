@@ -153,6 +153,15 @@ describe('NotificationToggle — render gates', () => {
         expect(link.getAttribute('data-umami-event')).toBe('notification-faq');
     });
 
+    test('offers the install steps in a browser tab on an iPhone', async () => {
+        vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone)');
+        const onInstallHelp = vi.fn();
+        render(<NotificationToggle onInstallHelp={onInstallHelp} />);
+
+        fireEvent.click(await screen.findByText('Get notifications'));
+        expect(onInstallHelp).toHaveBeenCalledOnce();
+    });
+
     test('renders "Notifications blocked" link when permission is "denied"', async () => {
         installBrowserAPIs({ permission: 'denied' });
 

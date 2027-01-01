@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useTrack } from '@/shared/hooks/useTrack.mjs';
 import { reportError } from '@/shared/utils/observability.mjs';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
+import { isIosTab } from '@/features/notifications/installPrompt.mjs';
 
 // navigator.serviceWorker.ready gets this long before the mount effect gives
 // up and moves to the 'error' state (D-14). Not measured — a chosen constant;
@@ -169,8 +170,12 @@ async function unsubscribeFromPush() {
     return { error: null };
 }
 
-export default function NotificationToggle() {
-    const [state, setState] = useState('loading'); // loading | unsupported | denied | enabled | disabled | error
+/**
+ * @param {object} props - Component props.
+ * @param {() => void} props.onInstallHelp - Shows how to install the app, on an iPhone or iPad.
+ */
+export default function NotificationToggle({ onInstallHelp }) {
+    const [state, setState] = useState('loading'); // loading | install | unsupported | denied | enabled | disabled | error
     const [busy, setBusy] = useState(false);
     const [retryToken, setRetryToken] = useState(0);
     // The click that failed, if one did: Retry repeats it instead of re-checking.
@@ -197,7 +202,7 @@ export default function NotificationToggle() {
 
         function init() {
             if (typeof Notification === 'undefined') {
-                guardedSetState('unsupported');
+                guardedSetState(isIosTab() ? 'install' : 'unsupported');
                 return;
             }
             if (Notification.permission === 'denied') {
@@ -239,6 +244,19 @@ export default function NotificationToggle() {
     }, [retryToken]);
 
     if (state === 'loading') return null;
+
+    if (state === 'install') {
+        return (
+            <button
+                type="button"
+                onClick={onInstallHelp}
+                data-umami-event="notification-install-help"
+                className="font-mono text-small text-[var(--color-text-muted)] underline decoration-dotted hover:text-[var(--color-text)]"
+            >
+                Get notifications
+            </button>
+        );
+    }
 
     if (state === 'unsupported' || state === 'denied') {
         const label =

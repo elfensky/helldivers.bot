@@ -7,10 +7,21 @@ has no tag.
 
 ## Unreleased
 
-No change that a visitor sees.
+- **New:** From your second visit on, the live page offers to install the site as an app. Choose "Remind me later" or
+  "Don't remind me again" if you do not want it now.
+- **Better:** On an iPhone or iPad, "Get notifications" shows how to add the site to your Home Screen. Notifications only
+  work from there. Before, the page only said "Notifications unavailable".
 
 <details>
 <summary>Technical notes</summary>
+
+### Added
+
+- `InstallCard` on the live page, with the install event of Chrome and Edge (`captureInstallPrompt()` in
+  `instrumentation-client.js`) or the steps for an iPhone or iPad. Umami events: `install-*` and
+  `notification-install-help`; the list is in `/docs/notifications`.
+- `isReturnVisit` in `useLiveData.mjs`: the live data cache is at least 30 minutes old at the page load. The answer of
+  the visitor is in `localStorage` (`install-prompt`); nothing is stored before an answer. `/legal` lists both.
 
 ### Changed
 
