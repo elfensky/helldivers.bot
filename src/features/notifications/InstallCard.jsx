@@ -162,13 +162,11 @@ export default function InstallCard({ isRequested, onClose }) {
                         tabIndex={-1}
                         className="text-body! outline-none"
                     >
-                        {isIos ?
-                            'Get war alerts on this device'
-                        :   'Install Helldivers Bot'}
+                        {isIos ? 'Get war alerts on this device' : 'Install Hellbot'}
                     </h2>
                     <p className="mb-0! text-small">
                         {isIos ?
-                            'Add Helldivers Bot to your Home Screen. Notifications only work from there.'
+                            'Add Hellbot to your Home Screen. Notifications only work from there.'
                         :   'Open the live war map like an app, and get notifications when a battle starts or ends, or a war is won.'
                         }
                     </p>

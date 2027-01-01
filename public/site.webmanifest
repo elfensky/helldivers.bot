@@ -1,6 +1,7 @@
 {
-    "name": "Helldivers Bot",
-    "short_name": "HD1 Bot",
+    "name": "Hellbot",
+    "short_name": "Hellbot",
+    "description": "Live war map, stats and alerts for the original Helldivers.",
     "start_url": "/",
     "scope": "/",
     "orientation": "portrait",
