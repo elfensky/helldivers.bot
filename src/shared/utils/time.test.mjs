@@ -1,4 +1,5 @@
 import {
+    isoTime,
     performanceTime,
     roundedPerformanceTime,
     timeSince,
@@ -84,5 +85,11 @@ describe('timeSince', () => {
     test('accepts date strings', () => {
         const twoHoursAgo = new Date(Date.now() - 2 * 3600000).toISOString();
         expect(timeSince(twoHoursAgo)).toBe('2 hours ago');
+    });
+});
+
+describe('isoTime', () => {
+    test('gives UTC without milliseconds', () => {
+        expect(isoTime(1784674847)).toBe('2026-07-21T23:00:47Z');
     });
 });

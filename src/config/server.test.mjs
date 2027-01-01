@@ -152,6 +152,8 @@ describe('getCacheControl', () => {
         expect(getCacheControl('closed-season')).toBe(
             'public, max-age=3600, stale-while-revalidate=86400',
         );
+        expect(getCacheControl('keyed-running')).toBe('private, max-age=10');
+        expect(getCacheControl('keyed-closed')).toBe('private, max-age=3600');
     });
 
     test('throws on an unknown tier', async () => {

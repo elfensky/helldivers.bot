@@ -18,7 +18,18 @@ describe('generateOpenApiSpec', () => {
         expect(spec.paths).toHaveProperty('/api/v1/h1/map');
         expect(spec.paths).toHaveProperty('/api/h1/rebroadcast');
         expect(spec.paths).toHaveProperty('/api/h1/campaign');
+        expect(spec.paths).toHaveProperty('/api/h1/wars');
+        expect(spec.paths).toHaveProperty(['/api/h1/wars/{war}']);
     });
+
+    test.each(['/api/h1/wars', '/api/h1/wars/{war}'])(
+        '%s names each answer of publicApi.mjs',
+        (path) => {
+            expect(Object.keys(spec.paths[path].get.responses)).toEqual(
+                expect.arrayContaining(['200', '304', '400', '401', '403', '429', '500']),
+            );
+        },
+    );
 
     test('does NOT document internal endpoints (live, update, notifications)', () => {
         expect(spec.paths).not.toHaveProperty('/api/h1/live');
