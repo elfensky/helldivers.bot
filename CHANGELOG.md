@@ -8,14 +8,28 @@ has no tag.
 ## Unreleased
 
 - **New:** On a phone, you can sign in from the header. Tap the person icon.
+- **New:** The API has a war archive. `/api/h1/wars` lists all wars, and `/api/h1/wars/162` gives one war: the result,
+  each battle, and a timeline of each sector that was captured or lost. The [API page](https://helldivers.bot/docs/api)
+  shows how to use it with a free key.
 - **Better:** The bar at the bottom of a phone has a clear icon for each page.
+- **Better:** The API page says which endpoints go away, and what the rebroadcast leaves out of the official data.
 - **Fixed:** The initials in a profile picture are in the middle of the circle.
 
 <details>
 <summary>Technical notes</summary>
 
+### Added
+
+- `GET /api/h1/wars` and `GET /api/h1/wars/{war}`, the first step of the API redesign
+  (`docs/superpowers/specs/2027-01-01-api-redesign-design.md`). `publicGet()` in `publicApi.mjs` holds what all new
+  endpoints share: the key, a limit for each key and not for each IP address, strict parameters, an ETag that costs one
+  small query, and the `{ data }` and `{ error }` shapes.
+- `warTimeline.mjs` replays the snapshots through `detectWarChanges`, and gives each sector loss the time of the battle
+  that caused it. No migration and no request to the official API.
+
 ### Changed
 
+- `/docs/api`: the tables show the fields of list items.
 - `SignIn`: an icon below 640px, text from there on. `Navigation` no longer hides the user section on a phone.
 - `BottomNav`: line icons above the labels. The status dot is the centre of the Live icon.
 

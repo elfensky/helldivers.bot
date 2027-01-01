@@ -26,6 +26,7 @@ not hold yet backfills it through the update pipeline's `updateSeason()`.
 | `src/app/api/h1/live/route.js` | none | Powers the dashboard's 10 s polling (`useLiveData`); response carries `appVersion` for stale-client reload |
 | `src/app/api/h1/campaign/route.js` | none | Deprecated read of campaign data for one season or the latest; replaced by `/api/v1/h1/status` and `/stats` |
 | `src/app/api/h1/rebroadcast/route.js` | API key + rate limit (per key) | HD1-API drop-in (POST, form `action`): HD1 wire format rebuilt from `h1_*` rows (`src/db/queries/rebroadcast.mjs`) |
+| `src/app/api/h1/wars/route.js`, `src/app/api/h1/wars/[war]/route.js` | API key + rate limit (per key) | The war archive: all wars, or one war with its battles and timeline. First step of the redesign that replaces `/api/v1` (`docs/superpowers/specs/2027-01-01-api-redesign-design.md`) |
 | `src/app/api/v1/h1/{map,season,stats,status}/route.js` | API key + rate limit (per IP) | Public versioned API; each route has a co-located `*Projection.mjs` shaping the wire response; OpenAPI via `@asteasolutions/zod-to-openapi` |
 | `src/app/api/notifications/subscribe/route.js` | same-origin check + rate limit | Web-push subscribe (POST) and unsubscribe (DELETE) |
 | `src/app/api/auth/[...all]/route.js` | — | BetterAuth catch-all (503 when auth is disabled) |
@@ -35,7 +36,8 @@ not hold yet backfills it through the update pipeline's `updateSeason()`.
 
 ## Rules it keeps
 
-- Responses go through `errorResponse`/`successResponse` (`src/shared/utils/api/responses.mjs`),
+- The keyed GET endpoints under `/api/h1` are built with `publicGet()` (`src/shared/utils/api/publicApi.mjs`). The other
+  responses go through `errorResponse`/`successResponse` (`src/shared/utils/api/responses.mjs`),
   except the auth catch-all, the glitchtip and umami proxies and the two Umami script proxies.
   The response helpers set `time` with `performanceTime`; `roundedPerformanceTime`
   (`src/shared/utils/time.mjs`) rounds up to the next 50 ms for Umami event data.

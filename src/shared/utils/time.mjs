@@ -25,6 +25,14 @@ export function roundedPerformanceTime(start) {
 
 //region userTime
 /**
+ * @param {number} unixSeconds - Unix time in seconds.
+ * @returns {string} ISO 8601 in UTC, without milliseconds.
+ */
+export function isoTime(unixSeconds) {
+    return new Date(unixSeconds * 1000).toISOString().replace('.000Z', 'Z');
+}
+
+/**
  * @param {Date|string|number} date - A date value parseable by `new Date()`.
  * @returns {string} A human-readable relative time string (e.g. "5 minutes ago").
  */

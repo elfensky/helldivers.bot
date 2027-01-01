@@ -26,6 +26,9 @@ const CACHE_CONTROL = Object.freeze({
     latest: 'public, max-age=10, stale-while-revalidate=30',
     'current-season': 'public, max-age=60, stale-while-revalidate=300',
     'closed-season': 'public, max-age=3600, stale-while-revalidate=86400',
+    // The keyed API. `private`: a shared cache must not answer a request without a key.
+    'keyed-running': 'private, max-age=10',
+    'keyed-closed': 'private, max-age=3600',
 });
 
 /**

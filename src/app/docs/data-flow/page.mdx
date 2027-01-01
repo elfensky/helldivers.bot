@@ -510,7 +510,7 @@ All data is stored in normalized relational tables using the `h1_*` prefix. Ther
 | `h1_status`         | Many per season (bucket-upsert per faction) | Both pipelines       |
 | `h1_statistic`      | Many per season (bucket-upsert per faction) | Status pipeline only |
 
-These tables store normalized, relational data keyed on `season`. They accumulate historical records across every update cycle, enabling structured queries, aggregations, and time-series analysis. They are used by the `/api/h1/campaign` endpoint, the `/api/h1/rebroadcast` endpoint (which reconstructs the official API format on demand), the `/api/v1/h1/*` endpoints, and the frontend.
+These tables store normalized, relational data keyed on `season`. They accumulate historical records across every update cycle, enabling structured queries, aggregations, and time-series analysis. They are used by the `/api/h1/campaign` endpoint, the `/api/h1/rebroadcast` endpoint (which reconstructs the official API format on demand), the `/api/h1/wars` and `/api/v1/h1/*` endpoints, and the frontend.
 
 ### Bucket-upsert pattern
 
