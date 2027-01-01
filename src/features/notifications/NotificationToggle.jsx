@@ -249,7 +249,11 @@ export default function NotificationToggle({ onInstallHelp }) {
         return (
             <button
                 type="button"
-                onClick={onInstallHelp}
+                onClick={(event) => {
+                    // Safari does not focus a pressed button, and the card gives the focus back.
+                    event.currentTarget.focus();
+                    onInstallHelp();
+                }}
                 data-umami-event="notification-install-help"
                 className="font-mono text-small text-[var(--color-text-muted)] underline decoration-dotted hover:text-[var(--color-text)]"
             >

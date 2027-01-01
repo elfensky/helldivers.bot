@@ -30,12 +30,14 @@ beforeEach(() => {
     visit.isReturnVisit = true;
     localStorage.clear();
     window.installPrompt = null;
+    window.umami = { track: vi.fn(), identify: vi.fn() };
 });
 
 afterEach(() => {
     vi.restoreAllMocks();
     vi.useRealTimers();
     delete navigator.standalone;
+    delete window.umami;
 });
 
 describe('InstallCard — Chrome and Edge', () => {
@@ -49,6 +51,20 @@ describe('InstallCard — Chrome and Edge', () => {
             platform: 'chromium',
             source: 'auto',
         });
+    });
+
+    test('counts a card that opened before the tracker was there, once', () => {
+        vi.useFakeTimers();
+        trackMock.mockClear();
+        const { umami } = window;
+        delete window.umami;
+        window.installPrompt = installEvent();
+        show();
+        vi.advanceTimersByTime(2000);
+        expect(trackMock).not.toHaveBeenCalled();
+        window.umami = umami;
+        vi.advanceTimersByTime(2000);
+        expect(trackMock).toHaveBeenCalledOnce();
     });
 
     test('stays closed on the first visit, and stores nothing', () => {
@@ -108,6 +124,23 @@ describe('InstallCard — answers', () => {
         expect(title() !== null).toBe(isBack);
     });
 
+    test('an answer in another tab closes the card', () => {
+        window.installPrompt = installEvent();
+        show();
+        act(
+            () =>
+                void window.dispatchEvent(new StorageEvent('storage', { key: 'other' })),
+        );
+        expect(title()).not.toBeNull();
+        act(
+            () =>
+                void window.dispatchEvent(
+                    new StorageEvent('storage', { key: 'install-prompt' }),
+                ),
+        );
+        expect(title()).toBeNull();
+    });
+
     test('Escape counts as "later"', async () => {
         window.installPrompt = installEvent();
         show();
@@ -148,11 +181,19 @@ describe('InstallCard — iPhone and iPad', () => {
         expect(onClose).toHaveBeenCalledOnce();
         expect(localStorage.getItem('install-prompt')).toBe('never');
     });
+
+    test('Close counts as "later" when the offer was open', async () => {
+        vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE);
+        show({ isRequested: true });
+        await press('Close');
+        expect(Number(localStorage.getItem('install-prompt'))).toBeGreaterThan(
+            Date.now(),
+        );
+    });
 });
 
 describe('captureInstallPrompt', () => {
     test('keeps the event, blocks the bar of the browser and tracks the install', () => {
-        window.umami = { track: vi.fn(), identify: vi.fn() };
         captureInstallPrompt();
         const event = installEvent();
         window.dispatchEvent(event);
@@ -162,6 +203,5 @@ describe('captureInstallPrompt', () => {
         window.dispatchEvent(new Event('appinstalled'));
         expect(window.installPrompt).toBeNull();
         expect(window.umami.track).toHaveBeenCalledWith('install-complete');
-        delete window.umami;
     });
 });

@@ -1,7 +1,7 @@
 import { getLocalStorage } from '@/shared/utils/storage.mjs';
 import { tryCatch } from '@/shared/utils/tryCatch.mjs';
 
-const STORAGE_KEY = 'install-prompt';
+export const STORAGE_KEY = 'install-prompt';
 const NEVER = 'never';
 const LATER_MS = 14 * 24 * 60 * 60 * 1000;
 

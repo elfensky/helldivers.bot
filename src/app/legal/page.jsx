@@ -26,7 +26,7 @@ export default function LegalPage() {
                     Approved for citizen consumption by Super Earth High Command
                 </p>
                 <p className="mt-1 text-small text-text-muted italic">
-                    Last updated: December 2026
+                    Last updated: January 2027
                 </p>
             </header>
 
@@ -515,8 +515,9 @@ export default function LegalPage() {
                                     </td>
                                     <td className="py-2">
                                         Records your answer to the offer to install the
-                                        app: for 14 days, or for good. Set only when you
-                                        press a button of the offer.
+                                        app. It hides the offer for 14 days, or until you
+                                        clear your browser data. Set only when you answer
+                                        or dismiss the offer.
                                     </td>
                                 </tr>
                                 <tr className="border-b border-ghost/50">
@@ -555,7 +556,8 @@ export default function LegalPage() {
                         time. Clearing the session cookie will log you out. Clearing local
                         storage removes the offline campaign cache — it will repopulate
                         automatically on your next visit. It also removes the analytics
-                        opt-out, so analytics resume until you press the switch again.
+                        opt-out, so analytics resume until you press the switch again, and
+                        your answer to the offer to install the app.
                     </p>
                 </div>
             </section>
