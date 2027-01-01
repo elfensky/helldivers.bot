@@ -53,8 +53,8 @@ has no tag.
 
 ### Fixed
 
-- `computeMapStateAtEvent`: an attack without a result no longer defeats a faction, and a faction that the first snapshot
-  hides is absent at that moment. 3 of 6,240 archive maps change.
+- `computeMapStateAtEvent`: an attack without a result no longer defeats a faction, a faction that the first snapshot
+  hides is absent at that moment, and an attacked sector keeps its gain of points during the battle.
 - `Avatar`: the initials are SVG text. As HTML text, they were 1 to 1.5px too high at 24px.
 - `badge-96x96.png` replaces `favicon-96x96.png` as the badge of a push. Android uses only the alpha channel, so the black
   outlines of the logo are transparent in it.
