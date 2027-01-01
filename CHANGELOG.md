@@ -16,6 +16,7 @@ has no tag.
 - **Fixed:** The initials in a profile picture are in the middle of the circle.
 - **Better:** The installed app is now called "Hellbot", and its icon has a solid background. An app that you installed
   before can keep the old name and icon until you install it again.
+- **Better:** The steps for an iPhone now show the address bar and the buttons as they look in Safari.
 
 <details>
 <summary>Technical notes</summary>
@@ -36,6 +37,7 @@ has no tag.
 - `BottomNav`: line icons above the labels. The status dot is the centre of the Live icon.
 - `site.webmanifest`: `name` and `short_name` are "Hellbot", and it has a `description`. `appleWebApp.title` is the same.
   The website itself keeps the name "Helldivers Bot".
+- `InstallCard`: the address bar, the share sheet rows and "View More" are inline SVG and HTML, drawn from iOS 27.
 - The two manifest icons and `apple-icon.png` have the logo on `#1c1b1b`, inside the safe zone of maskable icons.
 
 ### Fixed
