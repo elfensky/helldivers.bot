@@ -1,4 +1,5 @@
 import { getWarDetails, getWars, getWarVersion } from '@/db/queries/getWars.mjs';
+import { isoTime } from '@/shared/utils/time.mjs';
 import { GET as list } from './route.js';
 import { GET as one } from './[war]/route.js';
 
@@ -85,6 +86,7 @@ describe('GET /api/h1/wars/{war}', () => {
         });
         const { data } = await (await one({ war: 164 })).read();
         expect(data.status).toBe('won');
+        expect(data.endedAt).toBe(isoTime(late));
         expect(data.factions.map((f) => f.status)).toEqual(Array(3).fill('defeated'));
         expect(data.timeline.at(-1)).toMatchObject({
             type: 'war_won',

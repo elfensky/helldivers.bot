@@ -39,12 +39,15 @@ const HIDDEN_STATES = [
  * when. Do not use `introduction_order` here: it swaps the second and the third faction in
  * 38 of the 160 wars where the snapshots show the order.
  *
+ * The snapshot that hides the faction can itself be on a day border, so the next border counts.
+ *
  * @param {number} baseTime - Time of the snapshot that hides the faction.
  * @param {number} warStart - Start of the war.
  * @returns {number} unix seconds
  */
 const joinTime = (baseTime, warStart) =>
-    warStart + Math.ceil((baseTime - warStart) / SECONDS_PER_DAY) * SECONDS_PER_DAY;
+    warStart +
+    (Math.floor((baseTime - warStart) / SECONDS_PER_DAY) + 1) * SECONDS_PER_DAY;
 
 /**
  * Move the campaign of one faction from a snapshot to a later moment.
@@ -109,7 +112,12 @@ function replayFaction(enemy, time, base, next, data) {
 
         gainUntil(event.end_time);
         if (event.status === EVENT_STATUS.FAIL) points = Math.max(0, points - sector);
-        else if (event.type === EVENT_TYPE.ATTACK) status = CAMPAIGN_STATUS.DEFEATED;
+        // Not for an attack without a result: its deadline can pass before the next poll.
+        else if (
+            event.type === EVENT_TYPE.ATTACK &&
+            event.status === EVENT_STATUS.SUCCESS
+        )
+            status = CAMPAIGN_STATUS.DEFEATED;
     }
     gainUntil(time);
     return { enemy, points, points_max: pointsMax, status };

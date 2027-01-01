@@ -313,6 +313,7 @@ describe.runIf(serverAvailable && apiKey !== '')('Keyed API smoke tests', () => 
             ['/api/h1/wars/abc', 400, 'invalid_parameter', 'war'],
             ['/api/h1/wars?season=1', 400, 'invalid_parameter', 'season'],
             ['/api/h1/map?at=2015-01-01', 404, 'not_found', null],
+            ['/api/h1/map?at=1900-01-01', 404, 'not_found', null],
             ['/api/h1/map?at=2999-01-01', 400, 'invalid_parameter', 'at'],
             ['/api/h1/map?at=yesterday', 400, 'invalid_parameter', 'at'],
         ];

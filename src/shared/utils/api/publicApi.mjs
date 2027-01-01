@@ -25,13 +25,20 @@ const ERROR_STATUS = Object.freeze({
     unavailable: 503,
 });
 
-/** A time parameter, as unix seconds. Only UTC: the `+` of an offset is a space in a URL. */
+const MAX_INT4 = 2_147_483_647;
+
+/**
+ * A time parameter, as unix seconds that fit the time columns. Only UTC: the `+` of an offset is
+ * a space in a URL.
+ */
 export const timeParameter = z
     .union(
         [z.iso.date(), z.iso.datetime()],
         'Use a time in UTC, such as 2026-08-15 or 2026-08-15T12:00:00Z.',
     )
-    .transform((time) => Math.floor(Date.parse(time) / 1000));
+    .transform((time) =>
+        Math.min(MAX_INT4, Math.max(0, Math.floor(Date.parse(time) / 1000))),
+    );
 
 /**
  * @param {keyof typeof ERROR_STATUS} code - Machine-readable reason.

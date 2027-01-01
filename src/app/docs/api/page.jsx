@@ -72,8 +72,9 @@ export default function ApiReferencePage() {
                     <li>
                         Between two stored moments, the map is calculated.{' '}
                         <Code>basedOn</Code> gives the two moments. In a test on wars 158
-                        to 162, 97.8 % or more of the fronts were correct with one moment
-                        per day, and 99.8 % or more with one per 15 minutes.
+                        to 162, 99.8 % or more of the fronts were equal to the stored
+                        state with one moment per 15 minutes. With one moment per day,
+                        97.8 % or more were equal to that result.
                     </li>
                     <li>
                         Each key can send 120 requests per minute. The{' '}
