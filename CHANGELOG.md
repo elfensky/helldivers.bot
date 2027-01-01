@@ -14,6 +14,8 @@ has no tag.
 - **Better:** The bar at the bottom of a phone has a clear icon for each page.
 - **Better:** The API page says which endpoints go away, and what the rebroadcast leaves out of the official data.
 - **Fixed:** The initials in a profile picture are in the middle of the circle.
+- **Better:** The installed app is now called "Hellbot", and its icon has a solid background. An app that you installed
+  before can keep the old name and icon until you install it again.
 
 <details>
 <summary>Technical notes</summary>
@@ -32,6 +34,9 @@ has no tag.
 - `/docs/api`: the tables show the fields of list items.
 - `SignIn`: an icon below 640px, text from there on. `Navigation` no longer hides the user section on a phone.
 - `BottomNav`: line icons above the labels. The status dot is the centre of the Live icon.
+- `site.webmanifest`: `name` and `short_name` are "Hellbot", and it has a `description`. `appleWebApp.title` is the same.
+  The website itself keeps the name "Helldivers Bot".
+- The two manifest icons and `apple-icon.png` have the logo on `#1c1b1b`, inside the safe zone of maskable icons.
 
 ### Fixed
 

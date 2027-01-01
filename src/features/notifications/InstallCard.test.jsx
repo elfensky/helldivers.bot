@@ -45,7 +45,7 @@ describe('InstallCard — Chrome and Edge', () => {
         show();
         expect(title()).toBeNull();
         act(() => void window.dispatchEvent(installEvent()));
-        expect(title()).toHaveTextContent('Install Helldivers Bot');
+        expect(title()).toHaveTextContent('Install Hellbot');
         expect(screen.getByText(/get notifications when a battle/)).toBeInTheDocument();
         expect(trackMock).toHaveBeenCalledWith('install-show', {
             platform: 'chromium',

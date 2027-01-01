@@ -607,7 +607,7 @@ The app is an installable Progressive Web App. PWA assets are static files that 
 
 Source: `public/site.webmanifest` (a static file, served at `/site.webmanifest`)
 
-Linked in `<head>` via `metadata.manifest` in `src/app/layout.jsx`. Contains `start_url`, `scope`, `orientation: portrait`, `display: standalone`, theme and background colors, and two icons in `public/favicons/` with `purpose: "any maskable"`.
+Linked in `<head>` via `metadata.manifest` in `src/app/layout.jsx`. Contains the name and short name "Hellbot" (iOS reads the same name from `appleWebApp.title`), a description, `start_url`, `scope`, `orientation: portrait`, `display: standalone`, theme and background colors, and two icons in `public/favicons/` with `purpose: "any maskable"`. These icons and `src/app/apple-icon.png` have a solid `#1c1b1b` background, because phones fill a transparent one with their own color.
 
 ### iOS Splash Screens
 

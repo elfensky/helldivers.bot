@@ -67,7 +67,7 @@ export const metadata = {
     appleWebApp: {
         capable: true,
         statusBarStyle: 'black-translucent',
-        title: 'Helldivers Bot',
+        title: 'Hellbot',
     },
     alternates: {
         canonical: '/',
