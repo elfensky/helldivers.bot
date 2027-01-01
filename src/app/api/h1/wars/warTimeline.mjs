@@ -21,6 +21,7 @@ export const eventKey = (event) => `${event.type}-${event.event_id}`;
  * @returns {boolean}
  */
 function explains(event, change) {
+    if (event.status === EVENT_STATUS.ACTIVE) return false;
     const isAttack = event.type === EVENT_TYPE.ATTACK;
     const isWon = event.status === EVENT_STATUS.SUCCESS;
     if (change.kind === 'faction_defeated') return isAttack && isWon;
@@ -44,7 +45,7 @@ function explains(event, change) {
  * @param {number} war.season - War number.
  * @param {number[]} war.pointsMax - Points of the ten sectors, indexed by enemy id.
  * @param {Array<{ time: number, data: Array<{ points: number, status: string }> }>} war.snapshots - Oldest first.
- * @param {any[]} war.events - Battles with their final status.
+ * @param {any[]} war.events - Battles with their final status. None ends after a closed war.
  * @param {string | null} war.outcome - From `seasonRecord`.
  * @param {number} war.end - End of the war, or the last snapshot while it runs.
  * @returns {object[]}
@@ -54,9 +55,6 @@ export function warTimeline({ season, pointsMax, snapshots, events, outcome, end
     const entries = [];
     /** @param {Event} e - Battle. */
     const place = (e) => ({ faction: FACTION_SLUG_BY_ID[e.enemy], sector: e.region });
-    // An attack that the end of the war closed has a later end time (wars 107 and 159).
-    /** @param {any} e - Battle. */
-    const endOf = (e) => Math.min(e.end_time, end);
 
     // The order of these blocks is the order of entries with the same time.
     if (snapshots.length > 0)
@@ -64,7 +62,7 @@ export function warTimeline({ season, pointsMax, snapshots, events, outcome, end
     for (const e of events)
         if (e.status !== EVENT_STATUS.ACTIVE)
             entries.push({
-                at: endOf(e),
+                at: e.end_time,
                 type: e.status === EVENT_STATUS.SUCCESS ? 'event_won' : 'event_lost',
                 ...place(e),
                 eventId: eventKey(e),
@@ -97,8 +95,25 @@ export function warTimeline({ season, pointsMax, snapshots, events, outcome, end
             ],
         });
         baseline = result;
-        // The detector waits one snapshot with the loss after a defend that it saw running and won.
-        const since = snapshots[i - 2]?.time ?? before;
+        // The detector waits one snapshot with the changes of a front whose defend it saw
+        // running and won. They can then be older than the snapshot before.
+        const older = snapshots[i - 2]?.time ?? before;
+        /** @param {number} enemy - Faction id. */
+        const windowStart = (enemy) =>
+            (
+                events.some(
+                    (e) =>
+                        e.type === EVENT_TYPE.DEFEND &&
+                        e.enemy === enemy &&
+                        e.region > 0 &&
+                        e.status === EVENT_STATUS.SUCCESS &&
+                        e.start_time <= older &&
+                        e.end_time > older &&
+                        e.end_time <= before,
+                )
+            ) ?
+                older
+            :   before;
         /** @type {Record<number, number>} */
         const latest = {};
         // Backwards: a sector falls before the one behind it, so a cause also limits the time
@@ -106,24 +121,23 @@ export function warTimeline({ season, pointsMax, snapshots, events, outcome, end
         const step = result.changes.toReversed().flatMap((change) => {
             if (!('enemy' in change) || change.kind.startsWith('war_')) return [];
             const enemy = /** @type {number} */ (change.enemy);
+            const since = windowStart(enemy);
+            const until = latest[enemy] ?? time;
             const cause = events.findLast(
                 (e) =>
                     e.enemy === enemy &&
-                    e.end_time <= time &&
-                    (e.end_time > before ||
-                        (e.status === EVENT_STATUS.SUCCESS &&
-                            e.start_time <= since &&
-                            e.end_time > since)) &&
+                    e.end_time > since &&
+                    e.end_time <= until &&
                     explains(e, change),
             );
-            const at = cause?.end_time ?? latest[enemy] ?? time;
+            const at = cause?.end_time ?? until;
             latest[enemy] = at;
             return {
                 at,
                 type: change.kind,
                 faction: FACTION_SLUG_BY_ID[enemy],
                 ...('region' in change ? { sector: change.region } : {}),
-                accuracySeconds: cause ? 0 : at - (at > before ? before : since),
+                accuracySeconds: cause ? 0 : at - since,
                 eventId: cause ? eventKey(cause) : null,
             };
         });

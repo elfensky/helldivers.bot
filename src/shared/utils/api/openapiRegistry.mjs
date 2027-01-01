@@ -123,6 +123,12 @@ const pageSchema = z.object({
         .openapi({ description: 'Cursor for the next page, or null.' }),
 });
 
+const bearerKey = registry.registerComponent('securitySchemes', 'apiKey', {
+    type: 'http',
+    scheme: 'bearer',
+    description: 'Your API key, from your profile page.',
+});
+
 // ---- Keyed GET endpoints under /api/h1 (answers from publicApi.mjs) ----
 
 const PublicErrorSchema = z
@@ -196,7 +202,7 @@ const warShape = {
         .openapi({ description: 'Battles that are over.' }),
     snapshotSeconds: z.number().nullable().openapi({
         description:
-            'Typical time between two stored moments: 900 from war 157 on, about 86400 before. Null with only one moment.',
+            'Typical time between two stored moments: 900 from war 158 on, about 86400 before war 157, which has both. Null with only one moment.',
     }),
     hasStatistics: z.boolean().openapi({
         description:
@@ -308,6 +314,7 @@ export const WarDetailsSchema = z
 registry.registerPath({
     method: 'get',
     path: '/api/h1/wars',
+    security: [{ [bearerKey.name]: [] }],
     summary: 'The list of all wars',
     description:
         'All wars since 2015, newest first: dates, result and battle counts. 120 requests per minute for each key.',
@@ -320,6 +327,7 @@ registry.registerPath({
 registry.registerPath({
     method: 'get',
     path: '/api/h1/wars/{war}',
+    security: [{ [bearerKey.name]: [] }],
     summary: 'All that is known about one war',
     description:
         'The result, the last state of each faction, each battle, and a timeline of battles, sectors and factions. Wars 1 to 156 have one stored moment per day, so a sector that changed twice on one day can be absent from their timeline. 120 requests per minute for each key.',
@@ -329,6 +337,7 @@ registry.registerPath({
                 .number()
                 .int()
                 .min(1)
+                .max(999_999)
                 .openapi({ description: 'War number.', example: 160 }),
         }),
     },
@@ -390,9 +399,9 @@ const RebroadcastFormDataSchema = z
 registry.registerPath({
     method: 'post',
     path: '/api/h1/rebroadcast',
-    summary: 'Drop-in replacement for the official HD1 API (raw wire format)',
+    summary: 'A copy of the official HD1 API, for programs that were made for it',
     description:
-        'Reconstructs the official Helldivers 1 API wire format from normalized data, so existing HD1-API consumers can repoint here. Key-gated. Rate-limited per API key (`rebroadcast` group); responses carry `RateLimit-*` headers.',
+        'The answer of the official API is in the `data` field. The four event counters of `statistics`, `max_event_id` and the `season` of each faction are absent. Needs an API key. 60 requests per minute for each key.',
     request: {
         body: {
             required: true,
@@ -405,7 +414,7 @@ registry.registerPath({
         },
     },
     responses: {
-        200: jsonOk('Success', z.any()),
+        200: jsonOk('Success', envelope(z.any())),
         400: jsonError('Invalid request (content type, action, or arguments).'),
         401: jsonError('Unauthorized. API key missing, malformed, or not found.'),
         403: jsonError(

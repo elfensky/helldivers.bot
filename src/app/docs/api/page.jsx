@@ -62,10 +62,10 @@ export default function ApiReferencePage() {
                         kills and missions are stored from 2026-05-13 on.
                     </li>
                     <li>
-                        Wars 1 to 156 have one stored moment per day, later wars one per
-                        15 minutes. So a sector that changed twice on one day can be
-                        absent from an old timeline. <Code>accuracySeconds</Code> says how
-                        exact a time is.
+                        Wars 1 to 156 have one stored moment per day. War 157 has both
+                        kinds, and later wars have one per 15 minutes. So a sector that
+                        changed twice on one day can be absent from an old timeline.{' '}
+                        <Code>accuracySeconds</Code> says how exact a time is.
                     </li>
                     <li>
                         Each key can send 120 requests per minute. The{' '}
@@ -211,16 +211,7 @@ export default function ApiReferencePage() {
                             /api/h1/campaign
                         </dt>
                         <dd className="text-body leading-[1.7] text-text-muted">
-                            <strong className="text-text">Deprecated</strong> — superseded
-                            by{' '}
-                            <code className="font-mono text-small text-text">
-                                /api/v1/h1/status
-                            </code>{' '}
-                            +{' '}
-                            <code className="font-mono text-small text-text">
-                                /api/v1/h1/stats
-                            </code>
-                            .
+                            <strong className="text-text">Going away.</strong>
                         </dd>
                     </div>
                 </dl>

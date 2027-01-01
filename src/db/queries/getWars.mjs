@@ -71,6 +71,7 @@ export async function getWars(war = null) {
                 FROM h1_status
                 WHERE season BETWEEN ${first} AND ${last}
                 GROUP BY season, bucket
+                HAVING count(*) = 3
               ) b
               GROUP BY season
             ) s USING (season)
@@ -99,7 +100,7 @@ export async function getWars(war = null) {
  *   statistics: object[],
  *   progress: Array<{ type: string, event_id: number, time: number, points: number }>,
  * }>} `snapshots` has one entry for each stored moment, indexed by enemy id. `statistics` has
- *   the last row per faction.
+ *   the newest rows first.
  */
 export async function getWarDetails(war) {
     const [rows, statistics, progress] = await Promise.all([
@@ -114,10 +115,11 @@ export async function getWarDetails(war) {
             HAVING count(*) = 3
             ORDER BY bucket
         `,
+        // Two buckets: a poll writes the factions one by one, so the newest can be incomplete.
         db.h1_statistic.findMany({
             where: { season: war },
             orderBy: [{ bucket: 'desc' }, { enemy: 'asc' }],
-            take: 3,
+            take: 6,
         }),
         db.h1_event_progress.findMany({
             where: { linked_event: { season: war } },

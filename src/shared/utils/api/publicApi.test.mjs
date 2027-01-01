@@ -4,7 +4,7 @@ import { publicGet, publicMethodNotAllowed } from '@/shared/utils/api/publicApi.
 
 const KEY = { id: 'key-1', userId: 'user-1', enabled: true, user: { banned: false } };
 const read = vi.fn(async () => ({ data: [1] }));
-const find = vi.fn(async () => ({ version: 1, running: false, read }));
+const find = vi.fn(async () => ({ version: 1, changing: false, read }));
 const GET = publicGet({
     name: 'test',
     parameters: z.strictObject({
@@ -26,7 +26,7 @@ const errorOf = async (response) => (await response.json()).error;
 beforeEach(() => {
     db.ApiKey.findUnique.mockResolvedValue(KEY);
     db.$queryRaw.mockResolvedValue([{ count: 1 }]);
-    find.mockImplementation(async () => ({ version: 1, running: false, read }));
+    find.mockImplementation(async () => ({ version: 1, changing: false, read }));
 });
 
 describe('publicGet', () => {
@@ -36,6 +36,7 @@ describe('publicGet', () => {
         expect(await response.json()).toEqual({ data: [1] });
         expect(find).toHaveBeenCalledWith({ war: 160, from: '2026' });
         expect(response.headers.get('RateLimit-Remaining')).toBe('119');
+        expect(response.headers.get('Vary')).toBe('Authorization');
         expect(response.headers.get('Server-Timing')).toMatch(/^total;dur=\d/);
     });
 
@@ -96,6 +97,12 @@ describe('publicGet', () => {
     test('404 when the endpoint finds nothing', async () => {
         find.mockResolvedValue(null);
         expect((await call()).status).toBe(404);
+        find.mockResolvedValue({
+            version: 1,
+            changing: false,
+            read: async () => undefined,
+        });
+        expect((await call()).status).toBe(404);
     });
 
     test.each([
@@ -108,9 +115,9 @@ describe('publicGet', () => {
         expect(JSON.stringify(await response.json())).not.toContain('secret');
     });
 
-    test('the cache time depends on the running war', async () => {
+    test('the cache time depends on whether the data can change', async () => {
         expect((await call()).headers.get('Cache-Control')).toBe('private, max-age=3600');
-        find.mockResolvedValue({ version: 1, running: true, read });
+        find.mockResolvedValue({ version: 1, changing: true, read });
         expect((await call()).headers.get('Cache-Control')).toBe('private, max-age=10');
     });
 
@@ -127,7 +134,7 @@ describe('publicGet', () => {
     test('the ETag changes with the data and with the query', async () => {
         const first = (await call()).headers.get('ETag');
         expect((await call('?from=1')).headers.get('ETag')).not.toBe(first);
-        find.mockResolvedValue({ version: 2, running: false, read });
+        find.mockResolvedValue({ version: 2, changing: false, read });
         expect((await call()).headers.get('ETag')).not.toBe(first);
     });
 });

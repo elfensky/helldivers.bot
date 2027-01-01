@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { projectWar, projectWarDetails, warRecord } from './warProjection.mjs';
+import { isoTime } from '@/shared/utils/time.mjs';
 import { WarDetailsSchema, WarSchema } from '@/shared/utils/api/openapiRegistry.mjs';
 
 const CURRENT = 163;
@@ -35,6 +36,55 @@ function seedWar(season) {
     };
 }
 const list = (war) => projectWar(war, warRecord(war, CURRENT));
+
+// War 200 has only the bugs, with 100 points per sector. Times are minutes from its start.
+const START = 1_780_000_000;
+const snapshot = (minutes, points, status = 'active') => ({
+    time: START + minutes * 60,
+    data: [
+        { points, status },
+        { points: 0, status: 'hidden' },
+        { points: 0, status: 'hidden' },
+    ],
+});
+const battle = (type, event_id, region, from, to, status) => ({
+    type,
+    event_id,
+    region,
+    enemy: 0,
+    status,
+    start_time: START + from * 60,
+    end_time: START + to * 60,
+    points: status === 'success' ? 10 : 5,
+    points_max: 10,
+});
+const project = (snapshots, events) =>
+    projectWarDetails(
+        {
+            season: 200,
+            points_max: [1000, 1000, 1000],
+            started: START,
+            ended: snapshots.at(-1).time,
+            won: null,
+            step: 900,
+            has_statistics: false,
+            events,
+        },
+        { snapshots, statistics: [], progress: [] },
+        200,
+    );
+/** The sector and faction entries: type, sector, minute, accuracy, cause. */
+const changes = (snapshots, events) =>
+    project(snapshots, events)
+        .timeline.filter(({ type }) => /^(sector|faction)_/.test(type))
+        .map((e) => [
+            e.type,
+            e.sector,
+            (Date.parse(e.time) / 1000 - START) / 60,
+            e.accuracySeconds,
+            e.eventId,
+        ]);
+
 const typesOf = (timeline) => timeline.map((entry) => entry.type);
 
 describe('projectWar', () => {
@@ -115,71 +165,33 @@ describe('projectWarDetails', () => {
         const { war, details } = seedWar(159);
         const data = projectWarDetails(war, details, CURRENT);
         const attack = data.events.at(-1);
-        expect(attack).toMatchObject({ type: 'attack', status: 'lost' });
+        expect(attack).toMatchObject({
+            type: 'attack',
+            status: 'lost',
+            endsAt: data.endedAt,
+        });
         expect(data.timeline.findLast((e) => e.eventId === attack.id).time).toBe(
             data.endedAt,
         );
     });
 
-    test('the causes of a loss and of a defeat', () => {
-        const DAY = 1_780_000_000;
-        const snapshot = (minutes, points, status = 'active') => ({
-            time: DAY + minutes * 60,
-            data: [
-                { points, status },
-                { points: 0, status: 'hidden' },
-                { points: 0, status: 'hidden' },
-            ],
-        });
-        const battle = (type, event_id, region, from, to, status) => ({
-            type,
-            event_id,
-            region,
-            enemy: 0,
-            status,
-            start_time: DAY + from * 60,
-            end_time: DAY + to * 60,
-            points: status === 'success' ? 10 : 5,
-            points_max: 10,
-        });
-        const snapshots = [
-            snapshot(0, 1000),
-            snapshot(15, 900), // the attack on the homeworld failed
-            snapshot(30, 850), // a defend of sector 9 runs, and took points at once
-            snapshot(45, 860), // it was won
-            snapshot(60, 860),
-            snapshot(75, 905), // no battle
-            snapshot(90, 1000, 'defeated'),
-        ];
-        const war = {
-            season: 200,
-            points_max: [1000, 1000, 1000],
-            started: DAY,
-            ended: DAY + 90 * 60,
-            won: null,
-            step: 900,
-            has_statistics: true,
-            events: [
-                battle('attack', 1, 11, -60, 10, 'fail'),
-                battle('defend', 2, 9, 20, 40, 'success'),
-                battle('attack', 3, 11, 80, 85, 'success'),
-            ],
-        };
-        const { timeline } = projectWarDetails(
-            war,
-            { snapshots, statistics: [], progress: [] },
-            200,
+    test('a battle can end after the last snapshot of a running war', () => {
+        const data = project(
+            [snapshot(0, 500)],
+            [battle('defend', 1, 5, -30, 5, 'fail')],
         );
-        expect(
-            timeline
-                .filter(({ type }) => /^(sector|faction)_/.test(type))
-                .map((e) => [e.type, e.sector, e.accuracySeconds, e.eventId]),
-        ).toEqual([
-            ['sector_lost', 10, 0, 'attack-1'],
-            ['sector_lost', 9, 0, 'defend-2'],
-            ['sector_captured', 9, 900, null],
-            ['faction_defeated', undefined, 0, 'attack-3'],
-        ]);
+        expect(data.timeline.find((e) => e.type === 'event_lost').time).toBe(
+            data.events[0].endsAt,
+        );
+        expect(data.events[0].endsAt).toBe(isoTime(START + 5 * 60));
+    });
+
+    test('a front past the maximum is at the homeworld (4 old wars)', () => {
+        const [bugs] = project([snapshot(0, 1600)], []).factions;
+        expect(bugs).toMatchObject({
+            sectorsHeld: 10,
+            front: { sector: 11, percent: 0 },
+        });
     });
 
     test('statistics and progress, and null without them', () => {
@@ -220,5 +232,78 @@ describe('projectWarDetails', () => {
         ]);
         expect(data.events[1].id).toBe(`${second.type}-${second.event_id}`);
         expect(data.events[1].progress).toBeNull();
+    });
+});
+
+describe('the causes in the timeline', () => {
+    test('a failed attack, a won defend, no battle, and a capture', () => {
+        expect(
+            changes(
+                [
+                    snapshot(0, 1000),
+                    snapshot(15, 900), // the attack on the homeworld failed
+                    snapshot(30, 850), // a defend of sector 9 runs, and took points at once
+                    snapshot(45, 860), // it was won
+                    snapshot(60, 860),
+                    snapshot(75, 905), // no battle
+                    snapshot(90, 1000, 'defeated'),
+                ],
+                [
+                    battle('attack', 1, 11, -60, 10, 'fail'),
+                    battle('defend', 2, 9, 20, 40, 'success'),
+                    battle('attack', 3, 11, 80, 85, 'success'),
+                ],
+            ),
+        ).toEqual([
+            ['sector_lost', 10, 10, 0, 'attack-1'],
+            ['sector_lost', 9, 40, 0, 'defend-2'],
+            ['sector_captured', 9, 75, 900, null],
+            ['faction_defeated', undefined, 85, 0, 'attack-3'],
+        ]);
+    });
+
+    test('a won defend hides a later loss for one snapshot', () => {
+        expect(
+            changes(
+                [
+                    snapshot(-100, 900),
+                    snapshot(0, 900),
+                    snapshot(100, 750),
+                    snapshot(200, 750),
+                ],
+                [
+                    battle('defend', 1, 9, -10, 10, 'success'),
+                    battle('defend', 2, 8, 20, 29, 'fail'),
+                ],
+            ),
+        ).toEqual([
+            ['sector_lost', 9, 10, 0, 'defend-1'],
+            ['sector_lost', 8, 29, 0, 'defend-2'],
+        ]);
+    });
+
+    test('a sector never falls after the one behind it', () => {
+        expect(
+            changes(
+                [snapshot(0, 800), snapshot(100, 650)],
+                [
+                    battle('defend', 1, 8, 1, 10, 'fail'),
+                    battle('defend', 2, 7, 11, 20, 'fail'),
+                    battle('defend', 3, 8, 40, 50, 'fail'),
+                ],
+            ),
+        ).toEqual([
+            ['sector_lost', 8, 10, 0, 'defend-1'],
+            ['sector_lost', 7, 20, 0, 'defend-2'],
+        ]);
+    });
+
+    test('a battle without a result is not a cause', () => {
+        expect(
+            changes(
+                [snapshot(0, 1000), snapshot(15, 950)],
+                [battle('attack', 1, 11, -60, 10, 'active')],
+            ),
+        ).toEqual([['sector_lost', 10, 15, 900, null]]);
     });
 });
