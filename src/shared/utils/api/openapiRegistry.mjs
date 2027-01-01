@@ -348,6 +348,93 @@ registry.registerPath({
     },
 });
 
+const mapSectorStatus = z.enum(['captured', 'in_progress', 'lost', 'absent']).openapi({
+    description:
+        'captured: the Helldivers hold it. absent: the faction is not in the war yet.',
+});
+const activeEventId = z
+    .string()
+    .nullable()
+    .openapi({ description: 'The battle that runs here; null if there is none.' });
+const WarFrontSchema = z
+    .object({
+        status: z.enum(['hidden', 'active', 'defeated']).openapi({
+            description: 'hidden: the faction is not in the war yet.',
+        }),
+        sectorsHeld: z.number().nullable().openapi({
+            description:
+                'Sectors that the Helldivers hold; null while hidden. 0 while this faction attacks Super Earth.',
+        }),
+        sectors: z
+            .array(
+                z.object({
+                    sector: sectorField,
+                    name: z.string(),
+                    capital: z.string(),
+                    status: mapSectorStatus,
+                    percent: z.number().nullable().openapi({
+                        description:
+                            'Null for a past attack on the homeworld: `progress` in `/api/h1/wars/{war}` can have its points.',
+                    }),
+                    eventId: activeEventId,
+                }),
+            )
+            .openapi({ description: 'Sectors 1 to 10, then the homeworld (11).' }),
+    })
+    .openapi('WarFront');
+
+export const WarMapSchema = z
+    .object({
+        war: z.number().openapi({ description: 'War number.', example: 160 }),
+        at: timeField('The moment that the map shows.'),
+        basedOn: z
+            .object({
+                before: timeField('Stored moment at or before `at`.'),
+                after: timeField(
+                    'Stored moment after `at`; null if there is none.',
+                ).nullable(),
+            })
+            .openapi({
+                description:
+                    'The map between two stored moments is calculated. The closer they are, the better it is.',
+            }),
+        fronts: z.object({
+            bugs: WarFrontSchema,
+            cyborgs: WarFrontSchema,
+            illuminate: WarFrontSchema,
+        }),
+        superEarth: z.object({
+            status: z
+                .enum(['captured', 'lost'])
+                .openapi({ description: 'lost: Super Earth fell, and so the war.' }),
+            eventId: activeEventId,
+        }),
+    })
+    .openapi('WarMap');
+
+registry.registerPath({
+    method: 'get',
+    path: '/api/h1/map',
+    security: [{ [bearerKey.name]: [] }],
+    summary: 'The map now, or at any past moment',
+    description:
+        'Each sector of each faction, and the battles that run. The moment alone says which war it is. Between two wars, it is the end of the earlier one. 120 requests per minute for each key.',
+    request: {
+        query: z.object({
+            at: z.string().optional().openapi({
+                description:
+                    'A past moment in UTC: a date (its start) or a time. Without it, the last stored moment.',
+                example: '2026-08-15T12:00:00Z',
+            }),
+        }),
+    },
+    responses: {
+        200: jsonOk('The map.', z.object({ data: WarMapSchema })),
+        ...publicErrors,
+        404: publicErrorOf('The moment is before the first war.'),
+    },
+});
+
 // /api/h1/campaign - GET (deprecated)
 registry.registerPath({
     method: 'get',

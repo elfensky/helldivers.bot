@@ -22,7 +22,7 @@ describe('generateOpenApiSpec', () => {
         expect(spec.paths).toHaveProperty(['/api/h1/wars/{war}']);
     });
 
-    test.each(['/api/h1/wars', '/api/h1/wars/{war}'])(
+    test.each(['/api/h1/wars', '/api/h1/wars/{war}', '/api/h1/map'])(
         '%s needs a key and names each answer of publicApi.mjs',
         (path) => {
             expect(spec.paths[path].get.security).toEqual([{ apiKey: [] }]);

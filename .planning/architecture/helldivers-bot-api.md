@@ -27,6 +27,7 @@ not hold yet backfills it through the update pipeline's `updateSeason()`.
 | `src/app/api/h1/campaign/route.js` | none | Deprecated read of campaign data for one season or the latest; replaced by `/api/v1/h1/status` and `/stats` |
 | `src/app/api/h1/rebroadcast/route.js` | API key + rate limit (per key) | HD1-API drop-in (POST, form `action`): HD1 wire format rebuilt from `h1_*` rows (`src/db/queries/rebroadcast.mjs`) |
 | `src/app/api/h1/wars/route.js`, `src/app/api/h1/wars/[war]/route.js` | API key + rate limit (per key) | The war archive: all wars, or one war with its battles and timeline. First step of the redesign that replaces `/api/v1` (`docs/superpowers/specs/2027-01-01-api-redesign-design.md`) |
+| `src/app/api/h1/map/route.js` | API key + rate limit (per key) | The map now or at any past moment, from the two snapshots around it. Second step of the redesign |
 | `src/app/api/v1/h1/{map,season,stats,status}/route.js` | API key + rate limit (per IP) | Public versioned API; each route has a co-located `*Projection.mjs` shaping the wire response; OpenAPI via `@asteasolutions/zod-to-openapi` |
 | `src/app/api/notifications/subscribe/route.js` | same-origin check + rate limit | Web-push subscribe (POST) and unsubscribe (DELETE) |
 | `src/app/api/auth/[...all]/route.js` | — | BetterAuth catch-all (503 when auth is disabled) |
