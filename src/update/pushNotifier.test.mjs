@@ -62,9 +62,9 @@ describe('buildPayload', () => {
         expect(payload.icon).toBe('/icons/superearth.webp');
     });
 
-    test('includes badge as favicon PNG', () => {
+    test('includes the one-color badge for the Android status bar', () => {
         const payload = JSON.parse(buildPayload(bugAttackStarted));
-        expect(payload.badge).toBe('/favicons/favicon-96x96.png');
+        expect(payload.badge).toBe('/favicons/badge-96x96.png');
     });
 
     test('includes tag based on event_id', () => {

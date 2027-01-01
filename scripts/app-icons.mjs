@@ -33,6 +33,24 @@ await write('public/favicons/web-app-manifest-512x512.png', 512, 512, 512 * 0.68
 await write('public/favicons/web-app-manifest-192x192.png', 192, 192, 192 * 0.68);
 await write('src/app/apple-icon.png', 180, 180, 180 * 0.68);
 
+// The Android status bar uses only the transparency of the badge and paints it in one color. So the black
+// outlines must be transparent, or the logo becomes a solid blob.
+const { data, info } = await sharp(logo)
+    .resize(96, 96, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+for (let i = 0; i < data.length; i += 4) {
+    const brightness = Math.max(data[i], data[i + 1], data[i + 2]);
+    data[i + 3] = Math.round(
+        data[i + 3] * Math.min(1, Math.max(0, (brightness - 60) / 80)),
+    );
+    data.fill(255, i, i + 3);
+}
+await sharp(data, { raw: info })
+    .png({ compressionLevel: 9 })
+    .toFile(path.join(ROOT, 'public/favicons/badge-96x96.png'));
+
 for (const screen of SPLASH_SCREENS) {
     const [width, height, ratio] = screen;
     // 128 CSS pixels: the same size on a phone and on a tablet.

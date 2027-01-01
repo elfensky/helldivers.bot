@@ -15,7 +15,7 @@ vi.mock('@/update/pushNotifier', () => ({
             title: 'Test Region under attack',
             body: 'Defend event started',
             icon: '/icons/faction0.webp',
-            badge: '/favicons/favicon-96x96.png',
+            badge: '/favicons/badge-96x96.png',
             tag: 'event-test',
             renotify: true,
         }),

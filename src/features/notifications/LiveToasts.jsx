@@ -14,6 +14,8 @@ import { showEventToast, toastLabel } from '@/features/notifications/EventToast'
 
 function showWebNotification(message, event) {
     if (typeof Notification === 'undefined') return;
+    // Push delivers the same alert, and `new Notification()` throws in Chrome on Android.
+    if ('PushManager' in window) return;
     if (Notification.permission !== 'granted') return;
     if (!document.hidden) return;
 

@@ -97,7 +97,7 @@ self.addEventListener('push', (event) => {
         }
 
         // Validate badge is same-origin (same pattern as icon)
-        let badge = '/favicons/favicon-96x96.png';
+        let badge = '/favicons/badge-96x96.png';
         if (payload.badge && typeof payload.badge === 'string') {
             if (payload.badge.startsWith('/') && !payload.badge.startsWith('//')) {
                 badge = payload.badge;
