@@ -12,25 +12,21 @@ const MAX_INT4 = 2_147_483_647;
  *   the stored war before `current`, which is not always one less. null if no such war is stored.
  */
 export async function getWarVersion(war = null) {
-    const stamped = { last_updated: { not: null } };
-    const [[newest, previous = newest], row] = await Promise.all([
-        db.h1_season.findMany({
-            where: stamped,
-            orderBy: { season: 'desc' },
-            take: 2,
-            select: { season: true },
-        }),
-        db.h1_season.findFirst({
-            where: war === null ? stamped : { ...stamped, season: war },
-            orderBy: { last_updated: 'desc' },
-            select: { last_updated: true },
-        }),
-    ]);
-    if (!newest || !row?.last_updated) return null;
+    // One query for the few rows of this table: with two, a war stored between them can be
+    // newer than the newest war.
+    const wars = await db.h1_season.findMany({
+        where: { last_updated: { not: null } },
+        orderBy: { season: 'desc' },
+        select: { season: true, last_updated: true },
+    });
+    const writes = wars
+        .filter(({ season }) => war === null || season === war)
+        .map((row) => Number(row.last_updated));
+    if (writes.length === 0) return null;
     return {
-        current: newest.season,
-        previous: previous.season,
-        updatedAt: row.last_updated,
+        current: wars[0].season,
+        previous: (wars[1] ?? wars[0]).season,
+        updatedAt: new Date(Math.max(...writes)),
     };
 }
 

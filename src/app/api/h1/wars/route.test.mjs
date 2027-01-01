@@ -70,5 +70,25 @@ describe('GET /api/h1/wars/{war}', () => {
         });
         const { data } = await (await one({ war: 164 })).read();
         expect(data.factions).toHaveLength(3);
+        expect(data.timeline[0].time).toBe(data.startedAt);
+    });
+
+    test('a poll between the two queries does not remove the end of a won war', async () => {
+        const [first, closing, late] = [0, 900, 920].map((s) => 1_780_000_000 + s);
+        const defeated = [0, 1, 2].map(() => ({ points: 1000, status: 'defeated' }));
+        getWarVersion.mockResolvedValue(version(164, 163));
+        getWars.mockResolvedValue([{ ...row(164), ended: closing, won: closing }]);
+        getWarDetails.mockResolvedValue({
+            snapshots: [snapshot(first), { time: late, data: defeated }],
+            statistics: [],
+            progress: [],
+        });
+        const { data } = await (await one({ war: 164 })).read();
+        expect(data.status).toBe('won');
+        expect(data.factions.map((f) => f.status)).toEqual(Array(3).fill('defeated'));
+        expect(data.timeline.at(-1)).toMatchObject({
+            type: 'war_won',
+            time: data.endedAt,
+        });
     });
 });
