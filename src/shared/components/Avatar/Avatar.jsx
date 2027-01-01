@@ -23,16 +23,20 @@ export default function Avatar({ srcs, name, size, className = '', priority = fa
             <span
                 role="img"
                 aria-label={label}
-                className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white select-none ${className}`}
+                className={`inline-block shrink-0 rounded-full font-semibold text-white select-none ${className}`}
                 style={{
                     width: size,
                     height: size,
-                    fontSize: size * 0.42,
-                    lineHeight: 1,
                     backgroundColor: getAvatarColor(name),
                 }}
             >
-                {getInitials(name)}
+                {/* SVG text: a browser rounds the line box of small HTML text, so it sits too high. */}
+                <svg viewBox="0 0 100 100" className="size-full fill-current">
+                    {/* dy is half the height of a capital in Inter and Arial. */}
+                    <text x="50" y="50" dy="0.36em" fontSize="42" textAnchor="middle">
+                        {getInitials(name)}
+                    </text>
+                </svg>
             </span>
         );
     }

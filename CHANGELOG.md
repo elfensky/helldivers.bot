@@ -5,6 +5,26 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
+## Unreleased
+
+- **New:** On a phone, you can sign in from the header. Tap the person icon.
+- **Better:** The bar at the bottom of a phone has a clear icon for each page.
+- **Fixed:** The initials in a profile picture are in the middle of the circle.
+
+<details>
+<summary>Technical notes</summary>
+
+### Changed
+
+- `SignIn`: an icon below 640px, text from there on. `Navigation` no longer hides the user section on a phone.
+- `BottomNav`: line icons above the labels. The status dot is the centre of the Live icon.
+
+### Fixed
+
+- `Avatar`: the initials are SVG text. As HTML text, they were 1 to 1.5px too high at 24px.
+
+</details>
+
 ## 0.106.1 - 2027-01-01
 
 - **Fixed:** The steps to add the site to your Home Screen now match the current Safari on an iPhone. Share is in the
