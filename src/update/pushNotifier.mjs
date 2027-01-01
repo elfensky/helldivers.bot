@@ -44,7 +44,7 @@ export function buildPayload(change) {
     return JSON.stringify({
         ...changeText(change),
         icon: (enemy !== null && factions[enemy]?.icon) || '/icons/superearth.webp',
-        badge: '/favicons/favicon-96x96.png',
+        badge: '/favicons/badge-96x96.png',
         ...(tag && { tag, renotify: true }),
     });
 }

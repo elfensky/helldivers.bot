@@ -395,6 +395,33 @@ describe('LiveToasts — Web Notification side effect (leader tab only)', () => 
         expect(options.badge).toBe('/icon.svg');
     });
 
+    test('browser with push → no Web Notification, because push delivers the same alert', async () => {
+        const NotificationCtor = vi.fn();
+        globalThis.Notification = NotificationCtor;
+        globalThis.Notification.permission = 'granted';
+        Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+        vi.stubGlobal('PushManager', class {});
+
+        const { rerender } = render(
+            <LiveToasts data={{ events: [] }} prevData={null} isLeader={true} />,
+        );
+        await act(async () => await flush());
+
+        detectChangesMock.mockReturnValue([
+            { event: activeEvent(1, { status: 'success' }), kind: 'event_won' },
+        ]);
+        rerender(
+            <LiveToasts
+                data={{ events: [activeEvent(1, { status: 'success' })] }}
+                prevData={{ events: [activeEvent(1)] }}
+                isLeader={true}
+            />,
+        );
+        vi.unstubAllGlobals();
+
+        expect(NotificationCtor).not.toHaveBeenCalled();
+    });
+
     test('leader=false → no Web Notification even on transition', async () => {
         const NotificationCtor = vi.fn();
         globalThis.Notification = NotificationCtor;

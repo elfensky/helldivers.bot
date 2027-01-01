@@ -13,12 +13,14 @@ has no tag.
   shows how to use it with a free key.
 - **Better:** The bar at the bottom of a phone has a clear icon for each page.
 - **Better:** The API page says which endpoints go away, and what the rebroadcast leaves out of the official data.
-- **Fixed:** The initials in a profile picture are in the middle of the circle.
 - **Better:** The installed app is now called "Hellbot", and its icon has a solid background. An app that you installed
   before can keep the old name and icon until you install it again.
+- **Better:** The steps for an iPhone now show the address bar and the buttons as they look in Safari.
+- **Fixed:** The initials in a profile picture are in the middle of the circle.
 - **Fixed:** On an iPhone or iPad, the installed app opens with the logo on a dark screen. Before, the screen was black and
   then white.
-- **Better:** The steps for an iPhone now show the address bar and the buttons as they look in Safari.
+- **Fixed:** On Android, the small icon of a notification in the status bar shows the logo. Before, it was a white blob.
+- **Fixed:** You no longer get the same alert twice when the site is open in a hidden tab.
 
 <details>
 <summary>Technical notes</summary>
@@ -48,6 +50,10 @@ has no tag.
 ### Fixed
 
 - `Avatar`: the initials are SVG text. As HTML text, they were 1 to 1.5px too high at 24px.
+- `badge-96x96.png` replaces `favicon-96x96.png` as the badge of a push. Android uses only the alpha channel, so the black
+  outlines of the logo are transparent in it.
+- `LiveToasts`: no `new Notification()` in a browser with push. Chrome on Android throws there, and elsewhere the alert
+  came twice.
 
 </details>
 
