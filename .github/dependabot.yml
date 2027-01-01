@@ -38,6 +38,10 @@ updates:
           - dependency-name: 'typescript'
             update-types:
                 - 'version-update:semver-major'
+          # Prisma 8 has no `prisma generate`, no @prisma/client and no @prisma/adapter-pg: a migration, not a bump
+          - dependency-name: 'prisma'
+            update-types:
+                - 'version-update:semver-major'
 
       # Limit open PRs to avoid overwhelming
       open-pull-requests-limit: 10
@@ -71,6 +75,11 @@ updates:
               update-types:
                   - 'minor'
                   - 'patch'
+      ignore:
+          # v4 is an unreleased draft without an action.yml; a bump to it broke the Pagespeed job twice
+          - dependency-name: 'lowlighter/metrics'
+            update-types:
+                - 'version-update:semver-major'
       labels:
           - 'dependencies'
           - 'github-actions'
