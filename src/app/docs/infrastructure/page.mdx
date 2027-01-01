@@ -607,18 +607,16 @@ The app is an installable Progressive Web App. PWA assets are static files that 
 
 Source: `public/site.webmanifest` (a static file, served at `/site.webmanifest`)
 
-Linked in `<head>` via `metadata.manifest` in `src/app/layout.jsx`. Contains the name and short name "Hellbot" (iOS reads the same name from `appleWebApp.title`), a description, `start_url`, `scope`, `orientation: portrait`, `display: standalone`, theme and background colors, and two icons in `public/favicons/` with `purpose: "any maskable"`. These icons and `src/app/apple-icon.png` have a solid `#1c1b1b` background, because phones fill a transparent one with their own color.
+Linked in `<head>` via `metadata.manifest` in `src/app/layout.jsx`. Contains the name and short name "Hellbot" (iOS takes the name from there too), a description, `start_url`, `scope`, `orientation: portrait`, `display: standalone`, theme and background colors, and two icons in `public/favicons/` with `purpose: "any maskable"`. These icons and `src/app/apple-icon.png` have a solid `#1c1b1b` background, because phones fill a transparent one with their own color.
 
 ### iOS Splash Screens
 
-20 portrait PNG images in `public/splash/` covering all current iPhone and iPad device sizes. Generated once via `npx pwa-asset-generator` with solid `#282828` background + centered logo. Linked via `<link rel="apple-touch-startup-image">` tags with device-specific media queries in `layout.jsx`.
+24 portrait PNG images in `public/splash/`, one for each screen size of an iPhone or iPad, with the logo on `#1c1b1b`. The sizes are in `src/app/splashScreens.mjs`, and `layout.jsx` makes a `<link rel="apple-touch-startup-image">` with a media query for each one. iOS shows them only when the page also has the `apple-mobile-web-app-capable` tag, which Next.js does not write by itself (`metadata.other`).
 
-To regenerate after logo changes:
+To make the icons and the start screens again after a change of the logo or the sizes:
 
 ```bash
-npx pwa-asset-generator public/images/logo_square.png public/splash \
-  --splash-only --background "#282828" --padding "30%" --type png
-# Then delete landscape images (width > height) since orientation is portrait-only
+node scripts/app-icons.mjs
 ```
 
 ### Cache Headers (next.config.mjs)

@@ -241,43 +241,17 @@ export default function InstallCard({ isRequested, onClose }) {
                         <li className={STEP}>
                             <span className={STEP_NUMBER}>3</span>
                             <span>Tap</span>
-                            <span>
-                                <b className={IOS_ROW}>
-                                    <svg
-                                        viewBox="0 0 20 20"
-                                        aria-hidden="true"
-                                        className={ICON}
-                                    >
-                                        <path d="M10 6.4v7.2M6.4 10h7.2" />
-                                        <rect
-                                            x="3"
-                                            y="3"
-                                            width="14"
-                                            height="14"
-                                            rx="3.7"
-                                        />
-                                    </svg>
-                                    Add to Home Screen
-                                </b>
-                                <span className="mt-1.5 flex items-center gap-1.5">
-                                    Not there? First tap
-                                    <svg
-                                        viewBox="0 0 24 24"
-                                        aria-hidden="true"
-                                        className="size-6 shrink-0 fill-none stroke-white stroke-[1.6]"
-                                    >
-                                        <circle
-                                            cx="12"
-                                            cy="12"
-                                            r="12"
-                                            fill="#48484a"
-                                            stroke="none"
-                                        />
-                                        <path d="M7.5 10.2 12 14.4l4.5-4.2" />
-                                    </svg>
-                                    <b>View More</b>
-                                </span>
-                            </span>
+                            <b className={IOS_ROW}>
+                                <svg
+                                    viewBox="0 0 20 20"
+                                    aria-hidden="true"
+                                    className={ICON}
+                                >
+                                    <path d="M10 6.4v7.2M6.4 10h7.2" />
+                                    <rect x="3" y="3" width="14" height="14" rx="3.7" />
+                                </svg>
+                                Add to Home Screen
+                            </b>
                         </li>
                         <li className={STEP}>
                             <span className={STEP_NUMBER}>4</span>
