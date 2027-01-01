@@ -21,14 +21,14 @@
 .bottom-nav-tab {
     flex: 1;
     display: flex;
-    flex-direction: row;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 4px;
     color: var(--color-text-muted);
     text-decoration: none;
     font-family: var(--font-body);
-    font-size: var(--text-small);
+    font-size: 0.6875rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     border-top: 2px solid transparent;
@@ -40,9 +40,20 @@
     border-top-color: var(--color-primary);
 }
 
+/* The dot of Live lies on the centre of its icon. */
 .bottom-nav-icon {
-    font-size: var(--text-small);
-    line-height: 1;
+    display: grid;
+    place-items: center;
+}
+.bottom-nav-icon > * {
+    grid-area: 1 / 1;
+}
+.bottom-nav-icon svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
 }
 .bottom-nav-label {
     line-height: 1;

@@ -60,6 +60,15 @@
     animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
+/* On a phone, the sign-in icon or the picture takes its place: both are 24px. */
+@media (max-width: 639px) {
+    .user-section-skeleton {
+        height: 1.5rem;
+        width: 1.5rem;
+        border-radius: 50%;
+    }
+}
+
 .user-section-wrapper {
     transition: width 0.25s ease;
 }

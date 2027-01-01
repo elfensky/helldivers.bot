@@ -56,6 +56,12 @@ describe('BottomNav', () => {
             expect(screen.getByRole('link', { name })).toBeInTheDocument();
     });
 
+    test('each link has an icon', () => {
+        render(<BottomNav />);
+        for (const link of screen.getAllByRole('link'))
+            expect(link.querySelector('svg')).toBeInTheDocument();
+    });
+
     test('only the link of the current page is marked as current', () => {
         vi.mocked(usePathname).mockReturnValue('/stats');
         render(<BottomNav />);

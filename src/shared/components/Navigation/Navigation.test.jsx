@@ -92,6 +92,13 @@ describe('Navigation — UserSection auth gate', () => {
         expect(screen.queryByTestId('user-section-stub')).not.toBeInTheDocument();
     });
 
+    test('a phone shows the user section too, so a visitor can sign in there', () => {
+        vi.stubEnv('BETTER_AUTH_SECRET', 'test-secret');
+        render(<Navigation />);
+        const wrapper = screen.getByTestId('user-section-stub').parentElement;
+        expect(wrapper).not.toHaveClass('hidden');
+    });
+
     test('UserSection sits inside a Suspense boundary (wrapper class present)', () => {
         vi.stubEnv('BETTER_AUTH_SECRET', 'test-secret');
         const { container } = render(<Navigation />);
