@@ -137,6 +137,24 @@ describe('seasonRecord on the current war', () => {
 });
 
 describe('seasonRecord on missing data', () => {
+    test('Super Earth can fall after the last snapshot', () => {
+        const start_time = 1_780_000_060;
+        const end_time = 1_780_000_300;
+        const lost = { type: 'defend', region: 0, enemy: 0, status: 'fail' };
+        const record = seasonRecord(
+            {
+                events: [
+                    { ...lost, start_time, end_time },
+                    // The end of the war closed this attack, so its end time is only planned.
+                    { ...lost, type: 'attack', region: 11, start_time: 1, end_time: 2e9 },
+                ],
+                snapshots: [{ time: 1_780_000_000, data: [] }],
+            },
+            { isCurrent: true },
+        );
+        expect(record).toMatchObject({ outcome: 'defeat', end: end_time });
+    });
+
     test('returns an empty record without data', () => {
         expect(seasonRecord(null)).toEqual({
             outcome: null,

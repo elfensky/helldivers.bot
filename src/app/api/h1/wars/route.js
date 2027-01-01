@@ -14,7 +14,8 @@ export const GET = publicGet({
             changing: true,
             read: async () => {
                 const wars = await getWars();
-                const current = wars[0]?.season;
+                // The newest war can lack a complete snapshot, or be newer than the version.
+                const current = Math.max(version?.current ?? 0, wars[0]?.season ?? 0);
                 return { data: wars.map((w) => projectWar(w, warRecord(w, current))) };
             },
         };

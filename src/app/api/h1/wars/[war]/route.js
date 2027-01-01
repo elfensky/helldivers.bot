@@ -20,7 +20,7 @@ export const GET = publicGet({
         return {
             version,
             // The worker writes the last data of a war after the next one starts.
-            changing: war >= version.current - 1,
+            changing: war >= version.previous,
             read: async () => {
                 const [[row], details] = await Promise.all([
                     getWars(war),

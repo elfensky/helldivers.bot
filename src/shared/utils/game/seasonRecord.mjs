@@ -56,7 +56,15 @@ export function seasonRecord(data, { isCurrent = false } = {}) {
     const last = snapshots[snapshots.length - 1];
     const result = getWarOutcome(data, { isCurrent });
     const lastBattle = events.reduce((m, e) => Math.max(m, e.end_time ?? 0), 0);
-    const end = last?.time ?? (lastBattle || null);
+    // Super Earth can fall after the last stored snapshot. A faction names the battle it lost.
+    const fall =
+        result?.outcome === 'defeat' && result.faction !== null ?
+            events.reduce(
+                (m, e) => (e.region === 0 ? Math.max(m, e.end_time ?? 0) : m),
+                0,
+            )
+        :   0;
+    const end = last ? Math.max(last.time, fall) : lastBattle || null;
     const start = data?.war_start ?? null;
 
     return {
