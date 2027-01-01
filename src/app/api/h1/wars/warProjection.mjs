@@ -172,8 +172,10 @@ export function projectFactions({ snapshots, pointsMax, events, statistics }) {
 export function projectWarDetails(war, details, current) {
     const record = warRecord(war, current);
     const end = record.end ?? war.ended;
-    // The poller can store one more snapshot after a won war (war 162).
-    const snapshots = details.snapshots.filter((s) => s.time <= end);
+    // The poller can store one more snapshot after a won war (war 162). Only then: a poll between
+    // the two queries moves the last snapshot of a running war past its end.
+    const snapshots =
+        war.won ? details.snapshots.filter((s) => s.time <= end) : details.snapshots;
     // An attack that the end of the war closed has a later end time (wars 107 and 159).
     const events =
         record.outcome === 'running' ?

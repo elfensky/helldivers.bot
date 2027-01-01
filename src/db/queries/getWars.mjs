@@ -4,18 +4,20 @@ import { groupBy } from '@/shared/utils/groupBy.mjs';
 const MAX_INT4 = 2_147_483_647;
 
 /**
- * What an ETag needs, without the data: the newest war and the last write to the requested
+ * What an ETag needs, without the data: the two newest wars and the last write to the requested
  * wars. A season without `last_updated` is an import that did not finish, so it does not exist.
  *
  * @param {number | null} [war] - War number, or null for all wars.
- * @returns {Promise<{ current: number, updatedAt: Date } | null>} null if no such war is stored.
+ * @returns {Promise<{ current: number, previous: number, updatedAt: Date } | null>} `previous` is
+ *   the stored war before `current`, which is not always one less. null if no such war is stored.
  */
 export async function getWarVersion(war = null) {
     const stamped = { last_updated: { not: null } };
-    const [newest, row] = await Promise.all([
-        db.h1_season.findFirst({
+    const [[newest, previous = newest], row] = await Promise.all([
+        db.h1_season.findMany({
             where: stamped,
             orderBy: { season: 'desc' },
+            take: 2,
             select: { season: true },
         }),
         db.h1_season.findFirst({
@@ -25,7 +27,11 @@ export async function getWarVersion(war = null) {
         }),
     ]);
     if (!newest || !row?.last_updated) return null;
-    return { current: newest.season, updatedAt: row.last_updated };
+    return {
+        current: newest.season,
+        previous: previous.season,
+        updatedAt: row.last_updated,
+    };
 }
 
 /**
@@ -97,10 +103,10 @@ export async function getWars(war = null) {
  * @param {number} war - War number.
  * @returns {Promise<{
  *   snapshots: Array<{ time: number, data: Array<{ points: number, status: string }> }>,
- *   statistics: object[],
+ *   statistics: any[],
  *   progress: Array<{ type: string, event_id: number, time: number, points: number }>,
  * }>} `snapshots` has one entry for each stored moment, indexed by enemy id. `statistics` has
- *   the newest rows first.
+ *   the newest row of each faction.
  */
 export async function getWarDetails(war) {
     const [rows, statistics, progress] = await Promise.all([
@@ -115,12 +121,18 @@ export async function getWarDetails(war) {
             HAVING count(*) = 3
             ORDER BY bucket
         `,
-        // Two buckets: a poll writes the factions one by one, so the newest can be incomplete.
-        db.h1_statistic.findMany({
-            where: { season: war },
-            orderBy: [{ bucket: 'desc' }, { enemy: 'asc' }],
-            take: 6,
-        }),
+        // For each faction apart: a poll writes them one by one, so the newest bucket can be
+        // incomplete. LATERAL, because DISTINCT ON reads all rows of the war.
+        db.$queryRaw`
+            SELECT s.*
+            FROM (VALUES (0), (1), (2)) f (enemy)
+            CROSS JOIN LATERAL (
+              SELECT * FROM h1_statistic
+              WHERE season = ${war} AND enemy = f.enemy
+              ORDER BY bucket DESC
+              LIMIT 1
+            ) s
+        `,
         db.h1_event_progress.findMany({
             where: { linked_event: { season: war } },
             orderBy: { bucket: 'asc' },
