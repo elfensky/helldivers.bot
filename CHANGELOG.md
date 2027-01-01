@@ -5,6 +5,30 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
+## Unreleased
+
+- **Fixed:** The steps to add the site to your Home Screen now match the current Safari on an iPhone. Share is in the
+  menu left of the address.
+
+<details>
+<summary>Technical notes</summary>
+
+### Changed
+
+- `InstallCard`: the steps for iOS 27 (page menu, Share, "View More"), and a hint for other layouts and iOS 26. The FAQ
+  has the same steps.
+- Every dependency is at its latest version that needs no migration: `@mdx-js/*` 3.2.0, `@sentry/nextjs` 11.30.0,
+  `eslint-config-prettier` 10.3.0, `eslint-plugin-jsdoc` 65.12.2, `minimatch` 11.0.33 and the indirect packages.
+- The `glob` override is now 15. Its security fix exists only there, and `npm audit` reports 0 problems.
+- Dependabot no longer offers Prisma 8. It needs a migration, and `better-auth` accepts 7 at most.
+
+### Fixed
+
+- The weekly Pagespeed job runs `lowlighter/metrics` v3.34 again. A group update had moved it to an unreleased v4
+  without an `action.yml`. Dependabot now ignores that major version.
+
+</details>
+
 ## 0.106.0 - 2027-01-01
 
 - **New:** From your second visit on, the live page offers to install the site as an app, in Chrome, in Edge and on an
@@ -1304,7 +1328,7 @@ No change that a visitor sees.
 
 - **Relicensed MIT → AGPL-3.0-only.** This repo is a network-served proxy API,
   which is the one case where the choice changes anything. GPL's copyleft
-  triggers on *distribution*, so someone running a fork as a hosted API
+  triggers on _distribution_, so someone running a fork as a hosted API
   distributes nothing and owes nothing; MIT is the same but more permissive.
   AGPL §13 closes it — run a modified version and let people interact with it
   over a network, and you must offer them the source. Everything through
@@ -1349,8 +1373,7 @@ No change that a visitor sees.
   repository name that no longer resolves, and the "Build" badge additionally
   filtered on `?branch=main` for a workflow that only ever runs on `develop`.
   Repointed, plus a CI badge that was missing entirely. The wakapi time badge was
-  reading a stale pre-rename project slug frozen at 96 hours; the live one reads
-  299.
+  reading a stale pre-rename project slug frozen at 96 hours; the live one reads 299.
 
 ### Changed
 
@@ -1424,22 +1447,22 @@ No change that a visitor sees.
   numbers match, seed everything when they don't — which is wrong in both
   directions.
 
-  It **re-seeded everything on any mismatch**. The weekly seed-refresh workflow
-  added in v0.90.7 exists to add newly-finished seasons, so its normal output
-  (one more file) meant rewriting the 159 seasons already present. Confirmed
-  against the local database, which holds 160 seasons — 159 seeded plus season
-  160 from the live worker — against 159 files: the old check re-seeded all 159
-  on every single run.
+    It **re-seeded everything on any mismatch**. The weekly seed-refresh workflow
+    added in v0.90.7 exists to add newly-finished seasons, so its normal output
+    (one more file) meant rewriting the 159 seasons already present. Confirmed
+    against the local database, which holds 160 seasons — 159 seeded plus season
+    160 from the live worker — against 159 files: the old check re-seeded all 159
+    on every single run.
 
-  It also **skipped when the numbers coincided**. A database with 158 seed
-  seasons plus two on-demand backfills counts 160 against 160 files, reports
-  "already seeded", and leaves two seed files unapplied.
+    It also **skipped when the numbers coincided**. A database with 158 seed
+    seasons plus two on-demand backfills counts 160 against 160 files, reports
+    "already seeded", and leaves two seed files unapplied.
 
-  Each filename's season is now compared against the seasons actually present
-  in `h1_season`, and only the missing ones run. A file whose name doesn't
-  encode a season is always seeded, since `seedSeason()` reads the number from
-  the file contents and skipping on a guess would silently drop data.
-  `FORCE_SEED=true` still re-seeds everything.
+    Each filename's season is now compared against the seasons actually present
+    in `h1_season`, and only the missing ones run. A file whose name doesn't
+    encode a season is always seeded, since `seedSeason()` reads the number from
+    the file contents and skipping on a guess would silently drop data.
+    `FORCE_SEED=true` still re-seeds everything.
 
 ### Changed
 
@@ -1462,17 +1485,17 @@ No change that a visitor sees.
   `ci.yml` runs on branches, not tags, so `release.docker.yml` fired the moment
   a tag landed with nothing re-checking what was being shipped. `main`'s branch
   protection requires the `Test & Build` check to merge, so a release normally
-  contains code that passed — *normally* being the gap, since a tag can be
+  contains code that passed — _normally_ being the gap, since a tag can be
   pushed at any commit: an older one, a hotfix merged with an admin override, a
   hand-moved tag. A `verify` job now runs lint, typecheck, unit tests and build
   against the tagged tree, and `build-app` and `build-migrate` both `needs:` it.
 
-  It duplicates `ci.yml`'s steps rather than sharing them via a `workflow_call`
-  reusable workflow. Extraction would rename the check from `Test & Build` to
-  `<caller> / Test & Build`, and `main`'s required status check matches that
-  exact string — every PR to `main` would block forever waiting for a check
-  that no longer reports. ~25 duplicated lines on a workflow that runs a few
-  times a year is the cheaper mistake.
+    It duplicates `ci.yml`'s steps rather than sharing them via a `workflow_call`
+    reusable workflow. Extraction would rename the check from `Test & Build` to
+    `<caller> / Test & Build`, and `main`'s required status check matches that
+    exact string — every PR to `main` would block forever waiting for a check
+    that no longer reports. ~25 duplicated lines on a workflow that runs a few
+    times a year is the cheaper mistake.
 
 ### Changed
 
@@ -1500,19 +1523,19 @@ No change that a visitor sees.
   was the only unguarded path. `release.docker.yml` is deliberately left alone:
   tags are cut from `main`, whose branch protection already requires that check.
 
-  Now `workflow_run: { workflows: [CI], types: [completed], branches: [develop] }`
-  with both entry jobs gated on `conclusion == 'success'` (or a deliberate
-  `workflow_dispatch`), and `needs:` propagating the skip downstream.
+    Now `workflow_run: { workflows: [CI], types: [completed], branches: [develop] }`
+    with both entry jobs gated on `conclusion == 'success'` (or a deliberate
+    `workflow_dispatch`), and `needs:` propagating the skip downstream.
 
-  Three details that make it correct rather than merely wired up: every
-  `checkout` pins `github.event.workflow_run.head_sha`, because a `workflow_run`
-  checkout otherwise defaults to the branch tip and a second merge landing
-  mid-run would build an image from code CI never saw; `dorny/paths-filter` is
-  replaced with `git diff --name-only HEAD^ HEAD` at `fetch-depth: 2`, since the
-  action derives its range from a push payload that a `workflow_run` event does
-  not carry (verified against three real commits); and `cleanup` no longer runs
-  on `!cancelled()` alone, which was **true** when its dependencies were
-  skipped.
+    Three details that make it correct rather than merely wired up: every
+    `checkout` pins `github.event.workflow_run.head_sha`, because a `workflow_run`
+    checkout otherwise defaults to the branch tip and a second merge landing
+    mid-run would build an image from code CI never saw; `dorny/paths-filter` is
+    replaced with `git diff --name-only HEAD^ HEAD` at `fetch-depth: 2`, since the
+    action derives its range from a push payload that a `workflow_run` event does
+    not carry (verified against three real commits); and `cleanup` no longer runs
+    on `!cancelled()` alone, which was **true** when its dependencies were
+    skipped.
 
 ### Changed
 
@@ -1542,13 +1565,13 @@ No change that a visitor sees.
   source for the strict one — the same reasoning that migrated the server-only
   `Map.groupBy` call site in #495 instead of exempting it.
 
-  Going repo-wide surfaced three violations, all in tests, none in shipped
-  code: `NotificationToggle.test.jsx` assigns and deletes `globalThis.
-  PushManager` to simulate a browser that has it, and `groupBy.test.mjs` uses
-  the built-in as the oracle its helper is diffed against. All three carry
-  inline `eslint-disable` comments with the reason at the point of use, rather
-  than a config-level exemption for `__tests__` — the exception stays visible
-  in the file that needs it, and the config keeps one answer for the repo.
+    Going repo-wide surfaced three violations, all in tests, none in shipped
+    code: `NotificationToggle.test.jsx` assigns and deletes `globalThis.
+PushManager` to simulate a browser that has it, and `groupBy.test.mjs` uses
+    the built-in as the oracle its helper is diffed against. All three carry
+    inline `eslint-disable` comments with the reason at the point of use, rather
+    than a config-level exemption for `__tests__` — the exception stays visible
+    in the file that needs it, and the config keeps one answer for the repo.
 
 </details>
 
@@ -1572,9 +1595,9 @@ No change that a visitor sees.
   SameValueZero keys, encounter-order values), pinned by a test that diffs it
   against `Map.groupBy` directly.
 
-  All three call sites moved over, including the server-only one in
-  `getCascadeLeaderboard` — safe on Node 24, but leaving it would have left a
-  copy-paste source aimed at the API that broke a browser here.
+    All three call sites moved over, including the server-only one in
+    `getCascadeLeaderboard` — safe on Node 24, but leaving it would have left a
+    copy-paste source aimed at the API that broke a browser here.
 
 ### Changed
 
@@ -1604,13 +1627,13 @@ No change that a visitor sees.
   (`src/features`, `src/shared`, `src/sw.js`) against it. Server code is
   excluded; it runs on Node 24. Currently **0 compat errors**.
 
-  The plugin has a documented blind spot, verified by probe rather than
-  assumed: it flags `Array.toSorted()` and `URLPattern` but **not**
-  `Map.groupBy`. A green run is not proof. A separate sweep for the built-ins
-  it misses found exactly two client-side offenders, both already tracked as
-  #495 — `groupEventsByDay.mjs` and `groupCascadesBySeason.mjs`. Every other
-  hit cleared: `.toSorted()` and the third `Map.groupBy` are server-only, and
-  `.at(-1)`/`structuredClone` predate the floor comfortably.
+    The plugin has a documented blind spot, verified by probe rather than
+    assumed: it flags `Array.toSorted()` and `URLPattern` but **not**
+    `Map.groupBy`. A green run is not proof. A separate sweep for the built-ins
+    it misses found exactly two client-side offenders, both already tracked as
+    #495 — `groupEventsByDay.mjs` and `groupCascadesBySeason.mjs`. Every other
+    hit cleared: `.toSorted()` and the third `Map.groupBy` are server-only, and
+    `.at(-1)`/`structuredClone` predate the floor comfortably.
 
 </details>
 
@@ -1627,7 +1650,7 @@ No change that a visitor sees.
 - **The OG image 500'd in production instead of falling back.** `sharp` has
   been rejecting the buffer `@vercel/og` hands it since v0.90.4
   ([#503](https://github.com/elfensky/helldivers.bot/issues/503)), and because
-  `new ImageResponse()` returns *before* satori and the rasteriser run — they
+  `new ImageResponse()` returns _before_ satori and the rasteriser run — they
   only run while the body streams — the throw landed on Next's request-error
   boundary. Every crawler that asked for a social card got a 500.
   `renderOrFallback` awaits `arrayBuffer()` so the failure is catchable,
@@ -1756,18 +1779,18 @@ No change that a visitor sees.
   engine binary uses instructions QEMU does not implement. The amd64 leg of the
   same build succeeds and generates the client fine.
 
-  arm64 was added to `build-migrate` in 8b5b2058, two hours after v0.67.1 was
-  tagged, as prep for the Pi swarm — so **v0.90.4 was the first release that
-  ever attempted it**, and it broke: the app image published for both arches,
-  the migrate image published for none, and `github-release` was skipped. Every
-  previously published migrate image (v0.67.1, v0.65.3, v0.65.2) is amd64-only,
-  so this restores the configuration that has shipped every release to date
-  rather than inventing a new one.
+    arm64 was added to `build-migrate` in 8b5b2058, two hours after v0.67.1 was
+    tagged, as prep for the Pi swarm — so **v0.90.4 was the first release that
+    ever attempted it**, and it broke: the app image published for both arches,
+    the migrate image published for none, and `github-release` was skipped. Every
+    previously published migrate image (v0.67.1, v0.65.3, v0.65.2) is amd64-only,
+    so this restores the configuration that has shipped every release to date
+    rather than inventing a new one.
 
-  The app image still builds amd64 + arm64 — only Prisma is affected. Restoring
-  arm64 for migrate needs the QEMU problem solved first (newer binfmt via
-  `tonistiigi/binfmt:latest`, or a native arm64 runner) and verified on a real
-  tag.
+    The app image still builds amd64 + arm64 — only Prisma is affected. Restoring
+    arm64 for migrate needs the QEMU problem solved first (newer binfmt via
+    `tonistiigi/binfmt:latest`, or a native arm64 runner) and verified on a real
+    tag.
 
 </details>
 
@@ -1813,15 +1836,15 @@ No change that a visitor sees.
       swallowed by every CI build. Removed — upload errors are now visible in
       build logs, and the plugin still does not fail the build.
 
-  A **third** fault remains and is not in this repo: the GlitchTip server
-  rejects every upload with
-  `[Errno 13] Permission denied: '/code/uploads/file_blobs'`. Its media volume
-  is not writable by the container user. Until that is fixed on the host, no
-  sourcemap can be stored regardless of what this repo sends.
+    A **third** fault remains and is not in this repo: the GlitchTip server
+    rejects every upload with
+    `[Errno 13] Permission denied: '/code/uploads/file_blobs'`. Its media volume
+    is not writable by the container user. Until that is fixed on the host, no
+    sourcemap can be stored regardless of what this repo sends.
 
 - **Two hydration mismatches from unpinned timezones
   ([#496](https://github.com/elfensky/helldivers.bot/issues/496)).** Both
-  formatted a timestamp with a pinned *locale* but no pinned *timezone*.
+  formatted a timestamp with a pinned _locale_ but no pinned _timezone_.
   Production renders in UTC, so any visitor outside UTC re-formatted the same
   instant into a different string and React discarded the tree (#418).
     - `DefeatedCard` (rendered on the **dashboard**) printed a date with no
@@ -1832,15 +1855,15 @@ No change that a visitor sees.
       an hour with no `timeZone`. Reproduced in a real browser: server
       `Jul 23, 2026, 09:03` vs client `Jul 22, 2026, 21:03`.
 
-  Both now pin `timeZone: 'UTC'`, matching `CascadeLogCard`, `StatGrid` and
-  `groupEventsByDay`. Covered by new hydration tests that render in one
-  timezone and hydrate in another.
+    Both now pin `timeZone: 'UTC'`, matching `CascadeLogCard`, `StatGrid` and
+    `groupEventsByDay`. Covered by new hydration tests that render in one
+    timezone and hydrate in another.
 
-  This does **not** yet close #496. Its ~266 events are all against v0.67.1,
-  where `DefeatedCard` carried the same defect — but attributing them requires
-  post-release data, and `NextWaveCard`, the suspect named in the issue, was
-  cleared: it did not exist at v0.67.1, and its `suppressHydrationWarning` does
-  hold across two adjacent text children (now asserted, with a control).
+    This does **not** yet close #496. Its ~266 events are all against v0.67.1,
+    where `DefeatedCard` carried the same defect — but attributing them requires
+    post-release data, and `NextWaveCard`, the suspect named in the issue, was
+    cleared: it did not exist at v0.67.1, and its `suppressHydrationWarning` does
+    hold across two adjacent text children (now asserted, with a control).
 
 </details>
 

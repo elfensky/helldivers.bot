@@ -14,7 +14,32 @@ import {
 
 const STEP = 'flex items-center gap-3 border-t border-ghost py-2';
 const STEP_NUMBER = 'font-mono font-bold text-primary';
-const ICON = 'ml-auto size-5 shrink-0 fill-none stroke-current stroke-[1.6]';
+const ICON =
+    'inline-block size-5 shrink-0 fill-none stroke-current stroke-[1.6] align-middle';
+
+/** The page menu of Safari on an iPhone, left of the address: a puzzle piece above two lines. */
+function PageMenuIcon() {
+    return (
+        <svg viewBox="0 0 20 20" role="img" aria-label="the page menu" className={ICON}>
+            <path d="M3.5 2h6v2.2a1.4 1.4 0 1 1 0 2.6V9h-6z" className="fill-current" />
+            <path d="M3 13h14M3 17h9.5" />
+        </svg>
+    );
+}
+
+/** The Share symbol of Apple: an arrow out of a box. */
+function ShareIcon() {
+    return (
+        <svg
+            viewBox="0 0 20 20"
+            role="img"
+            aria-label="the Share symbol"
+            className={ICON}
+        >
+            <path d="M10 13V2M6.5 5.5 10 2l3.5 3.5M6 8H4v10h12V8h-2" />
+        </svg>
+    );
+}
 
 /**
  * The offer to install the site as an app. It comes by itself from the second visit on, where
@@ -155,20 +180,24 @@ export default function InstallCard({ isRequested, onClose }) {
                         <li className={STEP}>
                             <span className={STEP_NUMBER}>1</span>
                             <span>
-                                Tap <b>Share</b>. In Safari it can be under <b>•••</b>
+                                Tap <PageMenuIcon /> left of the address, then{' '}
+                                <b>Share</b> <ShareIcon />
                             </span>
-                            <svg viewBox="0 0 20 20" aria-hidden="true" className={ICON}>
-                                <path d="M10 13V2M6.5 5.5 10 2l3.5 3.5M6 8H4v10h12V8h-2" />
-                            </svg>
                         </li>
                         <li className={STEP}>
                             <span className={STEP_NUMBER}>2</span>
                             <span>
-                                Tap <b>Add to Home Screen</b>
+                                Tap <b>Add to Home Screen</b>{' '}
+                                <svg
+                                    viewBox="0 0 20 20"
+                                    aria-hidden="true"
+                                    className={ICON}
+                                >
+                                    <path d="M10 6.5v7M6.5 10h7" />
+                                    <rect x="3" y="3" width="14" height="14" rx="3" />
+                                </svg>
+                                . Not in the list? Tap <b>View More</b> first
                             </span>
-                            <svg viewBox="0 0 20 20" aria-hidden="true" className={ICON}>
-                                <path d="M3 3h14v14H3zM10 6.5v7M6.5 10h7" />
-                            </svg>
                         </li>
                         <li className={STEP}>
                             <span className={STEP_NUMBER}>3</span>
@@ -178,7 +207,9 @@ export default function InstallCard({ isRequested, onClose }) {
                         </li>
                     </ol>
                     <p className="mb-0! text-small text-text/75">
-                        No such option? Open helldivers.bot in Safari first.
+                        Is <ShareIcon /> already on the screen? Tap it directly. On iOS 26
+                        it can be under <b>•••</b>. No such option? Open helldivers.bot in
+                        Safari.
                     </p>
                 </>
             :   <p className="mt-3 mb-0! text-small text-text/75">
