@@ -11,9 +11,10 @@ extendZodWithOpenApi(z);
 // Create registry
 const registry = new OpenAPIRegistry();
 
-// This spec documents the PUBLIC API surface only: the versioned `/api/v1/h1/*`
-// endpoints (key-gated) and `/api/h1/rebroadcast` (the stable HD1-API drop-in),
-// plus the deprecated `/api/h1/campaign`. Internal plumbing (`/api/h1/live`,
+// This spec documents the PUBLIC API surface only: the keyed GET endpoints under
+// `/api/h1` and `/api/h1/rebroadcast` (the stable HD1-API drop-in), plus the old
+// `/api/v1/h1/*` endpoints and `/api/h1/campaign`, which go away when their
+// replacements are complete (docs/superpowers/specs/2027-01-01-api-redesign-design.md). Internal plumbing (`/api/h1/live`,
 // `/api/h1/update`, `/api/notifications/*`, auth/analytics proxies) is
 // intentionally NOT registered — it has no public contract and can change
 // without notice.
@@ -122,6 +123,231 @@ const pageSchema = z.object({
         .openapi({ description: 'Cursor for the next page, or null.' }),
 });
 
+const bearerKey = registry.registerComponent('securitySchemes', 'apiKey', {
+    type: 'http',
+    scheme: 'bearer',
+    description: 'Your API key, from your profile page.',
+});
+
+// ---- Keyed GET endpoints under /api/h1 (answers from publicApi.mjs) ----
+
+const PublicErrorSchema = z
+    .object({
+        error: z.object({
+            code: z
+                .enum([
+                    'invalid_parameter',
+                    'unauthorized',
+                    'forbidden',
+                    'not_found',
+                    'method_not_allowed',
+                    'rate_limited',
+                    'internal',
+                    'unavailable',
+                ])
+                .openapi({ description: 'The reason, for a program.' }),
+            message: z
+                .string()
+                .openapi({ description: 'The reason, for a person. It can change.' }),
+            parameter: z
+                .string()
+                .nullable()
+                .openapi({ description: 'The parameter that is wrong.' }),
+        }),
+    })
+    .openapi('PublicError');
+
+const publicErrorOf = (description) => ({
+    description,
+    content: { 'application/json': { schema: PublicErrorSchema } },
+});
+
+/** The answers that each keyed GET endpoint can give besides its data. */
+const publicErrors = {
+    304: { description: 'Not modified: `If-None-Match` has the current `ETag`.' },
+    400: publicErrorOf('A parameter is wrong, unknown or sent twice.'),
+    401: publicErrorOf('The API key is absent or unknown.'),
+    403: publicErrorOf('The API key is disabled.'),
+    429: publicErrorOf('Too many requests. `Retry-After` has the seconds to wait.'),
+    500: publicErrorOf('Internal error.'),
+    503: publicErrorOf('The database does not answer.'),
+};
+
+const timeField = (description) =>
+    z.string().openapi({ description, example: '2026-07-21T23:00:47Z' });
+const sectorField = z.number().openapi({
+    description: '1 to 10. 11 is the homeworld of the faction, 0 is Super Earth.',
+});
+
+const warShape = {
+    war: z.number().openapi({ description: 'War number.', example: 160 }),
+    status: z.enum(['running', 'won', 'lost']),
+    startedAt: timeField('First stored moment of the war.'),
+    endedAt: timeField('End of the war; null while it runs.').nullable(),
+    durationSeconds: z
+        .number()
+        .nullable()
+        .openapi({ description: 'Null while it runs.' }),
+    decidedBy: factionSlug.nullable().openapi({
+        description:
+            'Won war: the faction that was defeated last. Lost war: the faction that took Super Earth. Null if not known.',
+    }),
+    counts: z
+        .object({
+            defendsWon: z.number(),
+            defendsLost: z.number(),
+            attacksWon: z.number(),
+            attacksLost: z.number(),
+        })
+        .openapi({ description: 'Battles that are over.' }),
+    snapshotSeconds: z.number().nullable().openapi({
+        description:
+            'Typical time between two stored moments: 900 from war 158 on, about 86400 before war 157, which has both. Null with only one moment.',
+    }),
+    hasStatistics: z.boolean().openapi({
+        description:
+            'Whether players, kills and missions are stored (from 2026-05-13 on).',
+    }),
+};
+
+export const WarSchema = z.object(warShape).openapi('War');
+
+const statisticField = z.number().nullable();
+const WarFactionSchema = z
+    .object({
+        faction: factionSlug,
+        status: z.enum(['hidden', 'active', 'defeated']).openapi({
+            description: 'hidden: the faction is not in the war yet.',
+        }),
+        joinedAt: timeField('First moment in the war; null while hidden.').nullable(),
+        points: z.number().openapi({ description: 'Campaign points of the Helldivers.' }),
+        pointsMax: z
+            .number()
+            .nullable()
+            .openapi({ description: 'Points for all ten sectors.' }),
+        sectorsHeld: z.number().nullable().openapi({
+            description: 'Sectors that the Helldivers hold; null while hidden.',
+        }),
+        front: z
+            .object({ sector: sectorField, percent: z.number() })
+            .nullable()
+            .openapi({ description: 'The contested sector; null if not active.' }),
+        players: statisticField.openapi({ description: 'Players at that moment.' }),
+        missions: statisticField,
+        missionsWon: statisticField,
+        kills: statisticField,
+        deaths: statisticField,
+        accidentals: statisticField.openapi({
+            description:
+                'Deaths by friendly fire. In war 159, the official number for the Illuminate is wrong.',
+        }),
+        shots: statisticField,
+        hits: statisticField,
+    })
+    .openapi('WarFaction');
+
+const WarEventSchema = z
+    .object({
+        id: z.string().openapi({ example: 'defend-5081' }),
+        type: z.enum(['defend', 'attack']),
+        faction: factionSlug,
+        sector: sectorField,
+        sectorName: z.string(),
+        status: z.enum(['active', 'won', 'lost']),
+        startedAt: timeField('Start of the battle.'),
+        endsAt: timeField('End of the battle, or its deadline while it is active.'),
+        points: z.number(),
+        pointsMax: z.number(),
+        playersAtStart: z.number().nullable(),
+        progress: z
+            .array(z.object({ time: timeField('Moment.'), points: z.number() }))
+            .nullable()
+            .openapi({
+                description:
+                    'Points each 15 minutes. Null for a battle from before the recording.',
+            }),
+    })
+    .openapi('WarEvent');
+
+const WarTimelineEntrySchema = z
+    .object({
+        time: timeField('When it happened.'),
+        type: z.enum([
+            'war_started',
+            'war_won',
+            'war_lost',
+            'faction_joined',
+            'faction_defeated',
+            'event_started',
+            'event_won',
+            'event_lost',
+            'sector_captured',
+            'sector_lost',
+        ]),
+        faction: factionSlug.optional(),
+        sector: sectorField.optional(),
+        accuracySeconds: z.number().optional().openapi({
+            description:
+                'Sector and faction entries: the change was at most this many seconds before `time`.',
+        }),
+        eventId: z.string().nullable().optional().openapi({
+            description: 'The battle that is the cause; null if there is none.',
+        }),
+    })
+    .openapi('WarTimelineEntry');
+
+export const WarDetailsSchema = z
+    .object({
+        ...warShape,
+        factions: z
+            .array(WarFactionSchema)
+            .openapi({ description: 'Last state of each faction in this war.' }),
+        events: z
+            .array(WarEventSchema)
+            .openapi({ description: 'All battles, oldest first.' }),
+        timeline: z
+            .array(WarTimelineEntrySchema)
+            .openapi({ description: 'All that happened, oldest first.' }),
+    })
+    .openapi('WarDetails');
+
+registry.registerPath({
+    method: 'get',
+    path: '/api/h1/wars',
+    security: [{ [bearerKey.name]: [] }],
+    summary: 'The list of all wars',
+    description:
+        'All wars since 2015, newest first: dates, result and battle counts. 120 requests per minute for each key.',
+    responses: {
+        200: jsonOk('The wars.', z.object({ data: z.array(WarSchema) })),
+        ...publicErrors,
+    },
+});
+
+registry.registerPath({
+    method: 'get',
+    path: '/api/h1/wars/{war}',
+    security: [{ [bearerKey.name]: [] }],
+    summary: 'All that is known about one war',
+    description:
+        'The result, the last state of each faction, each battle, and a timeline of battles, sectors and factions. Wars 1 to 156 have one stored moment per day, so a sector that changed twice on one day can be absent from their timeline. 120 requests per minute for each key.',
+    request: {
+        params: z.object({
+            war: z.coerce
+                .number()
+                .int()
+                .min(1)
+                .max(999_999)
+                .openapi({ description: 'War number.', example: 160 }),
+        }),
+    },
+    responses: {
+        200: jsonOk('The war.', z.object({ data: WarDetailsSchema })),
+        ...publicErrors,
+        404: publicErrorOf('This war is not stored.'),
+    },
+});
+
 // /api/h1/campaign - GET (deprecated)
 registry.registerPath({
     method: 'get',
@@ -173,9 +399,9 @@ const RebroadcastFormDataSchema = z
 registry.registerPath({
     method: 'post',
     path: '/api/h1/rebroadcast',
-    summary: 'Drop-in replacement for the official HD1 API (raw wire format)',
+    summary: 'A copy of the official HD1 API, for programs that were made for it',
     description:
-        'Reconstructs the official Helldivers 1 API wire format from normalized data, so existing HD1-API consumers can repoint here. Key-gated. Rate-limited per API key (`rebroadcast` group); responses carry `RateLimit-*` headers.',
+        'The answer of the official API is in the `data` field. The four event counters of `statistics`, `max_event_id` and the `season` of each faction are absent. Needs an API key. 60 requests per minute for each key.',
     request: {
         body: {
             required: true,
@@ -188,7 +414,7 @@ registry.registerPath({
         },
     },
     responses: {
-        200: jsonOk('Success', z.any()),
+        200: jsonOk('Success', envelope(z.any())),
         400: jsonError('Invalid request (content type, action, or arguments).'),
         401: jsonError('Unauthorized. API key missing, malformed, or not found.'),
         403: jsonError(
@@ -451,7 +677,7 @@ export function generateOpenApiSpec() {
             title: 'Helldivers 1 API',
             version: '1.0.0',
             description:
-                'Public API for Helldivers 1 historic game data. Caches the official HD1 API and exposes normalized campaign data: versioned `/api/v1/h1/*` reads (key-gated) and `/api/h1/rebroadcast` (raw HD1 wire-format drop-in).',
+                'Public API for Helldivers 1 historic game data: keyed GET endpoints under `/api/h1`, and `/api/h1/rebroadcast` for programs of the official HD1 API. The `/api/v1/h1/*` endpoints go away when their replacements are complete.',
         },
     });
 }

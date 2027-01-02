@@ -72,8 +72,7 @@ describe('UserSection — render gates', () => {
 
         render(<UserSection />);
 
-        const signIn = screen.getByText('Sign In');
-        expect(signIn.tagName).toBe('A');
+        const signIn = screen.getByRole('link', { name: 'Sign In' });
         expect(signIn.getAttribute('href')).toBe('/sign-in');
         expect(signIn.getAttribute('data-umami-event')).toBe('auth-signin');
     });
@@ -85,7 +84,7 @@ describe('UserSection — render gates', () => {
 
         render(<UserSection />);
 
-        const signIn = screen.getByText('Sign In');
+        const signIn = screen.getByRole('link', { name: 'Sign In' });
         expect(signIn.className).toContain('header-nav-link--active');
     });
 

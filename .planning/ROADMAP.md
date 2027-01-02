@@ -10,6 +10,7 @@
 - ✅ **M6 The dashboard predicts the next events** — Phases 0.17–0.18 (shipped 2026-08-13)
 - ✅ **M7 Production is stable on the Hetzner swarm** — Phases 1–1.1 (shipped 2026-10-25)
 - 🚧 **M8 The site is documented, tested and findable** — Phases 2–6 (in progress)
+- 🚧 **M8.1 Developers can read the full war history** — six pull requests, no GSD phases: [the design](../docs/superpowers/specs/2027-01-01-api-redesign-design.md) (in progress, decided 2027-01-01)
 - 📋 **M9 Players can build and share loadouts** — Phases 7–9 (planned)
 - 📋 **M10 Players can explore season analytics** — Phases 10–12 (planned)
 - 📋 **M11 The site is accessible and polished** — Phases 13–15 (planned)

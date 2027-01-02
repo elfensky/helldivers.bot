@@ -61,8 +61,11 @@ reaches `develop` through its own PR.
 - Use the `tryCatch` wrapper (`src/shared/utils/tryCatch.mjs`); no bare try/catch blocks. Exception:
   `getLocalStorage()` (`src/shared/utils/storage.mjs`) is sync and reports nothing, because a browser
   without `localStorage` is an expected condition.
-- API routes answer via `errorResponse`/`successResponse` (`src/shared/utils/api/responses.mjs`) and
-  measure execution time with `roundedPerformanceTime` (`src/shared/utils/time.mjs`).
+- A public GET endpoint under `/api/h1` is a `publicGet()` (`src/shared/utils/api/publicApi.mjs`): key, rate limit,
+  strict parameters, ETag and cache time are there, and it answers `{ data }` or `{ error: { code, message, parameter } }`.
+  The design is `docs/superpowers/specs/2027-01-01-api-redesign-design.md`. All other API routes answer via
+  `errorResponse`/`successResponse` (`src/shared/utils/api/responses.mjs`) and measure execution time with
+  `roundedPerformanceTime` (`src/shared/utils/time.mjs`).
 - All external/upstream data is validated with Zod schemas (`src/validators/`) before any database write.
 - Every interactive element carries Umami tracking (`data-umami-event="category-action"`, or `useTrack()`
   for dynamic events); new external API routes also get a server-side `sendUmamiEvent()` inside `after()`.

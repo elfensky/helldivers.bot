@@ -17,12 +17,58 @@ const STEP_NUMBER = 'font-mono font-bold text-primary';
 const ICON =
     'inline-block size-5 shrink-0 fill-none stroke-current stroke-[1.6] align-middle';
 
-/** The page menu of Safari on an iPhone, left of the address: a puzzle piece above two lines. */
-function PageMenuIcon() {
+// A row of the iOS share sheet. The corners are round because it is a picture of iOS, not our own UI.
+const IOS_ROW =
+    'inline-flex items-center gap-2 rounded-[10px] bg-[#48484a] px-3 py-1.5 text-white';
+
+/** The page menu of Safari: a puzzle piece above two lines. Drawn on a 20 by 20 grid. */
+function PageMenuShape() {
     return (
-        <svg viewBox="0 0 20 20" role="img" aria-label="the page menu" className={ICON}>
-            <path d="M3.5 2h6v2.2a1.4 1.4 0 1 1 0 2.6V9h-6z" className="fill-current" />
-            <path d="M3 13h14M3 17h9.5" />
+        <>
+            <path
+                d="M4 1.5h5.3a1 1 0 0 1 1 1v2.1a1.3 1.3 0 1 1 0 1.8v1.8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6.1h.7a1.2 1.2 0 1 0 0-1.2H3V2.5a1 1 0 0 1 1-1z"
+                fill="#9d9d9f"
+                stroke="none"
+            />
+            <path d="M3.8 12.8h12.4M3.8 17.1h8" strokeWidth="1.7" />
+        </>
+    );
+}
+
+/** The address bar of Safari on iOS 27, with a ring around the page menu. */
+function AddressBar() {
+    return (
+        <svg
+            viewBox="0 0 265 37"
+            aria-hidden="true"
+            className="mt-2 w-full fill-none stroke-white stroke-[1.5]"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+        >
+            <g fill="#3a3839" stroke="none">
+                <circle cx="18.5" cy="18.5" r="18" />
+                <rect x="42.5" y=".5" width="180" height="36" rx="18" />
+                <circle cx="246.5" cy="18.5" r="18" />
+            </g>
+            <path d="M21 11.8l-7.2 6.7 7.2 6.7" />
+            <g transform="translate(52.4 9.2) scale(.87)">
+                <PageMenuShape />
+            </g>
+            <circle cx="61" cy="17.6" r="13.5" className="stroke-primary stroke-2" />
+            <text
+                x="134"
+                y="22.8"
+                textAnchor="middle"
+                fontSize="12"
+                fontFamily="system-ui, sans-serif"
+                fill="#fff"
+                stroke="none"
+            >
+                helldivers.bot
+            </text>
+            <path d="M206 14.3a5.2 5.2 0 1 0 5.2 5.2M204.6 11.6l2.8 2.7-2.8 2.7" />
+            <path d="M242.2 23h-1.4a2.6 2.6 0 0 1-2.6-2.6v-7.3a2.6 2.6 0 0 1 2.6-2.6h7.3a2.6 2.6 0 0 1 2.6 2.6v1.1" />
+            <rect x="242.2" y="14.2" width="12.3" height="12.3" rx="2.6" />
         </svg>
     );
 }
@@ -36,7 +82,7 @@ function ShareIcon() {
             aria-label="the Share symbol"
             className={ICON}
         >
-            <path d="M10 13V2M6.5 5.5 10 2l3.5 3.5M6 8H4v10h12V8h-2" />
+            <path d="M10 12.5V2M6.8 5.2 10 2l3.2 3.2M7.2 7.5H5.5A1.5 1.5 0 0 0 4 9v7.5A1.5 1.5 0 0 0 5.5 18h9a1.5 1.5 0 0 0 1.5-1.5V9a1.5 1.5 0 0 0-1.5-1.5h-1.7" />
         </svg>
     );
 }
@@ -162,13 +208,11 @@ export default function InstallCard({ isRequested, onClose }) {
                         tabIndex={-1}
                         className="text-body! outline-none"
                     >
-                        {isIos ?
-                            'Get war alerts on this device'
-                        :   'Install Helldivers Bot'}
+                        {isIos ? 'Get war alerts on this device' : 'Install Hellbot'}
                     </h2>
                     <p className="mb-0! text-small">
                         {isIos ?
-                            'Add Helldivers Bot to your Home Screen. Notifications only work from there.'
+                            'Add Hellbot to your Home Screen. Notifications only work from there.'
                         :   'Open the live war map like an app, and get notifications when a battle starts or ends, or a war is won.'
                         }
                     </p>
@@ -179,36 +223,46 @@ export default function InstallCard({ isRequested, onClose }) {
                     <ol className="mt-3 mb-0 list-none p-0 text-small">
                         <li className={STEP}>
                             <span className={STEP_NUMBER}>1</span>
-                            <span>
-                                Tap <PageMenuIcon /> left of the address, then{' '}
-                                <b>Share</b> <ShareIcon />
+                            <span className="grow">
+                                Tap the menu left of the address
+                                <AddressBar />
                             </span>
                         </li>
                         <li className={STEP}>
                             <span className={STEP_NUMBER}>2</span>
-                            <span>
-                                Tap <b>Add to Home Screen</b>{' '}
+                            <span>Tap</span>
+                            <b className={IOS_ROW}>
+                                <span aria-hidden="true">
+                                    <ShareIcon />
+                                </span>
+                                Share
+                            </b>
+                        </li>
+                        <li className={STEP}>
+                            <span className={STEP_NUMBER}>3</span>
+                            <span>Tap</span>
+                            <b className={IOS_ROW}>
                                 <svg
                                     viewBox="0 0 20 20"
                                     aria-hidden="true"
                                     className={ICON}
                                 >
-                                    <path d="M10 6.5v7M6.5 10h7" />
-                                    <rect x="3" y="3" width="14" height="14" rx="3" />
+                                    <path d="M10 6.4v7.2M6.4 10h7.2" />
+                                    <rect x="3" y="3" width="14" height="14" rx="3.7" />
                                 </svg>
-                                . Not in the list? Tap <b>View More</b> first
-                            </span>
+                                Add to Home Screen
+                            </b>
                         </li>
                         <li className={STEP}>
-                            <span className={STEP_NUMBER}>3</span>
+                            <span className={STEP_NUMBER}>4</span>
                             <span>
-                                Open the app, then tap <b>Enable notifications</b>
+                                Open Hellbot, then tap <b>Enable notifications</b>
                             </span>
                         </li>
                     </ol>
                     <p className="mb-0! text-small text-text/75">
-                        Is <ShareIcon /> already on the screen? Tap it directly. On iOS 26
-                        it can be under <b>•••</b>. No such option? Open helldivers.bot in
+                        Is <ShareIcon /> already on the screen? Start there. On iOS 26,
+                        tap <b>•••</b> first. No such option? Open helldivers.bot in
                         Safari.
                     </p>
                 </>

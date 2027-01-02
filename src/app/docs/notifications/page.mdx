@@ -159,7 +159,7 @@ Styling:
 
 ## Web Notifications
 
-Browser-native notifications for when the tab is backgrounded:
+Browser-native notifications for when the tab is backgrounded, only in a browser without push. Elsewhere [push](#push-notifications) delivers the same alert:
 
 - **Permission**: Requested via `NotificationToggle` component (not on page load)
 - **Leader election**: `BroadcastChannel` ensures only one tab sends OS notifications (all tabs show Sonner toasts independently)
@@ -204,7 +204,7 @@ Server-initiated notifications that work when the browser is closed:
 
 1. After each poll, `notifyPush()` gets the list of the [server-side detector](#server-side-detector)
 2. It drops the sector changes (too many for a push) and the war results that were sent before
-3. Builds payload with faction icon (Super Earth for war changes), badge, tag (`event-<id>`, `war-<number>` or `faction-<id>`), and renotify flag
+3. Builds payload with faction icon (Super Earth for war changes), badge (`badge-96x96.png`: Android uses only its transparency, in the status bar), tag (`event-<id>`, `war-<number>` or `faction-<id>`), and renotify flag
 4. Skips stored endpoints outside the known push services, then fans out via `web-push` library with 50 concurrent request limit
 5. Stale subscriptions (410/404 responses) are automatically deleted
 
@@ -318,9 +318,9 @@ The web app manifest (`public/site.webmanifest`) and layout metadata enable full
 - `orientation: portrait` — locked to portrait (mobile-first dashboard)
 - `start_url: /` — required for Chrome install prompt
 - Icon purpose `any maskable` — works in both standard and adaptive icon contexts
-- `themeColor: #282828` — colors browser chrome on mobile
+- `themeColor: #1c1b1b` — colors browser chrome on mobile
 - `appleWebApp: capable` with `black-translucent` status bar — iOS standalone mode
-- 20 portrait iOS splash screens for branded cold-boot experience
+- 24 portrait iOS start screens with the logo
 
 ## Connection States
 

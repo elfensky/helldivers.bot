@@ -46,8 +46,12 @@ export default function SchemaTable({ schema, schemas, depth = 0 }) {
                 {Object.entries(properties).map(([name, prop]) => {
                     const { resolved: resolvedProp, refName } = resolveRef(prop, schemas);
                     const isRequired = required.includes(name);
-                    const hasNested =
-                        resolvedProp?.type === 'object' && resolvedProp?.properties;
+                    // The fields of a list are the fields of its items.
+                    const { resolved: nested } =
+                        resolvedProp?.type === 'array' ?
+                            resolveRef(resolvedProp.items, schemas)
+                        :   { resolved: resolvedProp };
+                    const hasNested = nested?.type === 'object' && nested?.properties;
 
                     return (
                         <tr key={name} className="border-b border-ghost/50">
@@ -75,7 +79,7 @@ export default function SchemaTable({ schema, schemas, depth = 0 }) {
                                 {resolvedProp?.description ?? ''}
                                 {hasNested && (
                                     <SchemaTable
-                                        schema={resolvedProp}
+                                        schema={nested}
                                         schemas={schemas}
                                         depth={depth + 1}
                                     />

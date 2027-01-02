@@ -9,6 +9,28 @@ export const metadata = {
     openGraph: { url: '/docs/api' },
 };
 
+/** @param {{ children: import('react').ReactNode }} props - Code inside a sentence. */
+function Code({ children }) {
+    return <code className="font-mono text-small text-text">{children}</code>;
+}
+
+const EXAMPLE = `curl -H "Authorization: Bearer <key>" https://helldivers.bot/api/h1/wars/162
+
+{ "data": {
+  "war": 162,
+  "status": "won",
+  "startedAt": "2026-11-04T05:03:48Z",
+  "endedAt": "2026-12-14T13:14:01Z",
+  "decidedBy": "illuminate",
+  "counts": { "defendsWon": 19, "defendsLost": 36, "attacksWon": 3, "attacksLost": 5 },
+  "factions": [ ... ],
+  "events": [ ... ],
+  "timeline": [ ... ],
+  ...
+} }`;
+
+const ERROR_EXAMPLE = `{ "error": { "code": "invalid_parameter", "parameter": "war", "message": "Use the number of a war, such as 160." } }`;
+
 export default function ApiReferencePage() {
     const spec = generateOpenApiSpec();
     const paths = Object.entries(spec.paths);
@@ -18,34 +40,65 @@ export default function ApiReferencePage() {
         <>
             <h1 className="font-display text-primary">Rebroadcast API</h1>
             <p className="mt-2 mb-6 leading-[1.7] text-text-muted">
-                Endpoint reference for the Helldivers Bot API. All responses follow a
-                standard envelope with{' '}
-                <code className="font-mono text-small text-text">time</code>,{' '}
-                <code className="font-mono text-small text-text">code</code>,{' '}
-                <code className="font-mono text-small text-text">message</code>, and{' '}
-                <code className="font-mono text-small text-text">data</code> /{' '}
-                <code className="font-mono text-small text-text">error</code> fields.
+                Get the full record of each Helldivers 1 war as JSON. You need an API key.
+                It is free: sign in and create one on your profile page.
             </p>
 
             <div className="mb-8 border border-ghost bg-surface-1 p-4">
+                <h2 className="mb-3 font-display text-h3 text-primary">War archive</h2>
+                <p className="mb-2 text-body leading-[1.7] text-text-muted">
+                    <Code>GET /api/h1/wars</Code> lists all wars.{' '}
+                    <Code>GET /api/h1/wars/&#123;war&#125;</Code> gives one war: the
+                    result, the last state of each faction, each battle, and a timeline of
+                    all that happened.
+                </p>
+                <pre className="mb-4 overflow-x-auto bg-surface-2 p-3 font-mono text-small text-text">
+                    {EXAMPLE}
+                </pre>
+                <ul className="mb-4 flex list-disc flex-col gap-1 pl-5 text-body leading-[1.7] text-text-muted">
+                    <li>Times are ISO 8601 in UTC. Durations are in seconds.</li>
+                    <li>
+                        A value that is not known is <Code>null</Code>, never 0. Players,
+                        kills and missions are stored from 2026-05-13 on.
+                    </li>
+                    <li>
+                        Wars 1 to 156 have one stored moment per day. War 157 has both
+                        kinds, and later wars have one per 15 minutes. So a sector that
+                        changed twice on one day can be absent from an old timeline.{' '}
+                        <Code>accuracySeconds</Code> says how exact a time is.
+                    </li>
+                    <li>
+                        Each key can send 120 requests per minute. The{' '}
+                        <Code>RateLimit-*</Code> headers say how many are left.
+                    </li>
+                    <li>
+                        Send the <Code>ETag</Code> of the last answer as{' '}
+                        <Code>If-None-Match</Code>. You get an empty 304 if nothing
+                        changed.
+                    </li>
+                </ul>
+                <p className="mb-2 text-body leading-[1.7] text-text-muted">
+                    Each error has a code for your program and a message for you. An
+                    unknown parameter is an error too.
+                </p>
+                <pre className="overflow-x-auto bg-surface-2 p-3 font-mono text-small text-text">
+                    {ERROR_EXAMPLE}
+                </pre>
+            </div>
+
+            <div className="mb-8 border border-ghost bg-surface-1 p-4">
                 <h2 className="mb-3 font-display text-h3 text-primary">
-                    Response Envelopes
+                    Older endpoints and rebroadcast
                 </h2>
                 <div className="mb-4">
                     <h3 className="mb-1 font-mono text-body text-text">
                         Standard Envelope
                     </h3>
                     <p className="mb-2 text-body leading-[1.7] text-text-muted">
-                        Used by the{' '}
-                        <code className="font-mono text-small text-text">
-                            /api/v1/h1/*
-                        </code>{' '}
-                        reads and{' '}
-                        <code className="font-mono text-small text-text">
-                            /api/h1/campaign
-                        </code>
-                        . The <code className="font-mono text-small text-text">time</code>{' '}
-                        field is elapsed milliseconds (floating-point). The{' '}
+                        Used by <Code>/api/v1/h1/*</Code>, <Code>/api/h1/campaign</Code>{' '}
+                        and <Code>/api/h1/rebroadcast</Code>. The{' '}
+                        <code className="font-mono text-small text-text">time</code> field
+                        is elapsed milliseconds (floating-point). The{' '}
                         <code className="font-mono text-small text-text">message</code>{' '}
                         field is derived from the HTTP status code.
                     </p>
@@ -58,21 +111,16 @@ export default function ApiReferencePage() {
                     </pre>
                 </div>
                 <div className="mb-4">
-                    <h3 className="mb-1 font-mono text-body text-text">
-                        Rebroadcast Envelope
-                    </h3>
-                    <p className="mb-2 text-body leading-[1.7] text-text-muted">
-                        Used by{' '}
-                        <code className="font-mono text-small text-text">
-                            /api/h1/rebroadcast
-                        </code>{' '}
-                        error paths only. Mirrors the official HD1 API error format so
-                        proxy clients don&apos;t need to detect the error source.
-                        Successful rebroadcast responses return raw JSON directly.
+                    <h3 className="mb-1 font-mono text-body text-text">Rebroadcast</h3>
+                    <p className="text-body leading-[1.7] text-text-muted">
+                        The answer of the official API is in the <Code>data</Code> field.
+                        The four event counters of <Code>statistics</Code> are absent (
+                        <Code>defend_events</Code>, <Code>successful_defend_events</Code>,{' '}
+                        <Code>attack_events</Code> and{' '}
+                        <Code>successful_attack_events</Code>). So are{' '}
+                        <Code>max_event_id</Code> and the <Code>season</Code> of each
+                        faction.
                     </p>
-                    <pre className="overflow-x-auto bg-surface-2 p-3 font-mono text-small text-text">
-                        {`{ "time": 1711234567, "error_code": 0, "error_message": "Invalid Content Type" }`}
-                    </pre>
                 </div>
                 <div>
                     <h3 className="mb-1 font-mono text-body text-text">Authentication</h3>
@@ -111,30 +159,27 @@ export default function ApiReferencePage() {
 
             <div className="mb-8 border border-ghost bg-surface-1 p-4">
                 <h2 className="mb-3 font-display text-h3 text-primary">
-                    Versioning &amp; API surface
+                    Which endpoints to use
                 </h2>
                 <p className="mb-4 text-body leading-[1.7] text-text-muted">
-                    Human-readable endpoints live under a versioned path —{' '}
-                    <code className="font-mono text-small text-text">
-                        {'/api/v1/h1/{status,stats,season,map}'}
-                    </code>
-                    . Within <code className="font-mono text-small text-text">/v1</code>{' '}
-                    the contract is stable: field names and semantics never change, and
-                    additive changes (new fields, new optional query filters) are
-                    non-breaking. A breaking shape change introduces{' '}
-                    <code className="font-mono text-small text-text">/v2</code> while{' '}
-                    <code className="font-mono text-small text-text">/v1</code> stays
-                    operational. The version lives in the path — there is no header-based
-                    version negotiation. The endpoint reference below documents the{' '}
-                    <strong className="text-text">public surface only</strong> — internal
-                    plumbing is noted here but intentionally left out of the spec.
+                    The API has no version numbers. <Code>/api/v1/h1/*</Code> and{' '}
+                    <Code>/api/h1/campaign</Code> still work, but they go away when the
+                    new endpoints under <Code>/api/h1</Code> are complete. Use the new
+                    ones for a new program. The reference below lists the{' '}
+                    <strong className="text-text">public endpoints only</strong>.
                 </p>
                 <dl className="flex flex-col gap-3">
                     <div>
+                        <dt className="font-mono text-small text-text">/api/h1/wars</dt>
+                        <dd className="text-body leading-[1.7] text-text-muted">
+                            The war archive. Needs an API key.
+                        </dd>
+                    </div>
+                    <div>
                         <dt className="font-mono text-small text-text">/api/v1/h1/*</dt>
                         <dd className="text-body leading-[1.7] text-text-muted">
-                            Human-readable REST projection. Versioned, key-gated (user API
-                            key).
+                            <strong className="text-text">Going away.</strong> Needs an
+                            API key.
                         </dd>
                     </div>
                     <div>
@@ -142,13 +187,8 @@ export default function ApiReferencePage() {
                             /api/h1/rebroadcast
                         </dt>
                         <dd className="text-body leading-[1.7] text-text-muted">
-                            Drop-in replacement for the official HD1 API (raw wire
-                            format). Deliberately{' '}
-                            <strong className="text-text">unversioned and stable</strong>{' '}
-                            — it mirrors a frozen external contract, so it sits a level
-                            above{' '}
-                            <code className="font-mono text-small text-text">/v1</code>{' '}
-                            and never moves under it. Key-gated.
+                            A copy of the official HD1 API, for programs that were made
+                            for it. It stays. Needs an API key.
                         </dd>
                     </div>
                     <div>
@@ -171,16 +211,7 @@ export default function ApiReferencePage() {
                             /api/h1/campaign
                         </dt>
                         <dd className="text-body leading-[1.7] text-text-muted">
-                            <strong className="text-text">Deprecated</strong> — superseded
-                            by{' '}
-                            <code className="font-mono text-small text-text">
-                                /api/v1/h1/status
-                            </code>{' '}
-                            +{' '}
-                            <code className="font-mono text-small text-text">
-                                /api/v1/h1/stats
-                            </code>
-                            .
+                            <strong className="text-text">Going away.</strong>
                         </dd>
                     </div>
                 </dl>

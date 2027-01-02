@@ -5,6 +5,59 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
+## 0.107.0 - 2027-01-02
+
+- **New:** On a phone, you can sign in from the header. Tap the person icon.
+- **New:** The API has a war archive. `/api/h1/wars` lists all wars, and `/api/h1/wars/162` gives one war: the result,
+  each battle, and a timeline of each sector that was captured or lost. The [API page](https://helldivers.bot/docs/api)
+  shows how to use it with a free key.
+- **Better:** The bar at the bottom of a phone has a clear icon for each page.
+- **Better:** The API page says which endpoints go away, and what the rebroadcast leaves out of the official data.
+- **Better:** The installed app is now called "Hellbot", and its icon has a solid background. An app that you installed
+  before can keep the old name and icon until you install it again.
+- **Better:** The steps for an iPhone now show the address bar and the buttons as they look in Safari.
+- **Fixed:** The initials in a profile picture are in the middle of the circle.
+- **Fixed:** On an iPhone or iPad, the installed app opens with the logo on a dark screen. Before, the screen was black and
+  then white.
+- **Fixed:** On Android, the small icon of a notification in the status bar shows the logo. Before, it was a white blob.
+- **Fixed:** You no longer get the same alert twice when the site is open in a hidden tab.
+
+<details>
+<summary>Technical notes</summary>
+
+### Added
+
+- `GET /api/h1/wars` and `GET /api/h1/wars/{war}`, the first step of the API redesign
+  (`docs/superpowers/specs/2027-01-01-api-redesign-design.md`). `publicGet()` in `publicApi.mjs` holds what all new
+  endpoints share: the key, a limit for each key and not for each IP address, strict parameters, an ETag that costs one
+  small query, and the `{ data }` and `{ error }` shapes.
+- `warTimeline.mjs` replays the snapshots through `detectWarChanges`, and gives each sector loss the time of the battle
+  that caused it. No migration and no request to the official API.
+
+### Changed
+
+- `/docs/api`: the tables show the fields of list items.
+- `SignIn`: an icon below 640px, text from there on. `Navigation` no longer hides the user section on a phone.
+- `BottomNav`: line icons above the labels. The status dot is the centre of the Live icon.
+- `site.webmanifest`: `name` and `short_name` are "Hellbot", and it has a `description`. `appleWebApp.title` is the same.
+  The website itself keeps the name "Helldivers Bot".
+- `InstallCard`: the address bar and the share sheet rows are inline SVG and HTML, drawn from iOS 27.
+- iOS start screens: the page now has `apple-mobile-web-app-capable`, without which iOS ignored the images. They are on
+  `#1c1b1b` like the header (before: `#282828`), and the iPad Pro (M4 and M5) and iPhone Duo sizes are new.
+  `scripts/app-icons.mjs` makes them and the icons; `src/app/splashScreens.mjs` has the sizes.
+- The two manifest icons and `apple-icon.png` have the logo on `#1c1b1b`, inside the safe zone of maskable icons. Their
+  address in the manifest ends in `?v=2`, because browsers and Cloudflare keep the old files for a day.
+
+### Fixed
+
+- `Avatar`: the initials are SVG text. As HTML text, they were 1 to 1.5px too high at 24px.
+- `badge-96x96.png` replaces `favicon-96x96.png` as the badge of a push. Android uses only the alpha channel, so the black
+  outlines of the logo are transparent in it.
+- `LiveToasts`: no `new Notification()` in a browser with push. Chrome on Android throws there, and elsewhere the alert
+  came twice.
+
+</details>
+
 ## 0.106.1 - 2027-01-01
 
 - **Fixed:** The steps to add the site to your Home Screen now match the current Safari on an iPhone. Share is in the

@@ -108,4 +108,21 @@ describe('SchemaTable', () => {
         expect(screen.getByText('nested_field')).toBeInTheDocument();
         expect(screen.getByText('Inside nested')).toBeInTheDocument();
     });
+
+    test('shows the fields of the items of a list', () => {
+        const schema = {
+            type: 'object',
+            properties: {
+                data: { type: 'array', items: { $ref: '#/components/schemas/War' } },
+            },
+        };
+        const schemas = {
+            War: { type: 'object', properties: { startedAt: { type: 'string' } } },
+        };
+
+        render(<SchemaTable schema={schema} schemas={schemas} />);
+
+        expect(screen.getByText('data')).toBeInTheDocument();
+        expect(screen.getByText('startedAt')).toBeInTheDocument();
+    });
 });

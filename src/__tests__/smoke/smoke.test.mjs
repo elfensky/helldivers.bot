@@ -245,3 +245,59 @@ describe.runIf(serverAvailable && apiKey !== '')('Public v1 API smoke tests', ()
     // an HTTP round trip can show — that the headers are emitted at all, with
     // the right per-group limit — is covered by `contracts` above.
 });
+
+// The keyed endpoints under /api/h1. The unit tests mock the database, so this is the only
+// check of their SQL.
+describe.runIf(serverAvailable && apiKey !== '')('Keyed API smoke tests', () => {
+    const get = (path, headers = {}) =>
+        fetch(`${BASE_URL}${path}`, { headers: { ...authHeaders, ...headers } });
+
+    test('GET /api/h1/wars lists each war, newest first', async () => {
+        const response = await get('/api/h1/wars');
+        expect(response.status).toBe(200);
+        expect(response.headers.get('cache-control')).toBe('private, max-age=10');
+        expect(response.headers.get('ratelimit-limit')).toBe('120');
+        const { data } = await response.json();
+        expect(data.length).toBeGreaterThanOrEqual(156);
+        expect(data[0].war).toBeGreaterThan(data[1].war);
+        expect(data.at(-1)).toMatchObject({
+            war: 1,
+            status: 'lost',
+            startedAt: '2015-02-25T16:19:02Z',
+            counts: { defendsWon: 5, defendsLost: 0, attacksWon: 0, attacksLost: 1 },
+            snapshotSeconds: 86400,
+            hasStatistics: false,
+        });
+    });
+
+    test('GET /api/h1/wars/{war} gives one war, and a 304 for the same ETag', async () => {
+        const path = `/api/h1/wars/${CLOSED_SEASON}`;
+        const response = await get(path);
+        expect(response.status).toBe(200);
+        expect(response.headers.get('cache-control')).toBe('private, max-age=3600');
+        const { data } = await response.json();
+        expect(data.factions).toHaveLength(3);
+        expect(data.events).toHaveLength(6);
+        expect(data.timeline[0].type).toBe('war_started');
+        expect(data.timeline.at(-1).type).toBe('war_lost');
+
+        const again = await get(path, { 'If-None-Match': response.headers.get('etag') });
+        expect(again.status).toBe(304);
+    });
+
+    test('errors have a code and the parameter that is wrong', async () => {
+        const cases = [
+            ['/api/h1/wars/99999', 404, 'not_found', null],
+            ['/api/h1/wars/abc', 400, 'invalid_parameter', 'war'],
+            ['/api/h1/wars?season=1', 400, 'invalid_parameter', 'season'],
+        ];
+        for (const [path, status, code, parameter] of cases) {
+            const response = await get(path);
+            expect(response.status).toBe(status);
+            expect((await response.json()).error).toMatchObject({ code, parameter });
+        }
+        const noKey = await fetch(`${BASE_URL}/api/h1/wars`);
+        expect(noKey.status).toBe(401);
+        expect((await noKey.json()).error.code).toBe('unauthorized');
+    });
+});
