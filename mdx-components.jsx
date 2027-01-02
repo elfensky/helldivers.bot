@@ -1,13 +1,41 @@
+/**
+ * The id of a heading, so that a link such as `/docs/data-flow#poller-lease` goes to it.
+ * @param {import('react').ReactNode} node - The heading: text, or text with code in it.
+ * @returns {string}
+ */
+export function headingId(node) {
+    /** @param {any} part @returns {string} */
+    const text = (part) =>
+        Array.isArray(part) ? part.map(text).join('')
+        : part?.props ? text(part.props.children)
+        : String(part ?? '');
+    return text(node)
+        .toLowerCase()
+        .replace(/[^\w\s-]/g, '')
+        .trim()
+        .replace(/\s/g, '-');
+}
+
 export function useMDXComponents(components) {
     return {
         h1: ({ children }) => (
             <h1 className="font-display text-3xl text-primary">{children}</h1>
         ),
         h2: ({ children }) => (
-            <h2 className="mt-8 mb-4 font-display text-xl text-text">{children}</h2>
+            <h2
+                id={headingId(children)}
+                className="mt-8 mb-4 scroll-mt-24 font-display text-xl text-text"
+            >
+                {children}
+            </h2>
         ),
         h3: ({ children }) => (
-            <h3 className="mt-6 mb-2 font-display text-lg text-text">{children}</h3>
+            <h3
+                id={headingId(children)}
+                className="mt-6 mb-2 scroll-mt-24 font-display text-lg text-text"
+            >
+                {children}
+            </h3>
         ),
         p: ({ children }) => <p className="mb-4 leading-[1.7] text-text">{children}</p>,
         a: ({ children, href }) => (

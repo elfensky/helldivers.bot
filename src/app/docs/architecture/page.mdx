@@ -12,9 +12,7 @@ export const metadata = {
 
 # Architecture
 
-## Data Flow
-
-How data moves from the official Helldivers 1 API through validation, storage, and normalization to the frontend. Click any node for details.
+helldivers.bot caches the official Helldivers 1 API and stores the history of every galactic war in PostgreSQL. It serves a live dashboard, war archives, notifications, and a public API. Click any node below to inspect how data moves through the system.
 
 <MermaidDiagram
     id="data-flow"
@@ -23,25 +21,19 @@ How data moves from the official Helldivers 1 API through validation, storage, a
     config={dataFlowConfig}
 />
 
-## Key Concepts
+## Core design decisions
 
-### Normalized 5-Table Schema
+Five architectural choices shape how the app is built and operated.
 
-A single normalized schema (`h1_season`, `h1_status`, `h1_statistic`, `h1_event`, `h1_event_progress`) is the source of truth. The `/api/h1/rebroadcast` endpoint reconstructs the official wire format on demand — there are no separate raw-cache tables. The war archive API (`/api/h1/wars`, `/api/h1/map`, `/api/h1/history`) reads the same tables.
+- **One normalized database, no raw cache.** All war data lives in five normalized PostgreSQL tables. The rebroadcast endpoint reconstructs the official API format on demand, and the public war archive API reads the same tables. See [Database Schema](/docs/database).
+- **Every replica runs the worker, one polls at a time.** Every app replica runs a background polling thread, so no separate cron service is needed. Each poll finishes before scheduling the next, and every tick tries to claim a 60-second lease in PostgreSQL. Only the lease holder talks to the official API and validates with Zod, while other replicas stand by. See [Poller lease](/docs/data-flow#poller-lease).
+- **Confirmed writes and time buckets.** Each update marks a season row unconfirmed until every child write succeeds, so readers never see partial imports. Timeseries writes group polls into 15-minute buckets so frequent polling never bloats storage. See [Status update pipeline](/docs/data-flow#status-update-pipeline).
+- **Backfill past wars on first request.** The archive page lists every war up to the current one without querying what is already stored. If a visitor opens a missing past war, the server fetches it from the official API and caches it in PostgreSQL permanently.
+- **Offline-capable PWA with safe reloads.** A Serwist service worker precaches static assets and keeps HTML pages working offline for 24 hours, while keeping API and account pages strictly network-only. New workers activate quietly without reloading tabs. Stale tabs reload only through a shared circuit breaker. See [PWA and offline](/docs/notifications#pwa-and-offline).
 
-### Worker Thread
+## Live delivery and notifications
 
-Every app replica runs a worker thread that calls the update route every `UPDATE_INTERVAL` seconds using `setTimeout` (not `setInterval`) to prevent overlapping requests. Each call claims the `worker_heartbeat` lease first, so exactly one replica polls the official API and the others stand by. Validates with Zod before any database writes.
-
-### Confirm Pattern
-
-Each update cycle creates an unconfirmed season row, writes all child data, then confirms by setting `last_updated`. This ensures partial writes are detectable.
-
-### On-Demand Fetching
-
-Missing seasons are fetched from the official API on first request. The `/archives` page derives available seasons from the current season number, not a database query.
-
-### Client Polling
+Visitors get real-time updates through simple client polling, while background server jobs handle browser push and Discord alerts.
 
 ```mermaid
 graph LR
@@ -54,7 +46,7 @@ graph LR
     end
 
     subgraph Server["SERVER"]
-        LIVE["/api/h1/live<br/><small>getLiveCampaign + computeMapState</small>"]
+        LIVE["/api/h1/live<br/><small>getLiveCampaign + computeLiveMap</small>"]
         DET["detectWarChanges()<br/><small>after each poll</small>"]
         PUSH["notifyPush()<br/><small>web-push library</small>"]
         DISC["notifyDiscord()<br/><small>webhooks</small>"]
@@ -77,8 +69,4 @@ graph LR
     style Server fill:#0f1a0f,stroke:#22c55e,color:#4ade80
 ```
 
-After each poll, one pass finds the war changes and gives the list to three senders. The pass waits only for the Discord channels. Web push and the direct messages run outside it, so that a slow run does not hold the changes of the next poll. See [Notifications](/docs/notifications) for the rules of each sender.
-
-### PWA & Service Worker
-
-The app runs as an installable Progressive Web App with a service worker that Serwist builds from `src/sw.js` into `public/sw.js`. `ServiceWorkerRegister` in the root layout registers it in production builds, after the page's `load` event. The precache answers first: it serves the build chunks (`/_next/static` JS and CSS) and the `public/` files cache-first, and it holds no page (`precachePrerendered: false`). It ignores the `dpl`, `utm_*` and `fbclid` URL parameters when it matches a request (`ignoreURLParametersMatching` in `src/sw.js`). Requests that the precache does not answer go through Serwist's `defaultCache`, which picks a strategy by request type. Network-first: HTML pages, RSC payloads and data files (`.json`, `.xml`, `.csv`), so online HTML always matches the current build. Offline, a page loads only if it was visited while the worker controlled the tab, at most 24 hours before. A page reached only by client-side navigation may have only its RSC payload cached, so an offline reload of it can fail. Cache-first: the site's own audio and video files. Stale-while-revalidate: optimized images (`/_next/image`), other images and scripts. Font files carry `?dpl=` on the URL, so they miss `defaultCache`'s font rule and are network-first. `src/sw.js` puts NetworkOnly rules for `/api/*` and for `/profile` and its subpaths in front of `defaultCache`, so the site's API responses and the account page are never cached. A new service worker activates as soon as it installs and takes control of open tabs (`skipWaiting: true`, `clientsClaim: true` in `src/sw.js`). It does not reload the page: the only reloads are the `guardedReload()` paths. See the PWA & Offline section of [Notifications](/docs/notifications) for the full update lifecycle and caching details.
+Open tabs poll `/api/h1/live` every 10 seconds to refresh the dashboard and show in-page toasts. On the server, one change-detection pass after each poll feeds three senders. Discord channel webhooks run inside that pass, while Web Push and Discord direct messages run outside it so slow deliveries never delay the next poll. See [Notifications](/docs/notifications).

@@ -10,6 +10,9 @@ has no tag.
 - **New:** The API has an [OpenAPI file](https://helldivers.bot/api/openapi.json). Load it in Swagger, Postman or a code
   generator to get all endpoints at once.
 - **Better:** The documentation names the new API endpoints on each page, not only on the API page.
+- **Better:** The documentation is shorter and easier to read. Each page starts with the answer, and the detailed
+  numbers of the predictions are in a section that you can open.
+- **Fixed:** Links to a section of a documentation page now go to that section.
 
 <details>
 <summary>Technical notes</summary>
@@ -21,6 +24,10 @@ has no tag.
 
 ### Changed
 
+- All pages under `/docs` and the README have a new, shorter text. The exact counts behind the predictions stay in the
+  `<details>` parts of the attack and defend pages.
+- `mdx-components.jsx` gives each `h2` and `h3` an `id` from its text (`headingId()`). `docsAnchors.test.mjs` checks that
+  each `#` link in the docs has its heading.
 - `/docs/api` has the name "API", because the rebroadcast is only one part of it. The overview diagram, the database,
   architecture, authentication and utilities pages and the README name `/api/h1/wars`, `/api/h1/map` and `/api/h1/history`.
 

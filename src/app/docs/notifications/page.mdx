@@ -19,22 +19,23 @@ export const metadata = {
 
 # Notifications
 
-Real-time notification system that keeps the dashboard live and alerts users to campaign events.
+This page explains how helldivers.bot delivers war updates to open tabs, browser push subscribers, Discord channels, and Discord direct messages. It also covers the PWA service worker, offline mode, and stale-tab reloads.
 
 ## Overview
 
-Four notification layers, each serving a different purpose:
+Five notification channels cover visitors from open tabs to closed browsers and Discord.
 
-| Layer                  | When                | Persistence       | Requires     |
-| ---------------------- | ------------------- | ----------------- | ------------ |
-| **Live Polling**       | Page is open        | Updates every 10s | Nothing      |
-| **Sonner Toasts**      | Event transition    | Until dismissed   | Nothing      |
-| **Web Notifications**  | Tab is backgrounded | OS notification   | Permission   |
-| **Push Notifications** | Browser is closed   | OS notification   | Subscription |
+| Layer | When | Delivery | Requires |
+| --- | --- | --- | --- |
+| **Live polling** | Tab is open | Polls `/api/h1/live` every 10 s | Nothing |
+| **Sonner toasts** | Event transition | In-page banner | Nothing |
+| **Web Notifications** | Tab hidden (no push support) | OS notification via leader tab | Browser permission |
+| **Web Push** | Browser closed | Service worker push | Subscription |
+| **Discord channels and DMs** | Always | Webhook or Hellbot DM | Signed-in account |
 
-## Data Flow
+## Flow diagrams
 
-How notifications travel from the official API to the user. Click any node for details. Use the filters to trace individual flows.
+These diagrams trace how a campaign change travels from the official API to each client. Click any node for details or use the filters.
 
 <MermaidDiagram
     id="notification-flow"
@@ -43,7 +44,7 @@ How notifications travel from the official API to the user. Click any node for d
     config={notificationFlowConfig}
 />
 
-### In-App (Polling + Toasts)
+### In-app (polling and toasts)
 
 <MermaidDiagram
     id="inapp-flow"
@@ -52,7 +53,7 @@ How notifications travel from the official API to the user. Click any node for d
     config={inAppFlowConfig}
 />
 
-### Push (Separate Channel)
+### Push (server-initiated)
 
 <MermaidDiagram
     id="push-flow"
@@ -61,305 +62,192 @@ How notifications travel from the official API to the user. Click any node for d
     config={pushFlowConfig}
 />
 
-## Live Data Transport
+## Live data polling
 
-The dashboard uses client-side polling to fetch live campaign data.
+Open dashboard tabs stay current without WebSockets or server-sent events. One singleton poller per tab fetches fresh campaign state every 10 seconds and shares it with every component.
 
-### Polling Architecture
+### Polling and connection status
 
-`useLiveData` hook (`src/shared/hooks/useLiveData.mjs`) polls `GET /api/h1/live` every 10 seconds via `setInterval` + `fetch`:
+`useLiveData` (`src/shared/hooks/useLiveData.mjs`) calls `GET /api/h1/live` every 10 seconds.
 
-- **Lightweight endpoint**: `getLiveCampaign()` + `computeMapState()` → JSON response
-- **24h baselines**: `getLiveCampaign()` adds `playersAvg24h` and `killsTrend` to the campaign, so the LAST 24H subtitles move with each poll. The server keeps them for at most one minute, so all open pages together cost a replica four small queries a minute, plus four for page renders
-- **Visibility-aware**: `visibilitychange` listener fires immediate poll on tab focus (browsers throttle `setInterval` in background tabs)
-- **Module-level singleton**: One poll interval per tab, shared across all hook instances
-- **Status tri-state**: `'polling'` (request in flight), `'live'` (last poll succeeded), `'offline'` (last poll failed or `navigator.onLine` is false)
-- **Leader election**: BroadcastChannel ensures only one tab fires Web Notifications
+- **Server payload.** The route returns live campaign data, computed map state, and `appVersion`. The server caches 24-hour player and kill baselines per replica for 1 minute so open tabs share four small queries per minute.
+- **Tab focus refresh.** Browsers throttle timers in background tabs. A `visibilitychange` listener polls immediately whenever the tab returns to focus.
+- **Status indicator.** `StatusDot` displays `'live'` (green), `'polling'` (orange), or `'offline'` (red). Screen readers announce only `"Connection lost"` when offline.
+- **Offline fallback.** Components read the first available value from `snapshot.data`, SSR `initialData`, or `localStorage` (`hd1-live-cache-v2`). After hydration, the cached copy replaces SSR HTML only when its `last_updated` timestamp is newer.
 
-### Version Detection & Auto-Reload
+### Tabs, rendering, and the first clock
 
-The polling endpoint includes an `appVersion` field in its JSON response. `useLiveData` compares the server's version against the build-time `NEXT_PUBLIC_APP_VERSION` baked into the client bundle. On mismatch (i.e., the server was redeployed with a new version), the client triggers `guardedReload('version')` — a hard page reload protected by a localStorage-backed circuit breaker (30s TTL, max 3 attempts) to prevent infinite loops. A browser without `localStorage` gets no reload, because the circuit breaker cannot count there. The reload waits until the mismatch has lasted 60 seconds (`VERSION_RELOAD_DELAY_MS`) with no poll answered by the old build. A rolling update serves both builds for about 20–35 seconds, and a reload inside that window can get the new HTML while some of its chunk requests reach the old replica and fail with 404. The tab reloads about 60–70 seconds after the first new replica answers. A form with changes that are not saved holds the reload. The old page cannot save after a new build, so its error message tells the user to reload.
+Three client invariants keep multi-tab sessions and React hydration clean.
 
-This is one of three detection layers — see `src/shared/utils/reloadGuard.mjs` for the shared guard utility.
+- **Leader election.** Open tabs coordinate over a `BroadcastChannel` (`hd1-sse-leader`) using a random 0–500 ms claim timer. Only the leader sends Web Notifications, while every tab still renders its own Sonner toasts.
+- **Deferred emissions.** `emit()` schedules React updates inside `requestIdleCallback` (falling back to `setTimeout`) and coalesces rapid polls. This prevents Next.js Flight crashes (`vercel/next.js#92362`) if a poll completes during navigation.
+- **One clock for first render.** The server passes its Unix timestamp as `initialNow`, exposed as `now` by `useLiveDataContext()`. Render code reads `now` instead of `Date.now()` to prevent `#418` hydration mismatches. Once the first poll emits, `now` switches to the browser clock; ticking timers keep their own interval.
 
-### Deferred emissions
+### Version detection and auto-reload
 
-Poll data lives outside React in a module-level store object. React subscribes via `useState` + `useEffect` — the `emit()` function notifies listeners when the store changes. To prevent a crash (`chunk.reason.enqueueModel is not a function`) caused by `setState` firing during RSC Flight stream processing on client-side navigation (`vercel/next.js#92362`), `emit()` defers listener notification to `requestIdleCallback` (with `setTimeout` fallback). Rapid-fire emissions are coalesced so listeners always receive the latest snapshot.
+A tab left open across a deploy eventually requests deleted JS chunks or calls changed server actions. Three recovery layers detect stale builds and reload safely.
 
-`Object.freeze(INITIAL_STORE)` guarantees the initial state is a stable reference for hydration. The `isFirstMessage` flag tracks whether the first successful poll has occurred, preventing false change detection on initial page load.
+All three call `guardedReload()` in `src/shared/utils/reloadGuard.mjs`. It uses a `localStorage` circuit breaker allowing at most 3 reloads in 30 seconds. If `localStorage` is unavailable, it skips reloading rather than risking an infinite loop. Never call an unguarded `location.reload()`.
 
-### One clock for the first render
+1. **Poll version mismatch.** `useLiveData` compares `appVersion` from `/api/h1/live` against build-time `NEXT_PUBLIC_APP_VERSION`. It reloads only after a mismatch lasts 60 seconds (`VERSION_RELOAD_DELAY_MS`) with no response from the old build. That delay bridges the 20–35 second rolling update window so a reload does not fetch new HTML whose chunks hit an old replica. Any unsaved form (`form[data-unsaved]`) delays the reload until saved.
+2. **Sentry `beforeSend`.** Next.js and React catch most stale-chunk errors internally before `unhandledrejection` sees them. `src/instrumentation-client.js` intercepts those `ChunkLoadError` events in `beforeSend` and calls `guardedReload('chunk')`.
+3. **Unhandled rejection fallback.** When `NEXT_PUBLIC_SENTRY_DSN` is unset, `beforeSend` does not run. A global `unhandledrejection` listener in `src/instrumentation-client.js` catches remaining chunk errors and calls `guardedReload('chunk')`.
 
-The server renders the page on its own clock, and the browser hydrates it later on another one. The browser can also show a saved copy of the page. If both read `Date.now()`, a text such as the points behind the expected pace differs, and React reports hydration error #418. The root layout therefore sends its time as `initialNow`, and `useLiveDataContext()` returns it as `now` (Unix seconds) for the first render. Each store emission then sets `now` to the browser clock. The dashboard cards, the next-wave forecast and the TODAY / YESTERDAY labels of the event log read this value. Components that tick every second keep their own timer.
+## Change detection
 
-### Data Fallback Chain
+Both the browser and the server compare old and new war state to decide when to notify users.
 
-```
-snapshot.data ?? initialData ?? cachedState ?? null
-     ↑               ↑              ↑
-  live poll    server-rendered   localStorage
-```
+`detectChanges` (`src/shared/utils/game/detectChanges.mjs`) matches events by `(event_id, type)` and reports three transitions.
 
-After hydration, and before the first poll answers, `useLiveData` compares `last_updated` of the saved copy and of the server render. The saved copy replaces the server render only when it is newer. This happens offline, when the service worker serves a page that can be a day old.
+| Transition | Condition | Toast style |
+| --- | --- | --- |
+| Campaign started | New `(event_id, type)` appears | Default |
+| Campaign won | `active` changes to `success` | Success |
+| Campaign lost | `active` changes to `fail` | Error |
 
-## Change Detection
+### Client-side toasts and Web Notifications
 
-### Detected Transitions
+The first successful poll after page load resets state without diffing against SSR HTML. That avoids false transition alerts when a cached page is stale.
 
-`detectChanges(prevEvents, nextEvents)` in `src/shared/utils/game/detectChanges.mjs`:
+- **Catch-up toasts.** On initial load, `LiveToasts.jsx` displays 8-second toasts for events already in progress.
+- **Transition toasts.** New starts, wins, and losses show persistent (`duration: Infinity`) faction-colored toasts. `<Toaster>` lives inside `LiveToasts` so it shares the module singleton.
+- **Web Notifications.** `NotificationToggle` asks for browser permission only on user click. Alerts fire only when the tab is hidden, only on the leader tab, and only in browsers without Web Push. Push-capable browsers use [Push notifications](#push-notifications) instead.
 
-| Transition       | Detection              | Toast Type |
-| ---------------- | ---------------------- | ---------- |
-| Campaign started | New `event_id` appears | Default    |
-| Campaign won     | `active` to `success`  | Success    |
-| Campaign lost    | `active` to `fail`     | Error      |
+### Server-side detector
 
-Events are matched by both `event_id` and `type` (defend/attack).
+After each poll, one server pass detects changes for Web Push, Discord channels, and Discord DMs. `loadWars()` (`src/update/warState.mjs`) reads the two newest wars, and `detectWarChanges()` (`src/update/warChanges.mjs`) diffs them against `prev_events` and `prev_fronts` in `worker_heartbeat`.
 
-### Client vs Server
+| Change | Trigger |
+| --- | --- |
+| Battle started, won, or lost | Same rules as `detectChanges`; battles already finished when first seen are ignored. |
+| War won or lost | `getWarOutcome` returns a clear victory or defeat signal. |
+| War started | The newest war number exceeds the stored baseline. |
+| Faction joined or defeated | Campaign status leaves `hidden` or becomes `defeated`. |
+| Sector captured or lost | Held sector count changes; a defended sector keeps its owner until the battle ends. |
 
-- **Client-side** (`LiveToasts.jsx`): Compares `prevData` from `useLiveData` hook. Fires Sonner toasts and Web Notifications.
-- **Server-side** (`warChanges.mjs`): `detectWarChanges()` is the one detector for messages that leave the site. It uses `detectChanges` for the battles and also finds war and faction changes. See [Server-Side Detector](#server-side-detector).
+Three invariants keep server announcements accurate across crashes and handovers.
 
-### Server-Side Detector
+- **Save before send.** The route persists new baselines to `worker_heartbeat` before any sender runs. A crash between those two steps drops a message instead of duplicating it. If another replica took the lease mid-poll, `persistPollerState()` returns `false` and the stale replica sends nothing.
+- **Push watermark.** `worker_heartbeat.last_war_pushed` tracks the newest war result sent via Web Push. On first boot it starts at the last finished war so old wars never replay.
+- **Closing-pass retries.** HD1 often writes a war's final snapshot a few minutes after the next war starts. While the new war is under 15 minutes old and the previous war lacks a clear outcome or finished battle, `loadWars()` repeats `updateSeason()` on each poll.
 
-After each poll, `loadWars()` reads the two newest wars and `detectWarChanges()` compares them with two baselines in the lease row (`worker_heartbeat`): `prev_events` for the battles of both wars and `prev_fronts` for the state of each faction.
+## Push notifications
 
-| Change                      | When                                                                                             |
-| --------------------------- | ------------------------------------------------------------------------------------------------ |
-| Battle started, won or lost | As in the table above. A battle that is over when it is first seen gives no message              |
-| War won or lost             | `getWarOutcome` has a clear signal. An unclear war gives no message                              |
-| War started                 | The newest war number is higher than the baseline                                                |
-| Faction joined or defeated  | The campaign status of the faction leaves `hidden`, or becomes `defeated`                        |
-| Sector captured or lost     | The number of held sectors changes. A sector under attack keeps its owner until the defence ends |
+Web Push delivers OS notifications even when every browser tab is closed.
 
-The route saves the new baselines before it sends anything. A crash between the two steps loses a message and does not repeat one. A replica that lost the lease during the poll sends nothing, because the new holder finds the same changes.
+### Setup and subscription
 
-A war result stays in the list while the war is one of the two newest. `worker_heartbeat.last_war_pushed` holds the newest war whose result went to web push. On the first run it starts at the last finished war, so an old war is never announced.
+Web Push stays disabled unless all three server VAPID variables are configured.
 
-HD1 writes the last snapshot of a war a few minutes after the next war starts. While the new war is less than 15 minutes old and the old war has no clear result, or a battle without a result, `loadWars()` repeats the closing pass on each poll.
+1. Generate a keypair with `npx web-push generate-vapid-keys`.
+2. Set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, and build-time `NEXT_PUBLIC_VAPID_PUBLIC_KEY`.
+3. When a user clicks "Enable notifications" in `NotificationToggle`, the browser waits for `navigator.serviceWorker.ready` and calls `pushManager.subscribe()`.
+4. `POST /api/notifications/subscribe` validates the payload with `isValidPushEndpoint.mjs` and saves it to `push_subscription`. Only `https:` endpoints on Google, Mozilla, Apple, or Microsoft push services are accepted.
 
-### First-Message Baseline
+### Delivery and debug tools
 
-The first successful poll after page load is treated as a silent state reset. No change detection runs against SSR data, preventing false transition toasts when the server-rendered snapshot is stale. Instead, `LiveToasts` fires separate catch-up toasts for any active events present in the initial data.
+`src/update/pushNotifier.mjs` runs outside the announcement pass so slow push endpoints never delay Discord or the next poll.
 
-## Toast Notifications
+- **Delivery.** `pushNotifier.mjs` sends at most 50 requests at the same time. It skips sector changes because they are too noisy, and it skips war results already covered by `last_war_pushed`. When a push service answers `404` or `410`, the subscription is gone and the row is deleted.
+- **Notification grouping.** Each push carries a faction icon, a monochrome status-bar badge (`badge-96x96.png`), a `tag`, and `renotify: true`. State changes for the same battle replace the earlier banner while alerting the user again.
+- **Admin debug.** `/profile/admin` includes "Test Push" (runs the production sender and returns `{ sent, stale }`) and "Test Toast" (verifies local Sonner styling).
 
-Two modes:
+### Install offer
 
-- **Catch-up toasts**: On page load, shows an 8-second "in progress" toast for each active event
-- **Transition toasts**: Persistent (`duration: Infinity`) toasts when events start, are won, or are lost
+On iPhone and iPad, web push works only inside an app added to the Home Screen. `InstallCard` invites returning visitors to install the site once their cached live data is at least 30 minutes old.
 
-Styling:
+- **Chrome and Edge.** `captureInstallPrompt()` saves `beforeinstallprompt` before hydration so the card shows an Install button.
+- **iPhone and iPad.** Shows manual Add to Home Screen steps. `NotificationToggle` displays "Get notifications" in Safari tabs to reopen the card anytime.
+- **Firefox and macOS Safari.** No card appears, because notifications already work in normal tabs.
+- **Dismissal.** "Remind me later", Escape, or declining the browser prompt hides the card for 14 days. "Don't remind me again" hides it until site storage clears. Choices live in `localStorage['install-prompt']` and track via `install-*` Umami events.
 
-- **Faction-colored**: Right-side accent line using design tokens (`--color-faction-bugs`, etc.)
-- **Animated**: Pulsing glow matching the contested region `card-glow` animation
-- **Positioned**: Bottom-right via Sonner's `<Toaster>`, co-located inside `LiveToasts` (not in root layout — required for module singleton sharing)
-- **Dark themed**: Styled with `--color-surface-1`, `--color-text`, `--color-ghost`
+## Discord announcements
 
-## Web Notifications
+Signed-in users can connect up to 10 Discord server channels on `/profile/discord` to receive war news. Messages go out via channel webhooks inside the announcement pass.
 
-Browser-native notifications for when the tab is backgrounded, only in a browser without push. Elsewhere [push](#push-notifications) delivers the same alert:
+### Connecting a channel
 
-- **Permission**: Requested via `NotificationToggle` component (not on page load)
-- **Leader election**: `BroadcastChannel` ensures only one tab sends OS notifications (all tabs show Sonner toasts independently)
-- **Trigger**: Same `detectChanges` output as toasts, but only fires when `document.hidden === true`
+1. `GET /api/discord/connect` redirects to Discord OAuth with scopes `webhook.incoming` and `bot` (`permissions=0`). The user needs `Manage Server`.
+2. `GET /api/discord/callback` checks the one-time cookie `state` (`channel.<uuid>`) and exchanges the code without storing the access token. It saves the webhook in `discord_webhook` and redirects to `/profile/discord`.
+3. Each `channel_id` has at most one row. Reconnecting replaces the webhook and keeps existing toggles. If another user reconnects the same channel, user pings clear and the label resets to the server name.
+4. `/profile/discord` fetches server roles lazily using `AUTH_DISCORD_BOT_TOKEN` (60 calls/min per user, never stored). If Discord fails to return roles, other settings still work.
 
-## Install Offer
+### Sending and cleanup
 
-`InstallCard` on the live page offers to install the site as an app. On an iPhone or iPad, notifications work only in the installed app.
+`notifyDiscord()` (`src/update/discordNotifier.mjs`) sends at most one message per channel on each poll.
 
-- **Chrome and Edge**: `captureInstallPrompt()` keeps the `beforeinstallprompt` event from before hydration, and the card has an Install button
-- **iPhone and iPad**: the browser has no install event, so the card shows the steps. `NotificationToggle` shows "Get notifications" in a browser tab, which opens the same card at any time
-- **Firefox, and Safari on a Mac**: no card. They send no install event, and notifications work in the tab
-- **When**: from the second visit on. The live data cache must be at least 30 minutes old at the page load (`isReturnVisit`)
-- **Answers**: "Remind me later" hides the card for 14 days, "Don't remind me again" until the browser deletes the data of the site (Safari can do that after seven days without a visit). Escape, and a "no" to the question of the browser, count as "later". The answer is in `localStorage` (`install-prompt`), and nothing is stored before an answer
+- **Webhook delivery.** Messages always post through the webhook, never the bot account. Hellbot must stay in the server or Discord invalidates the webhook.
+- **Safe pings.** Optional role or user pings attach only to `war_won` and `war_lost`. `allowed_mentions` permits that single ID only, and the server ID (`@everyone`) is rejected.
+- **Retries and cleanup.** `last_war` advances only after Discord accepts the war result. Network errors, `403`, `429`, and `5xx` retry on the next poll, while `400` does not. A `401` or `404` means the webhook is gone and deletes the row.
+- **Privacy and account deletion.** All Discord requests run inside `Sentry.suppressTracing` so webhook tokens in URLs never reach GlitchTip. Account deletion removes webhooks in Discord first, and GDPR exports omit webhook tokens.
 
-| Umami event | When | Data |
-| ----------- | ---- | ---- |
-| `install-show` | The card opens, or the visitor asks for it while it is open | `platform` (`ios` or `chromium`), `source` (`auto` or `button`) |
-| `install-start` | Install is pressed | `platform` |
-| `install-accept`, `install-decline` | The answer to the question of the browser | `platform` |
-| `install-later`, `install-never`, `install-close` | The button with that meaning | `platform` |
-| `install-complete` | The browser installed the app, also from its own menu. Not on an iPhone or iPad | none |
+## Discord direct messages
 
-## Push Notifications
+Signed-in users can receive war updates as private DMs from Hellbot without owning a server. When `AUTH_DISCORD_BOT_TOKEN` is unset, direct messages stay hidden and disabled.
 
-Server-initiated notifications that work when the browser is closed:
+### Connecting direct messages
 
-### Setup
+1. `GET /api/discord/connect?for=me` starts a user-installed OAuth flow (`identify`, `applications.commands`, `integration_type=1`). It does not count toward the 10-channel limit.
+2. The callback verifies the `me.<uuid>` cookie state and fetches the user's Discord ID without storing the access token.
+3. `storeDirectMessages()` opens a DM and sends a welcome message. The `discord_dm` row is created only if Discord accepts that first message; a refusal deletes any existing row for that Discord ID.
+4. Each `User` and each `discord_id` can hold at most one row. Linking the same Discord account from another user replaces the old row. Stopping DMs deletes the row, and every DM includes a footer link to `/sign-in?to=discord`.
 
-1. Generate VAPID keys: `npx web-push generate-vapid-keys`
-2. Set environment variables: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`
-3. Set `NEXT_PUBLIC_VAPID_PUBLIC_KEY` for the client
+New DM connections and test DMs share the `push` rate limit of 20 requests per minute per user.
 
-### Subscription Flow
+### Queue and delivery rules
 
-1. User clicks "Enable notifications" (`NotificationToggle` component — enables both web notifications and push in one action)
-2. `subscribeToPush` waits for `navigator.serviceWorker.ready` (the worker that `ServiceWorkerRegister` registered on page load), then `pushManager.subscribe()` creates a subscription
-3. `POST /api/notifications/subscribe` stores it in `push_subscription` table
-4. Validated with Zod: the endpoint is an `https` address of a known push service (Google, Mozilla, Apple or Microsoft; list in `src/validators/isValidPushEndpoint.mjs`), max 2048 chars; keys base64 max 256 chars
+Sending 1,000 direct messages takes roughly 100 seconds, so `notifyDirect()` (`src/update/directNotifier.mjs`) runs outside the announcement pass.
 
-### Push Delivery
+- **Single queue per replica.** One DM run executes at a time, and newer change lists queue behind it. Lists containing only war results drop while a run is active because the next poll supplies them again.
+- **Paced batches.** Each run shuffles recipients and sends 10 messages per second. It re-reads each batch from Postgres right before sending so anyone who just opted out receives nothing.
+- **War retries.** `last_war` advances on acceptance or when toggled off. Network failures, `429`, `5xx`, and non-refusal `403` responses retry on the next poll.
 
-1. After each poll, `notifyPush()` gets the list of the [server-side detector](#server-side-detector)
-2. It drops the sector changes (too many for a push) and the war results that were sent before
-3. Builds payload with faction icon (Super Earth for war changes), badge (`badge-96x96.png`: Android uses only its transparency, in the status bar), tag (`event-<id>`, `war-<number>` or `faction-<id>`), and renotify flag
-4. Skips stored endpoints outside the known push services, then fans out via `web-push` library with 50 concurrent request limit
-5. Stale subscriptions (410/404 responses) are automatically deleted
+### Refusals and early stops
 
-Notifications for the same event (e.g., started → won) replace each other via matching `tag`, with `renotify: true` ensuring the user is re-alerted.
+Discord refuses DMs (`403` with code `50278` or `50007`) when a user blocks or removes Hellbot.
 
-### Admin Debug Buttons
+- **Clean completion.** If a run finishes normally, refused rows are deleted at the end. A refused test DM deletes the row immediately.
+- **Circuit breaker.** A run stops early on `401`, on a long `429` wait, or when a high share of recent sends fail. A long `429` also pauses the queue until the wait expires. See `src/update/directNotifier.mjs` for the exact limits.
+- **Aborted-run grace period.** An aborted run can indicate a site-side issue rather than user refusal. It stamps `refused_at` instead of deleting on the first refusal, and deletes only if refused again after 24 hours. Any accepted DM clears `refused_at`.
+- **Privacy.** Discord user IDs never appear in logs or error reports.
 
-The admin page (`/profile/admin`) has a Debug section with these buttons:
+## PWA and offline
 
-- **Test Push** — sends a test push notification to all subscribers via `web-push`, using the same `sendWithConcurrencyLimit` path as production. Reports `{ sent, stale }` counts.
-- **Test Toast** — fires a faction-colored Sonner toast locally to verify toast styling and `<Toaster>` connectivity.
+The site installs as a Progressive Web App powered by Serwist (`@serwist/next` in configurator mode, `serwist.config.js`).
 
-### Service Worker
+### Service worker lifecycle
 
-`src/sw.js` handles push-related concerns (Serwist manages caching):
+`ServiceWorkerRegister` (`src/shared/components/ServiceWorkerRegister.jsx`) registers `/sw.js` in production after the page `load` event. Waiting for `load` keeps precaching from competing with first paint. Registration errors report to GlitchTip at `warning` level, ignoring `SecurityError` when browsers block site storage.
 
-- **Push events**: Parses payload, validates `icon`/`badge` same-origin, passes `tag`/`renotify` to `showNotification()`
-- **Notification clicks**: Focuses existing tab or opens new one
-- **Caching**: the precache serves build chunks, Serwist `defaultCache` handles runtime caching (see Caching Strategy below)
-- **API exclusion**: Explicit `NetworkOnly` route for `/api/*` — live data is never cached
-- **Private pages**: Explicit `NetworkOnly` route for `/profile` and its subpaths, HTML and RSC alike — the account page is never cached. On activation the worker also deletes the `/profile` copies that older workers stored: the pre-Serwist `hd1-shell-v3` cache and the runtime cache entries (`purgePrivateCaches` in `src/shared/utils/purgePrivateCaches.mjs`). Other pages carry session-dependent markup too (the admin widget, the archive admin controls), so sign-out deletes every runtime cache before it redirects (`purgeRuntimeCaches`, called by `signOut` in `src/auth-client.js`). Known limit: only an explicit `signOut()` deletes them. When a session expires or the server revokes it, the cached pages may still hold admin-only markup until their cache entries expire. They hold no admin data, and the server checks every admin action
+The app does not use `SerwistProvider`. By default it adds an unguarded `location.reload()` on `online` and double-fetches client navigations.
 
-## Discord Announcements
+`src/sw.js` sets `skipWaiting: true` and `clientsClaim: true` so updates activate immediately without reloading open tabs. `next.config.mjs` serves `/sw.js` with `no-cache, no-store, must-revalidate` so every navigation checks for a new worker.
 
-A signed-in user can connect a Discord channel. `notifyDiscord()` in `src/update/discordNotifier.mjs` then gets the same list as web push, after each poll.
+### Caching strategy
 
-1. `GET /api/discord/connect` sends the user to Discord with the OAuth scopes `webhook.incoming` and `bot`. Discord shows its own menu for the server and the channel. The user needs `Manage Server`. Hellbot joins the server without permissions (`permissions=0`)
-2. `GET /api/discord/callback` compares the one-time `state` with a cookie, exchanges the code and stores the webhook in `discord_webhook`. The access token of the flow is not stored. The first label of the channel is the name of the server. If Discord does not send it, it is the name of the webhook or `Hellbot`. The browser then goes to `/profile/discord?discord=<result>&channel=<webhook id>#servers`, which shows the result and opens the settings of the new channel
-3. A channel has one connection. If it is connected again, the new webhook replaces the old one and the settings stay. If another user connects it, a ping of a person is cleared and the label starts again
-4. `/profile/discord` reads the roles of each server with the bot token (`getGuildRoles()` in `src/shared/utils/discordApi.mjs`), with at most 60 calls a minute for each user. The roles are not stored. The page does not wait for them: only the ping field of a channel loads later. If Discord does not give them, all other settings still work and the saved role stays
-5. Hellbot must stay in the server. If it leaves, the webhook stops working and the announcements stop. The next message or test then deletes the row (see `401` and `404` below), and the user must connect the channel again
+Requests pass through three layers in order: precache, explicit `NetworkOnly` rules, and Serwist `defaultCache`.
 
-Delivery rules:
+1. **Precache (cache-first).** Serves build chunks (`/_next/static`) and `public/` files. `ignoreURLParametersMatching` ignores `dpl`, `utm_*`, and `fbclid` so Next.js's `?dpl=<deploymentId>` query matches precached chunks. `precachePrerendered` is `false` so session-dependent pages like `/` are never frozen.
+2. **Explicit `NetworkOnly` rules.** `/api/*` and `/profile*` (HTML and RSC) are never cached. On activation, `purgePrivateCaches()` cleans older caches. On explicit `signOut()`, `purgeRuntimeCaches()` wipes runtime caches before redirecting. Expired or server-revoked sessions may still see cached public pages with admin UI until cache expiry, though the server guards every admin action.
+3. **Runtime defaults (`defaultCache`).**
 
-- One message per channel and poll, with the changes that the toggles of the channel allow
-- Messages go through the webhook, never through the bot
-- The optional ping (one role, or the user who connected the channel) goes only with "war won" and "war lost". `allowed_mentions` names that one ID, so no text can ping somebody else. The ID of the server is refused, because it is the ID of the `@everyone` role
-- `last_war` of the channel moves only after Discord accepts the war result. After a network error, `403`, `429` or `5xx`, the next poll tries again. A `400` is not tried again. All other changes are sent once
-- `401` and `404` mean that the webhook is gone: the row is deleted
-- Account deletion deletes the webhooks in Discord first. The data export contains the channels without the webhook token
-- The webhook token is part of the URL. Each call to Discord runs in `Sentry.suppressTracing`, so the token does not reach the error tracker
+| Request type | Strategy | Notes |
+| --- | --- | --- |
+| HTML navigation and RSC payloads | Network-first | Online HTML matches current build; offline copy lasts up to 24 h. |
+| Site audio and video | Cache-first | Static media fetched once. |
+| `/_next/image`, images, scripts | Stale-while-revalidate | Fast paint with background refresh. |
+| Fonts (with `?dpl=`) | Network-first (`others`) | `$`-anchored font regex misses `?dpl=`. |
 
-## Discord Direct Messages
+### Offline limits
 
-A signed-in user can get the same news as a direct message from Hellbot, without a server. `notifyDirect()` in `src/update/directNotifier.mjs` is the third sender of the list, beside web push and the channels. Without `AUTH_DISCORD_BOT_TOKEN` it sends nothing, and the profile does not offer direct messages.
+A page loads offline only if visited while the service worker controlled the tab, within the last 24 hours. The first page of a first visit has no cached copy because the worker installs after `load`.
 
-1. `GET /api/discord/connect?for=me` sends the user to Discord with the OAuth scopes `identify` and `applications.commands` and with `integration_type=1`. The user thus adds Hellbot to their account and not to a server. The limit of 10 channels does not apply
-2. The `state` of both flows starts with its kind: `me.<uuid>` or `channel.<uuid>`. `GET /api/discord/callback` compares the whole value with the cookie first, and reads the kind only after a match
-3. The callback exchanges the code and uses the access token for one call, which gives the Discord ID of the user. The token is not stored. `storeDirectMessages()` then opens the conversation and sends a first message. The row in `discord_dm` is stored only after Discord accepts that message. If Discord refuses it, an existing row of that Discord account is deleted
-4. The browser goes to `/profile/discord?discord=<result>#messages`, and the result `dm-on`, `dm-refused` or `dm-cancelled` shows in the section "Direct messages". Other problems, such as a `state` that does not match, too many attempts, no answer from Discord or a database error, give `failed`. It shows above both sections, because a channel can give it too. A channel over the maximum gives `limit`, which shows in the section "Your servers". Without a valid session, both flows go to `/sign-in`
-5. A user has at most one row, and so has a Discord account. If another user connects the same Discord account, the old row is deleted. If the same user connects again, the toggles and `last_war` stay
-6. On `/profile/discord` the user selects the news, sends a test or stops the messages. A stop deletes the row. Hellbot stays on the Discord account until the user removes it in Discord
-7. Each message ends with the link "Change or stop these messages". It goes to `/sign-in?to=discord` (see [Authentication](/docs/authentication))
+Pages reached only by client-side navigation may have only their RSC payload cached, so an offline reload can fail. `/profile` never loads offline. After a deploy, old cached pages may lose their precached scripts when the new worker cleans old chunks.
 
-A new connection and a test share the limit `push`: 20 a minute for each user.
+## Key source locations
 
-Delivery rules:
-
-- One message per player and list, with the texts and the toggle rules of the channels (`pickChanges()`). There is no ping and no link preview
-- The run is not part of the pass that finds the changes, because 1,000 messages take about 100 seconds. Each replica has one queue with one run at a time, and a new list waits for the run before it. A list with only war results is dropped while a run is active, because the next poll brings it again
-- A run takes the players in random order, 10 at a time, and sends at most one batch a second. It reads the rows of a batch directly before it sends, so a player who just stopped gets nothing more
-- `last_war` moves after Discord accepts the war result, or when the toggle is off. After no answer, `429`, `5xx` or a `403` that is not a refusal, the next poll tries the war result again. All other changes are sent once
-- A `403` with the code `50278` or `50007` is a refusal, for example because the user removed or blocked Hellbot. The row is deleted when the run is complete. A refused test deletes it at once
-- Any other answer, such as `400` or `404`, is not tried again when the run is complete. It gives one error report for the run
-- A run ends early at a `401`, at a `429` with a wait of more than 5 seconds (60 seconds count if Discord does not say how long), or when more than 5 and more than half of the last 30 messages failed. After such a `429`, no run starts before the wait has passed, and lists that come in that time are dropped
-- A run that ends early can have a cause on the side of the site, so it deletes nobody for a first refusal. After too many failures, `refused_at` keeps the time of the first refusal, and a refusal more than 24 hours later deletes the row. An accepted message clears `refused_at`
-- No log and no error report contains a Discord ID. Account deletion deletes the row, and the data export contains it
-
-## PWA & Offline
-
-The app is a Progressive Web App with offline support powered by Serwist (`@serwist/next`).
-
-### Service Worker Registration and Updates
-
-`ServiceWorkerRegister` (`src/shared/components/ServiceWorkerRegister.jsx`, in the root layout) registers `/sw.js` in production builds, after the page's `load` event, so the precache download does not compete with the first page load. `serwist build` (configurator mode) builds the worker but does not register it. `SerwistProvider` from `@serwist/next/react` is not used: by default it adds an unguarded `location.reload()` on `online`, registers a module worker, and sends every client navigation to the worker, which then fetches the page a second time. A failed registration is reported to GlitchTip at `warning`. A `SecurityError` (site data blocked) is expected and is not reported. `next dev` registers nothing.
-
-The service worker (`src/sw.js`) uses `skipWaiting: true` and `clientsClaim: true` — new versions activate immediately on install without user interaction, take control of open tabs, and do not reload the page. `next.config.mjs` serves `/sw.js` with `Cache-Control: no-cache, no-store, must-revalidate`, so the browser checks for a new version on every navigation.
-
-### Caching Strategy
-
-Serwist manages two layers of caching:
-
-**Precaching (build-time):** Serwist generates a precache manifest at build time for the build output and `public/`. Chunk file names carry content hashes, so a deploy replaces only the changed files. No manual version bumps needed. Next appends `?dpl=<deploymentId>` to chunk URLs and the manifest lists them without it, so `src/sw.js` adds `dpl` to `ignoreURLParametersMatching`. The precache serves its entries cache-first. It holds no page (`precachePrerendered: false` in `serwist.config.js`): `/` renders the session (header, admin widget), and a cache-first copy would freeze it.
-
-**Runtime caching:** the precache answers first. Requests that it does not answer go through the two `NetworkOnly` rules in `src/sw.js`, then Serwist's `defaultCache` from `@serwist/next/worker`, which provides Next.js-optimized strategies:
-
-| Request Type                                                | Strategy                 | Rationale                                                 |
-| ----------------------------------------------------------- | ------------------------ | --------------------------------------------------------- |
-| Build chunks (`/_next/static` JS and CSS), `public/` files  | Precache, cache-first    | Content-hashed; `?dpl=` is ignored when matching          |
-| API routes (`/api/*`)                                       | NetworkOnly (explicit)   | Live data must never be served from cache                 |
-| `/profile` and its subpaths                                 | NetworkOnly (explicit)   | Account data and API keys must never be stored            |
-| Navigation                                                  | Network-first            | HTML must match current build                             |
-| The site's own audio and video                              | Cache-first              | Serve from cache, fetch only on a miss                    |
-| Optimized images (`/_next/image`), other images and scripts | Stale-while-revalidate   | Serve fast from cache, update in background               |
-| Fonts (`?dpl=` on the URL)                                  | Network-first (`others`) | `defaultCache`'s `$`-anchored font regex misses the query |
-
-### Offline Behavior
-
-When offline, a page visited before loads and shows the last known war data:
-
-1. **Shell**: the SW serves the page's last copy from the runtime cache and its chunks from the precache, so the page renders and hydrates. A page has an offline copy only if it was visited while the service worker controlled the tab. The very first page of the first visit has none, because the worker installs after that page loads. The copy lasts at most 24 hours: the `pages` and `others` caches keep 32 entries for 24 hours. After a deploy, an old cached page may not load its scripts offline, because the new worker removes the old chunks from the precache. An offline reload needs a cached HTML copy of the page. A page reached only by client-side navigation may have only its RSC payload cached, so an offline reload of it can fail. `/profile` never has an offline copy.
-2. **Data**: `useLiveData` hook falls back to `localStorage` (`hd1-live-cache-v2`)
-3. **Status**: StatusDot shows red "offline" indicator (via `navigator.onLine` check)
-4. **Timestamps**: "Last updated X ago" via `formatTimeAgo` shows data age
-
-### PWA Metadata
-
-The web app manifest (`public/site.webmanifest`) and layout metadata enable full PWA installability:
-
-- `display: standalone` — app launches without browser chrome
-- `orientation: portrait` — locked to portrait (mobile-first dashboard)
-- `start_url: /` — required for Chrome install prompt
-- Icon purpose `any maskable` — works in both standard and adaptive icon contexts
-- `themeColor: #1c1b1b` — colors browser chrome on mobile
-- `appleWebApp: capable` with `black-translucent` status bar — iOS standalone mode
-- 24 portrait iOS start screens with the logo
-
-## Connection States
-
-`StatusDot` component shows poll status from `LiveDataContext`:
-
-| State   | Indicator  | Meaning                                         |
-| ------- | ---------- | ----------------------------------------------- |
-| live    | Green dot  | Last poll succeeded                             |
-| polling | Orange dot | Poll request in flight                          |
-| offline | Red dot    | Last poll failed or `navigator.onLine` is false |
-
-A screen reader hears only "Connection lost". The dot and the states live and polling say nothing.
-
-## Key Files
-
-| File                                                | Role                                                              |
-| --------------------------------------------------- | ----------------------------------------------------------------- |
-| `src/sw.js`                                         | Serwist SW source (precache + push handlers)                      |
-| `serwist.config.js`                                 | Serwist build config (configurator mode)                          |
-| `src/shared/components/ServiceWorkerRegister.jsx`   | Registers `/sw.js` (production builds only)                       |
-| `src/app/api/h1/live/route.js`                      | Polling endpoint (getLiveCampaign + computeMapState + appVersion) |
-| `src/shared/hooks/useLiveData.mjs`                  | Polling hook + BroadcastChannel leader + version detection        |
-| `src/shared/utils/reloadGuard.mjs`                  | Version mismatch reload guard (circuit breaker)                   |
-| `src/instrumentation-client.js`                     | ChunkLoadError handler (global safety net)                        |
-| `src/shared/utils/game/detectChanges.mjs`           | Event transition detection (shared)                               |
-| `src/features/notifications/LiveToasts.jsx`         | Sonner toasts + Web Notifications                                 |
-| `src/features/notifications/NotificationToggle.jsx` | Combined notification + push toggle                               |
-| `src/features/notifications/InstallCard.jsx`        | Offer to install the site as an app                               |
-| `src/features/notifications/installPrompt.mjs`      | Install event, iPhone and iPad check, stored answer               |
-| `src/shared/components/StatusDot.jsx`               | Tri-state connection indicator                                    |
-| `src/update/warState.mjs`                           | Loads the two newest wars for the detector                        |
-| `src/update/warChanges.mjs`                         | Server-side detector of war changes, and their texts              |
-| `src/update/pushNotifier.mjs`                       | Server-side push fan-out                                          |
-| `src/update/discordNotifier.mjs`                    | Server-side sender for Discord channels, shared toggle rules      |
-| `src/update/directNotifier.mjs`                     | Server-side sender for Discord direct messages                    |
-| `src/shared/utils/discordApi.mjs`                   | The only file that calls Discord                                  |
-| `src/features/discord/connection.mjs`               | Stores a connected channel, and makes the `state` of both flows   |
-| `src/features/discord/directMessages.mjs`           | Sends the first direct message and stores the player              |
-| `src/features/discord/actions.mjs`                  | Settings, test and stop for channels and direct messages          |
-| `src/app/api/discord/{connect,callback}/route.js`   | OAuth flow for a channel or for direct messages                   |
-| `src/app/api/notifications/subscribe/route.js`      | Push subscription CRUD                                            |
-| `public/site.webmanifest`                           | PWA manifest (install, icons, orientation)                        |
+- **Client polling and reload:** `src/shared/hooks/useLiveData.mjs`, `src/shared/utils/reloadGuard.mjs`, `src/instrumentation-client.js`
+- **Toasts, install, and status UI:** `src/features/notifications/{LiveToasts,NotificationToggle,InstallCard}.jsx`, `src/shared/components/StatusDot.jsx`
+- **Server detector and senders:** `src/update/{warState,warChanges,pushNotifier,discordNotifier,directNotifier}.mjs`
+- **Discord OAuth and API:** `src/shared/utils/discordApi.mjs`, `src/features/discord/{connection,directMessages,actions}.mjs`, `src/app/api/discord/{connect,callback}/route.js`
+- **Service worker and PWA:** `src/sw.js`, `serwist.config.js`, `src/shared/components/ServiceWorkerRegister.jsx`, `public/site.webmanifest`

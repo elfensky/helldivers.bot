@@ -8,30 +8,28 @@ export const metadata = {
 
 # Data Flow
 
-Technical reference for how the helldivers.bot application fetches, validates, and persists data from the official Helldivers 1 API.
+This page explains how helldivers.bot polls the official Helldivers 1 API, coordinates polling across replicas, validates and writes records into PostgreSQL, and backfills past wars.
 
----
+## Overview
 
-## 1. Overview
-
-The full data pipeline from external API to stored records:
+Every write to the game tables follows the same path. The app fetches from the official API, validates with Zod, writes an unconfirmed season row, upserts child rows, and confirms the season.
 
 ```mermaid
 graph TD
     subgraph Sources["DATA SOURCES"]
         API_STATUS["get_campaign_status<br/><small>Live war state + stats</small>"]
         API_SNAP["get_snapshots<br/><small>Historical time-series</small>"]
-        SEED["prisma/seed/seasons/*.json<br/><small>Applied on start when the seed data changed</small>"]
+        SEED["prisma/seed/seasons/*.json<br/><small>Applied on start when changed</small>"]
     end
 
     subgraph Processing["PROCESSING"]
-        LEASE["claimLease()<br/><small>worker_heartbeat row; a standby replica stops here</small>"]
-        FETCH["fetch.mjs<br/><small>Axios POST, SSL bypass</small>"]
+        LEASE["claimLease()<br/><small>worker_heartbeat; standby stops here</small>"]
+        FETCH["fetch.mjs<br/><small>Axios POST, SSL bypass, 30 s timeout</small>"]
         ZOD["Zod safeParse validation"]
     end
 
     subgraph Normalized["NORMALIZED TABLES"]
-        SEASON_U["h1_season<br/><small>unconfirmed, last_updated = null<br/>+ introduction_order, points_max, season_duration</small>"]
+        SEASON_U["h1_season<br/><small>unconfirmed, last_updated = null</small>"]
         EVENT["h1_event"]
         EVENT_PROG["h1_event_progress<br/><small>bucket-upsert</small>"]
         STATUS["h1_status<br/><small>bucket-upsert per faction</small>"]
@@ -57,556 +55,114 @@ graph TD
     style Normalized fill:#0f1a0f,stroke:#22c55e,color:#4ade80
 ```
 
-<details>
-<summary>Text version of the pipeline</summary>
-
-```
-worker_heartbeat lease        — src/update/lease.mjs, only the holder polls
-    |
-    v
-Official API (api.helldiversgame.com)
-    |
-    v
-src/update/fetch.mjs          — HTTP layer (Axios POST, SSL bypass)
-    |
-    v
-src/validators/               — Zod safeParse validation
-    |
-    v
-h1_season (unconfirmed)       — Season record, last_updated = null
-                                 + introduction_order, points_max, season_duration
-    |
-    v  [sequential]
-h1_event                      — Unified defend/attack events
-h1_event_progress             — Event progress (bucket-upsert)
-h1_status                     — Per-faction campaign state (bucket-upsert)
-h1_statistic                  — Per-faction statistics (bucket-upsert)
-    |
-    v
-h1_season (confirmed)         — last_updated set only after all child writes succeed
-```
-
-</details>
-
-There are two distinct pipelines that share this shape:
-
-- **Status pipeline** (`updateStatus()`) — runs on every poll of the replica that holds the poller lease, and updates the current campaign state. Writes `h1_season` (with inlined metadata), `h1_event`, `h1_event_progress`, `h1_status`, and `h1_statistic`. All timeseries tables use a tumbling-window bucket-upsert pattern.
-- **Season pipeline** (`updateSeason(season)`) — runs on every poll for the active season (with `protectedBucket`, so it never overwrites the bucket `updateStatus()` just wrote), once in the closing pass after a season change, and on demand when historical season data is needed. Writes `h1_season` (with inlined metadata), `h1_event`, and `h1_status`.
-
----
-
-## 2. Worker Thread Lifecycle
-
-Sources: `src/instrumentation.js`, `src/instrumentation.node.js`, `src/update/migrateOnStart.mjs`, `src/shared/utils/initializeWorker.mjs`, `public/workers/cron.js`, `public/workers/cronLogic.js`
-
-### Startup
-
-```mermaid
-graph TD
-    REG["register()<br/><small>src/instrumentation.js, Node.js runtime only</small>"] --> INIT["initializeHelldivers1Api()<br/><small>src/instrumentation.node.js</small>"]
-    INIT --> ENV["initializeEnvironmentVariables()"]
-    ENV --> MIG["migrateOrWait()<br/><small>migrations and seed under an advisory lock</small>"]
-    MIG --> WORKER["initializeWorker()"]
-    WORKER --> ENABLED{"isWorkerEnabled()"}
-    ENABLED -->|"no: WORKER_ENABLED=false"| WEB["log and serve web only"]
-    ENABLED -->|"yes"| THREAD["new Worker(cron.js)"]
-    THREAD --> MSG["postMessage<br/><small>{key, interval, port}</small>"]
-    MSG --> LOOP["doWork()"]
-    LOOP --> FETCH["GET /api/h1/update"]
-    FETCH --> REPORT["Report result to parent"]
-    REPORT --> WAIT["setTimeout(doWork, interval)"]
-    WAIT --> LOOP
-
-    style REG fill:#1e293b,stroke:#3b82f6,color:#60a5fa
-    style MIG fill:#1a1a2e,stroke:#a855f7,color:#c084fc
-    style LOOP fill:#0f1a0f,stroke:#22c55e,color:#4ade80
-    style WAIT fill:#1c1917,stroke:#f59e0b,color:#fbbf24
-```
-
-Next.js awaits `register()` before the server takes a request, so everything in the chain finishes first. `register()` only acts under the Node.js runtime (`NEXT_RUNTIME === 'nodejs'`). It calls `initializeHelldivers1Api()`, which runs three steps in order:
-
-1. `initializeEnvironmentVariables()` checks the required variables. A missing core variable throws and stops the start.
-2. `migrateOrWait()` applies pending Prisma migrations and, when the seed data changed, the seed. It holds a Postgres advisory lock, so replicas that start together migrate one at a time. It never throws: a failed attempt is logged, reported, and retried after 30 s, 60 s, 2 min, then every 5 min until it succeeds. The worker never starts before it finishes. It is skipped under Vitest and `NODE_ENV=test`.
-3. `initializeWorker()` spawns the cron thread.
-
-`initializeWorker()` guards against non-Node.js runtimes before doing anything:
-
-```js
-if (process.env.NEXT_RUNTIME === 'nodejs') { ... }
-```
-
-When `isWorkerEnabled()` is false (`WORKER_ENABLED` set to `false`, `0`, `no` or `off`), it logs that this instance serves web only and returns without a thread. Otherwise it needs `UPDATE_KEY` and `UPDATE_INTERVAL` and spawns the thread.
-
-The worker script path is resolved differently depending on environment:
-
-| Environment              | Resolved path                                           |
-| ------------------------ | ------------------------------------------------------- |
-| `development`            | `path.resolve(process.cwd(), 'public/workers/cron.js')` |
-| `production` / `staging` | `path.resolve('/app/public/workers/cron.js')`           |
+Two pipelines share this shape:
 
-After spawning, the parent sends a single initialization message to the worker:
+- **Status pipeline.** `updateStatus()` runs on every poll of the lease holder. It writes live campaign progress, player statistics, events, and event progress.
+- **Season pipeline.** `updateSeason()` fetches full snapshot history for one war. It runs on every poll for the active war, once after a war rollover, and on demand for missing past wars.
 
-```js
-worker.postMessage({ key: key, interval: interval, port: port });
-```
+See [Database Schema](/docs/database) for every table and column written by these pipelines.
 
-### Poller lease
+## Worker thread lifecycle
 
-Every replica runs the cron thread, but only one replica polls the official API at a time. The coordination is one row in `worker_heartbeat` (`worker_type = 'cron_api_poller'`, see [Database Schema](/docs/database)).
+A background Node worker thread drives polling from inside the web container so no separate cron service is needed. Startup validation and database migrations always finish first. See [Startup sequence](/docs/infrastructure#startup-sequence).
 
-- Each poll starts with `claimLease()` in `src/update/lease.mjs`: one atomic `INSERT ... ON CONFLICT DO UPDATE ... WHERE` on that row.
-- The claim succeeds when this replica already holds the row, or when `lease_until` is unset or has passed. A successful claim renews `lease_until` by 60 s (`LEASE_TTL_S`).
-- The holder does the work. Any other replica gets a `200` with `role: 'standby'` in the response data straight away and touches nothing.
-- A holder that stops renewing loses the lease after at most 60 s. The next replica to poll takes it over. There is no election and no manual step.
-- The poller state lives in the same row: `prev_events` and `prev_fronts` (the baselines of the change detector), `last_war_pushed` (the newest war whose result went to web push) and `last_season_observed` (for the closing pass). A new holder inherits them, so a handover does not start blind.
-- `persistPollerState()` writes them back only while the caller is still the holder, so a replica whose lease expired mid-poll cannot overwrite the new holder.
-- After the response, `detectWarChanges()` finds what changed, and three senders get the list: web push, the Discord channels and the Discord direct messages. A replica runs one such pass at a time. The pass claims the lease again to read the newest baselines, so a slow pass and the next poll cannot send the same change twice.
-- The pass waits only for the Discord channels. Web push and the direct messages run outside it, so that they do not hold the next pass. A run of direct messages can take minutes, and a new list waits in a queue for the run before it (see [Notifications](/docs/notifications)).
-- A replica with `WORKER_ENABLED=false` never spawns the thread, and its update route answers 403.
-- Replica topology: see [Infrastructure](/docs/infrastructure).
+### Spawning and loop
 
-### Worker message loop
+`initializeWorker()` (`src/shared/utils/initializeWorker.mjs`) runs under the Node.js runtime and starts `public/workers/cron.js` (resolved from `cwd` in development, or `/app/public/workers/cron.js` in production).
 
-`cron.js` is a thin shell. The parent sends it one initialization message. On receipt, the shell starts the polling loop that `makeDoWork()` builds in `cronLogic.js`:
+- **Opt-out.** Setting `WORKER_ENABLED` to `false`, `0`, `no`, or `off` skips the thread and logs that the replica serves web only.
+- **Poll request.** On each tick, `doWork()` in `public/workers/cronLogic.js` calls `GET http://localhost:${port}/api/h1/update` with `Authorization: Bearer <UPDATE_KEY>`. The first poll also sends `X-Worker-Startup: 1`.
+- **Self-scheduling.** `doWork()` schedules the next tick with `setTimeout` only after the current request finishes. It never uses `setInterval`, so slow polls cannot overlap.
+- **Uptime heartbeat.** After every `2xx` response, the worker sends a fire-and-forget `POST` to `GLITCHTIP_HEARTBEAT_URL` when set. Sustained `5xx` errors or a dead worker turn the monitor red.
 
-```js
-parentPort.on('message', (msg) => {
-    const doWork = makeDoWork(msg, parentPort);
-    doWork();
-});
-```
+### Errors and shutdown
 
-`doWork()` calls the internal update route with an `Authorization: Bearer <key>` header. The very first poll of a worker also sends `X-Worker-Startup`:
+Network or route errors log to the parent process and never stop the polling loop.
 
-```js
-const url = `http://localhost:${port}/api/h1/update`;
-const response = await fetch(url, {
-    headers: {
-        Authorization: `Bearer ${key}`,
-        ...(isFirstPoll && { 'X-Worker-Startup': '1' }),
-    },
-});
-```
+- **Unexpected exit.** If the worker exits outside a shutdown, the parent calls `process.exit(1)` so Docker Swarm restarts the replica. Without this, the database healthcheck would keep a dead poller marked healthy.
+- **Graceful stop.** On `SIGINT` or `SIGTERM`, the parent terminates the worker cleanly before exiting.
 
-The route declares the matching header name (`WORKER_STARTUP_HEADER` in `src/app/api/h1/update/route.js`) but does not act on it yet. After a 2xx answer, and only then, `doWork()` sends a fire-and-forget `POST` to `GLITCHTIP_HEARTBEAT_URL` when that variable is set, so a sustained 5xx turns the uptime monitor red.
+## Poller lease
 
-After each attempt, success or failure, the worker reports back to the parent:
+Every replica runs the worker thread, but only one replica should call the official API at a time. Coordination lives in one Postgres row rather than process state or session-bound advisory locks (which do not work with Prisma's connection pool).
 
-- Success: `{ data, time: new Date().toString() }`, where `data` is the parsed JSON body of the response
-- Error: `{ error: err.toString(), time: new Date().toString() }`
+`src/update/lease.mjs` manages the single `worker_heartbeat` row (`worker_type = 'cron_api_poller'`), and `src/app/api/h1/update/route.js` enforces it on every request:
 
-Errors do not stop the worker. The loop continues unconditionally.
+1. The route verifies `UPDATE_KEY` with `crypto.timingSafeEqual` and returns `401` on mismatch. If `WORKER_ENABLED=false`, it returns `403`.
+2. `claimLease()` runs one atomic `INSERT ... ON CONFLICT DO UPDATE ... WHERE` using `now() AT TIME ZONE 'UTC'`. The claim succeeds if this replica (`HOLDER_ID`) already holds the row, or if `lease_until` is unset or expired.
+3. A winning claim renews `lease_until` by 60 seconds (`LEASE_TTL_S`). Other replicas receive `200 { role: 'standby' }` immediately and do no work.
+4. If the holder dies, another replica takes over within 60 seconds with no election or manual action.
+5. Handover state (`prev_events`, `prev_fronts`, `last_war_pushed`, `last_season_observed`) stays in the lease row so a new holder never starts blind. `persistPollerState()` updates those columns only while `holder_id` still matches, preventing an expired holder from overwriting the new one.
 
-### Sequential scheduling with `setTimeout`
+### Background work after each poll
 
-The worker uses `setTimeout(doWork, interval * 1000)` at the end of `doWork()`, not `setInterval`. This is intentional: the next poll only starts after the current one fully resolves. If an update takes longer than the configured interval, requests will not overlap and database operations will not race.
+Once the lease holder builds its HTTP response, Next.js `after()` runs two non-blocking tasks:
 
-### Parent-side message handling
+- **Hourly housekeeping.** At most once per hour, the holder prunes expired `api_rate_limit` windows, `app_instance` rows unseen for 24 hours, and ended sessions older than 90 days.
+- **War change announcements.** `announceChanges()` runs at most one pass at a time per replica. It re-claims the lease for fresh baselines and saves the new baselines before sending. It then waits for Discord webhooks while launching Web Push and Discord DMs outside the pass. See [Server-side detector](/docs/notifications#server-side-detector).
 
-The parent logs errors from worker messages and thread-level errors. A worker exit outside a shutdown ends the process, so the orchestrator restarts the container. The container health check only pings the database, and a dead thread would otherwise leave a healthy task that never polls:
+## Status update pipeline
 
-```js
-worker.on('message', (data) => {
-    if (data.error) console.error('Worker error:', data.error, 'at', data.time);
-});
-worker.on('error', (err) => console.error('Worker thread error:', err));
-worker.on('exit', (code) => {
-    console.info(`Worker stopped with exit code ${code}`);
-    worker = null;
-    if (!shuttingDown) process.exit(1);
-});
-```
+The status pipeline turns the live HD1 API response into normalized rows for the current war. It runs inside `updateStatus()` (`src/update/status.mjs`) on every poll of the lease holder.
 
-### Graceful shutdown
+1. **Fetch.** `fetchStatus()` posts `action=get_campaign_status`. Any network failure throws immediately.
+2. **Validate.** `isValidStatus.safeParse()` checks the response before any database write. See [Validation schemas](/docs/utilities#validation-schemas).
+3. **Resolve season.** `getSeasonFromStatus()` reads only `campaign_status` and `statistics`. It ignores `defend_event` and `attack_events` because those slots can still hold events from the previous war.
+4. **Create unconfirmed season.** `upsertSeason(season, false, ...)` creates the `h1_season` row with `last_updated = null` and stores `introduction_order`, `points_max`, and `season_duration`. An existing row keeps its timestamp.
+5. **Upsert events.** Writes `defend_event` (when present) and each attack event (with `region: 11`) to `h1_event` sequentially. `upsertEvent` skips any event whose `season` differs from the active war.
+6. **Upsert campaign status.** Bucket-upserts `h1_status` for factions `0`, `1`, and `2`. Map state is never stored; readers derive it on demand.
+7. **Upsert statistics.** Bucket-upserts `h1_statistic` for factions `0`, `1`, and `2`. If `accidentals > deaths` (known upstream data corruption), the row still saves and a `statistics.implausible` warning is added.
+8. **Upsert event progress.** Bucket-upserts `h1_event_progress` for active events in the current season. Failures here are non-fatal and recorded as warnings.
+9. **Confirm season.** `upsertSeason(season, true)` stamps `h1_season.last_updated`.
 
-On `SIGINT` or `SIGTERM`, the parent sets `shuttingDown`, terminates the worker, and then exits, so the exit handler above does not fire `process.exit(1)`:
-
-```js
-process.on('SIGINT', async () => {
-    shuttingDown = true;
-    if (worker) await worker.terminate();
-    process.exit();
-});
-```
-
----
-
-## 3. Status Update Pipeline
-
-Source: `src/update/status.mjs` — `updateStatus()`
-
-This function runs inside `GET /api/h1/update`, which the worker calls on every tick with an `Authorization: Bearer <key>` header. The route compares the key with a timing-safe check (401 on a mismatch) and answers 403 on a replica that opted out with `WORKER_ENABLED=false`. It then calls `claimLease()` and answers `200` with `role: 'standby'` early on a replica that does not hold the lease (see Poller lease in section 2). Only the holder reaches `updateStatus()`. The function fetches the current campaign state and persists it to the `h1_*` tables.
-
-After `updateStatus()` the route runs the season closing pass when the season changed (see Season transition closing pass in section 4), then `updateSeason()` for the active season, reports the non-fatal warnings both pipelines returned, and looks for war changes after the response (see [Notifications](/docs/notifications)). It records the poll in the heartbeat row last.
-
-### Step-by-step
-
-**Step 1 — Fetch**
-
-```js
-const { data: fetchedData, error: fetchedError } = await tryCatch(fetchStatus());
-```
-
-`fetchStatus()` POSTs `action=get_campaign_status` to the official API and throws on network failure or an empty response. `tryCatch()` returns the error instead of throwing. If `fetchedError` is set, `updateStatus()` throws immediately with a descriptive message and a `cause` pointing to the source location.
-
-**Step 2 — Zod validation**
-
-```js
-const check = isValidStatus.safeParse(fetchedData);
-if (!check.success) throw new Error(...);
-```
-
-`isValidStatus` runs a Zod `safeParse` against the response. It validates the shape of `campaign_status[]`, `defend_event`, `attack_events[]`, and `statistics[]`. Validation failure throws before any database write occurs.
-
-**Step 3 — Resolve the season**
-
-```js
-const season = getSeasonFromStatus(fetchedData);
-```
-
-`getSeasonFromStatus` reads the season number from `campaign_status` and `statistics`. It logs a warning if more than one season value is present across those fields. The `defend_event` and `attack_events` slots are deliberately excluded because they can belong to a prior season while the rest of the payload belongs to the current one.
-
-**Step 4 — Create the unconfirmed season record with inlined metadata**
-
-```js
-await tryCatch(upsertSeason(season, false, { introOrder, pointsMax, seasonDuration }));
-```
-
-A row for this season is created in `h1_season` with `last_updated` left as `null` (a row that already exists keeps its value) and the season-level metadata (`introduction_order`, `points_max`, `season_duration`) inlined directly on the row. The `false` parameter signals that this is the initial, unconfirmed creation. See the Confirm pattern section below.
-
-**Step 5 — Upsert events**
-
-```js
-// Defend event (guard for null — API omits when no defend active)
-if (fetchedData.defend_event) {
-    await tryCatch(upsertEvent(season, EVENT_TYPE.DEFEND, fetchedData.defend_event));
-}
-
-// Attack events
-for (const event of fetchedData.attack_events) {
-    await tryCatch(upsertEvent(season, EVENT_TYPE.ATTACK, { ...event, region: 11 }));
-}
-```
-
-Both defend and attack events are written through the unified `upsertEvent(season, type, event)` function to the `h1_event` table. Key differences:
-
-- `defend_event` is a single nullable object in the API response. It is guarded with an `if` check — the API omits this field when no defend event is active.
-- `attack_events` is an array. Each event is spread with `region: 11` added, because attack events always target the enemy homeworld (region 11) and the API does not include the region field.
-
-`upsertEvent` skips an event whose own `season` differs from the active season. After a season change the API keeps the old season's events in these slots for a few minutes, and the skip stops them from leaking into the new season. Events are written sequentially, not in parallel. A write error throws immediately.
-
-**Step 6 — Upsert h1_status (per-faction campaign state, bucket-upsert)**
-
-```js
-for (let enemy = 0; enemy < 3; enemy++) {
-    const campaign = fetchedData.campaign_status[enemy];
-    await tryCatch(upsertStatus(season, enemy, fetchedData.time, campaign));
-}
-```
-
-The pipeline loops over the three enemy factions (0, 1, 2). For each faction, it upserts a row in `h1_status` containing the campaign data (points, points_taken, status), keyed on `season + enemy + bucket`. Map state is not stored in the database — `computeMapState` rebuilds it at request time from `h1_status` and `h1_event` data.
-
-**Step 7 — Upsert h1_statistic (per-faction statistics, bucket-upsert)**
-
-```js
-for (let enemy = 0; enemy < 3; enemy++) {
-    const stats = fetchedData.statistics[enemy];
-    await tryCatch(upsertStatistic(season, enemy, fetchedData.time, stats));
-}
-```
-
-For each faction, the pipeline upserts a row in `h1_statistic` with the per-faction statistics fields. Same bucket-upsert pattern. A write error throws.
-
-An accidental is a death, so a faction with more `accidentals` than `deaths` has corrupt upstream statistics (S159 Illuminate reported 1.86 billion accidentals against 284,289 deaths). The pipeline still stores the row and adds a `statistics.implausible` entry to `warnings`.
-
-**Step 8 — Event progress (bucket-upsert)**
-
-```js
-// For the defend event and every attack event:
-await tryCatch(upsertEventProgress(season, type, event, fetchedData.time));
-```
-
-For the defend event and each attack event, `upsertEventProgress()` records the event's `points` at the poll's bucket. Within the same bucket window, the existing row is updated with the latest value. At a bucket boundary, a new row is inserted. It skips an event that belongs to another season.
-
-A failure here is non-fatal. It is pushed to the `warnings` array and the pipeline carries on.
-
-**Step 9 — Confirm season**
-
-```js
-await tryCatch(upsertSeason(season, true));
-```
-
-`last_updated` is set only now, after all child writes have succeeded. See the Confirm pattern section below.
-
-**Return value**
-
-```js
-return { ms, season, time, confirmSeason, warnings };
-```
-
-`ms` is the execution time in milliseconds, `time` is the API's poll time, `confirmSeason` is the result of the confirming `upsertSeason` call (`{ ms, query }`, with the updated `h1_season` row in `query`), and `warnings` holds the implausible statistics from step 7 and the non-fatal failures from step 8. The route logs each warning and reports it to the error tracker at warning level.
+Every database step uses `tryCatch()`. `update/route.js` logs any non-fatal warnings from steps 7 and 8 and reports them to GlitchTip at `warning` level.
 
 ### Confirm pattern
 
-`upsertSeason` is called twice in every pipeline run:
+Every pipeline writes `h1_season` twice: unconfirmed at the start (`confirm = false`), then confirmed at the end (`confirm = true`). A row with `last_updated IS NOT NULL` guarantees all child writes completed at least once. Readers filter on `last_updated IS NOT NULL` so a crashed import never leaks half-written war data.
 
-| Call                          | Parameter | Effect                                                                                         |
-| ----------------------------- | --------- | ---------------------------------------------------------------------------------------------- |
-| `upsertSeason(season, false)` | `false`   | Creates the season row with `last_updated` as `null`; an existing row keeps its `last_updated` |
-| `upsertSeason(season, true)`  | `true`    | Sets `last_updated` to the current timestamp                                                   |
+## Season snapshot pipeline
 
-The invariant this enforces: a season row with `last_updated !== null` has a complete, consistent set of child records. A season row where `last_updated` is `null` was either just created and is mid-pipeline, or a previous pipeline run failed partway through before it was ever confirmed. Consumers of the `h1_*` tables can filter on `last_updated IS NOT NULL` to read only confirmed seasons.
+The snapshot pipeline imports a war's historical timeline and full event list. `updateSeason(season, opts)` (`src/update/season.mjs`) writes `h1_season`, `h1_status`, and `h1_event`, and never touches `h1_statistic` or `h1_event_progress`.
 
-### Error handling
+1. **Fetch and validate.** `fetchSeason(season)` validates the season number and posts `action=get_snapshots`. `isValidSeason.safeParse()` validates the response.
+2. **Verify season.** `getSeasonFromSnapshot()` must match the requested season. If snapshots and events are all empty, `updateSeason` throws with `cause = SEASON_NOT_FOUND`, which API routes turn into `404`.
+3. **Create unconfirmed season.** `upsertSeason(season, false, { introOrder, pointsMax })`.
+4. **Upsert snapshots.** Parses each snapshot's stringified three-faction JSON array and bucket-upserts `h1_status`. If `opts.protectedBucket` is set, frames in or after that bucket are skipped so stale snapshots never overwrite what `updateStatus()` just wrote. Frame errors record as non-fatal warnings.
+5. **Upsert events.** Writes `defend_events` and `attack_events` (with `region: 11`) to `h1_event`.
+6. **Confirm season.** `upsertSeason(season, true)` stamps `last_updated`.
 
-Every async operation is wrapped in `tryCatch()`, which returns `{ data, error }` instead of throwing. Errors surface as explicit `if (someError) throw new Error(...)` checks after each step, with a `cause` field that identifies the exact source file and operation where the code sets one. This makes stack traces actionable without relying on implicit propagation.
+### When `updateSeason` runs
 
-The exceptions go into `warnings` instead of throwing: implausible statistics (Step 7) and event-progress failures (Step 8). The pipeline completes and confirms the season even if an individual event-progress write fails.
+Four callers run the snapshot pipeline on a schedule or on demand.
 
----
+| Caller | Trigger | Notes |
+| --- | --- | --- |
+| Live worker poll | Every poll for the active war | Passes `protectedBucket` from `updateStatus()` so the live bucket stays intact. |
+| Rollover closing pass | `statusData.season > lastSeasonObserved` | Captures HD1's delayed final snapshot for the finished war. Errors are non-fatal, and `loadWars()` retries for 15 minutes while the old war lacks a clear result. |
+| On-demand reads | Cold request for a missing past war | Used by `/archives` (`getCampaignOrSeed`), `/api/h1/campaign`, `/api/h1/rebroadcast`, and `/api/v1/h1/*` (`backfillAndRetry`, rate-limited, never backfills `current`). |
+| Admin refresh | Manual click on `/archives` | `reseedSeason.mjs` re-fetches one war and passes `protectedBucket` for the latest war. |
 
-## 4. Season Snapshot Pipeline
+The `/archives` season picker derives past war numbers (`1` through `activeSeason - 1`) directly from the current war number. That keeps unseeded wars selectable and triggers backfill on first visit.
 
-Source: `src/update/season.mjs` — `updateSeason(season, opts)`
+## Bucketing
 
-This function fetches the full historical snapshot data for a given season number. It is structurally similar to the status pipeline but operates on different data: it writes `h1_season`, `h1_event` and `h1_status` only, and it does not write `h1_event_progress` or `h1_statistic`. The optional `opts.protectedBucket` makes it skip snapshot frames in or after that bucket.
+Writing a new row on every poll would bloat the database without adding useful resolution. Deterministic time buckets cap write volume without needing per-process timers or cold-start queries.
 
-### Step-by-step
-
-**Step 0 — Timing and guard**
-
-```js
-const start = performance.now();
-if (!season) throw new Error('season is missing');
-```
-
-Season is required. If absent, the function throws before attempting any I/O.
-
-**Step 1 — Fetch**
+`computeBucket(pollTime)` (`src/shared/utils/bucketing.mjs`) maps each poll timestamp to a fixed tumbling window:
 
 ```js
-const { data: fetchedData, error: fetchedError } = await tryCatch(fetchSeason(season));
+bucket = Math.floor(pollTime / BUCKET_SIZE) * BUCKET_SIZE;
 ```
 
-`fetchSeason` validates the season parameter with `isValidNumber.safeParse`, then POSTs `action=get_snapshots` with `season=N`. A failed season fetch is always a hard failure: `updateSeason` throws with a `cause` that names the call.
+- **Window size.** `BUCKET_SIZE` defaults to `900` seconds (15 minutes), read once at module load from `process.env.BUCKET_SIZE`.
+- **Upsert behavior.** `upsertStatus`, `upsertStatistic`, and `upsertEventProgress` include `bucket` in their unique keys. Polls inside a window update the same row, while crossing a boundary inserts a new row.
+- **Properties.** Bucket math is stateless across restarts and lease handovers, deterministic across concurrent work, and idempotent during backfills.
 
-**Step 2 — Zod validation**
+## Fetching layer
 
-```js
-const check = isValidSeason.safeParse(fetchedData);
-```
+All upstream calls to the official Helldivers 1 API go through one module (`src/update/fetch.mjs`) pointed at `https://api.helldiversgame.com/1.0/` in every environment.
 
-Validates the snapshot response shape. On failure, the individual Zod issues are logged before throwing.
-
-**Step 3 — Cross-check season**
-
-```js
-const fetchedSeason = getSeasonFromSnapshot(fetchedData);
-if (season !== fetchedSeason) throw new Error('Invalid season');
-```
-
-The season number embedded in the response payload is compared against the requested season. A mismatch throws immediately, preventing data from being stored under the wrong season key. If the response holds no snapshots and no events at all, the season does not exist on the official API. `updateSeason` then throws `Season N not found` with `cause = SEASON_NOT_FOUND`, which the API routes turn into a 404.
-
-**Step 4 — Create the unconfirmed season record with inlined metadata**
-
-```js
-await tryCatch(
-    upsertSeason(season, false, {
-        introOrder: fetchedData.introduction_order,
-        pointsMax: fetchedData.points_max,
-    }),
-);
-```
-
-Same confirm pattern as the status pipeline. The per-faction metadata is inlined directly on the `h1_season` row. `season_duration` comes only from the status pipeline.
-
-**Step 5 — Upsert h1_status from snapshots**
-
-```js
-for (const snap of fetchedData.snapshots) {
-    if (protectedBucket !== undefined && computeBucket(snap.time) >= protectedBucket)
-        continue;
-    for (let enemy = 0; enemy < 3; enemy++) {
-        await tryCatch(upsertStatus(season, enemy, snap.time, parsed[enemy]));
-    }
-}
-```
-
-Each historical snapshot frame carries a stringified JSON array indexed by faction. It is parsed and each faction's campaign data is upserted into `h1_status` with the same bucket-upsert pattern as the status pipeline. This populates the campaign timeseries from archived data. The worker poll passes `protectedBucket`, so stale frames never overwrite the bucket that `updateStatus()` just wrote. A failed frame write is added to `warnings` and the loop continues.
-
-**Step 6 — Upsert defend and attack events**
-
-```js
-for (const event of fetchedData.defend_events) {
-    await tryCatch(upsertEvent(season, EVENT_TYPE.DEFEND, event));
-}
-for (const event of fetchedData.attack_events) {
-    await tryCatch(upsertEvent(season, EVENT_TYPE.ATTACK, { ...event, region: 11 }));
-}
-```
-
-Events are iterated individually and each is written to `h1_event` via the unified `upsertEvent` function. In the season pipeline, `defend_events` is an array (plural) because snapshot data contains full historical event lists rather than a single current event. Attack events are spread with `region: 11` added, same as in the status pipeline. A write error throws.
-
-**Step 7 — Confirm season**
-
-```js
-await tryCatch(upsertSeason(season, true));
-```
-
-**Return value**
-
-```js
-return { ms, season, time, confirmSeason, warnings };
-```
-
-### Where `updateSeason` runs
-
-`updateSeason()` runs on a schedule and on demand:
-
-- **Every poll.** `GET /api/h1/update` calls `updateSeason(statusData.season, { protectedBucket })` after `updateStatus()`, with `protectedBucket = computeBucket(statusData.time)`.
-- **The closing pass.** The same route calls `updateSeason(lastSeasonObserved)` once when the season increases (see below).
-- **On demand.** The callers below run it when a season is missing from the local database or an admin asks for a refresh.
-
-### On-demand invocation
-
-These callers invoke `updateSeason()` reactively:
-
-- `getCampaignOrSeed(season)` — reads `h1_*` first and calls `updateSeason(season)` on a miss. The `/archives` page and `GET /api/h1/campaign?season=N` both use it.
-- `POST /api/h1/rebroadcast` with `action=get_snapshots` — reconstructs the response from `h1_*` tables; calls `updateSeason(season)` if the season data is absent.
-- `backfillAndRetry()` in `src/shared/utils/api/backfillSeason.mjs` — calls `backfillSeason()`, which calls `updateSeason(season)`. The four `/api/v1/h1/*` routes (`status`, `map`, `season`, `stats`) use it, after a rate-limit check, when a read finds no data for a past season. The `current` season is never backfilled.
-- `reseedSeason(season)` in `src/features/archives/reseedSeason.mjs` — the admin Refresh button on `/archives`. When the season is the latest confirmed one in the database, or a newer one, it passes `protectedBucket`.
-
-After `updateSeason()` returns, the handler re-queries the database and returns the result. This means a cold request for an unknown season incurs one extra round-trip to the official API before responding.
-
-### Frontend on-demand fetching
-
-The `/archives` history page also fetches seasons on demand, through `getCampaignOrSeed()` and the same shared pipeline the worker uses. When a user selects a season not yet in the database:
-
-1. `getCampaign(season)` returns `null`
-2. `updateSeason(season)` calls `fetchSeason(season)` (official API) and upserts into `h1_season` (with inlined metadata), `h1_event`, and `h1_status`
-3. `getCampaign(season)` is re-queried and now returns the seeded data
-
-The season selector on `/archives` is derived from the active season number (`Array.from({length: activeSeason - 1}, ...)`, where `activeSeason` comes from `getCampaign()`), not from a query for the seasons that exist. This ensures all past seasons are always selectable regardless of which ones the database holds.
-
-### Season transition closing pass
-
-When the HD1 API transitions from one season to the next, it writes one final "closing" snapshot to the old season's history a few minutes after the transition point. The route reads the season observed on the previous poll from the lease row (`lastSeasonObserved`) when it claims the lease. If the current season is higher, the route runs `updateSeason(lastSeasonObserved)` once, right after `updateStatus()`, to capture the closing snapshot that would otherwise be missed as the worker's focus moves to the new season. Then it writes the new season number back with `persistPollerState()`.
-
-The closing pass is non-fatal on error (the current season's update is more critical): the failure is logged and reported at warning level. The route runs it once per transition. After that, `loadWars()` repeats it on each poll while the new war is less than 15 minutes old and the old war has no clear result, or a battle without a result. Because the value lives in the lease row, it survives restarts and handovers between replicas. A closing snapshot that still fails can be recovered with the admin refresh button on `/archives?season=N`.
-
----
-
-## 5. Table Strategy
-
-All data is stored in normalized relational tables using the `h1_*` prefix. There are five tables in the family. Outside it, the `worker_heartbeat` table holds the poller lease (see Poller lease in section 2); it is not part of the war record.
-
-### H1 tables
-
-| Table               | Relationship                                | Written by           |
-| ------------------- | ------------------------------------------- | -------------------- |
-| `h1_season`         | Root; one row per season (+ inlined arrays) | Both pipelines       |
-| `h1_event`          | Many per season (defend + attack unified)   | Both pipelines       |
-| `h1_event_progress` | Many per event (bucket-upsert)              | Status pipeline only |
-| `h1_status`         | Many per season (bucket-upsert per faction) | Both pipelines       |
-| `h1_statistic`      | Many per season (bucket-upsert per faction) | Status pipeline only |
-
-These tables store normalized, relational data keyed on `season`. They accumulate historical records across every update cycle, enabling structured queries, aggregations, and time-series analysis. They are used by the `/api/h1/campaign` endpoint, the `/api/h1/rebroadcast` endpoint (which reconstructs the official API format on demand), the `/api/h1/wars`, `/api/h1/map`, `/api/h1/history` and `/api/v1/h1/*` endpoints, and the frontend.
-
-### Bucket-upsert pattern
-
-All timeseries tables (`h1_status`, `h1_statistic`, `h1_event_progress`) use a tumbling-window bucket-upsert pattern. Each poll computes `bucket = floor(poll_time / BUCKET_SIZE) * BUCKET_SIZE` via `computeBucket()` from `src/shared/utils/bucketing.mjs`. Within an active bucket window, subsequent polls UPDATE the existing row. At a bucket boundary, a new row is INSERTed. `BUCKET_SIZE` is configurable via env var (default 900 = 15 min). The bucket math is deterministic and stateless.
-
----
-
-## 6. Bucketing System
-
-Source: `src/shared/utils/bucketing.mjs`
-
-The status pipeline runs on every poll of the lease holder (every `UPDATE_INTERVAL` seconds), but writing a new row on every poll would generate excessive data. The bucketing system controls write granularity using deterministic bucket math — no in-memory state or database cold-start queries needed.
-
-### How it works
-
-```js
-const DEFAULT_BUCKET_SIZE = 900;
-const parsed = parseInt(process.env.BUCKET_SIZE ?? '', 10);
-export const BUCKET_SIZE =
-    Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_BUCKET_SIZE; // 15 min default
-
-export function computeBucket(pollTime) {
-    return Math.floor(pollTime / BUCKET_SIZE) * BUCKET_SIZE;
-}
-```
-
-Each query function (`upsertStatus`, `upsertStatistic`, `upsertEventProgress`) calls `computeBucket(time)` and uses the result as part of the unique constraint key. Prisma's `upsert` handles the rest:
-
-- **Within a bucket window:** the existing row is UPDATEd with latest values.
-- **At a bucket boundary:** a new row is INSERTed.
-
-### Configuration
-
-| Setting       | Default | Env var       | Notes                                                                                                   |
-| ------------- | ------- | ------------- | ------------------------------------------------------------------------------------------------------- |
-| `BUCKET_SIZE` | `900`   | `BUCKET_SIZE` | Seconds per bucket window. Parsed once at module load; invalid or non-positive values fall back to 900. |
-
-### Properties
-
-- **Stateless:** No in-memory state to lose on restart or on a handover between replicas. No cold-start database queries.
-- **Deterministic:** The same `(entity, time)` input always maps to the same bucket. No race conditions.
-- **Idempotent:** Re-processing the same data (e.g., during backfill) safely upserts into existing rows.
-
----
-
-## 7. Fetching Layer
-
-Source: `src/update/fetch.mjs`
-
-### Request target
-
-Every environment (`development`, `staging`, `production`) uses the same constant:
-
-```js
-const HD1_API_URL = 'https://api.helldiversgame.com/1.0/';
-```
-
-There is no per-environment switch.
-
-### `fetchWithUntrustedCert(url, formData)`
-
-The internal HTTP function used by both public fetchers. It is not exported. It creates an `https.Agent` with SSL certificate validation disabled:
-
-```js
-const agent = new https.Agent({ rejectUnauthorized: false });
-```
-
-This is required because the official Helldivers 1 API has certificate issues that would otherwise cause every request to fail. The agent is passed to Axios on every call.
-
-The function uses `axios.post`. It throws in three cases:
-
-- Axios throws an `AxiosError` (network failure, non-2xx status, etc.) — the error is wrapped with the HTTP status and message included.
-- Axios throws anything else — the error is replaced by `Failed to fetch data from axios`.
-- The response has no `data` field.
-
-### `fetchStatus()`
-
-```js
-export async function fetchStatus() { ... }
-```
-
-Posts `action=get_campaign_status`. Delegates directly to `fetchWithUntrustedCert` and returns the result. On error, the exception propagates to the caller (`updateStatus`) which handles it via `tryCatch`.
-
-### `fetchSeason(season)`
-
-```js
-export async function fetchSeason(season) { ... }
-```
-
-Validates `season` with `isValidNumber.safeParse` before constructing the request. Posts `action=get_snapshots` with `season=N`. On validation failure, throws `Invalid season` before making any network request. On network error, the exception propagates from `fetchWithUntrustedCert`.
-
----
-
-## Cross-references
-
-- See [Database Schema](/docs/database) for table structures and column definitions.
-- See [Notifications](/docs/notifications) for the live data polling, toast notifications, and push notification systems that consume the update pipeline's output. The frontend polls `GET /api/h1/live` every 10 seconds via the `useLiveData` hook.
-- See [API Reference](/docs/api) for the `/api/h1/update` endpoint that triggers the status pipeline on each poll of the lease holder, and `/api/h1/live` for the polling endpoint that serves live data to clients.
-- See [Utilities](/docs/utilities) for `tryCatch`, `getSeasonFromStatus`, `getSeasonFromSnapshot`, and the Zod validation schemas.
+- **SSL bypass via Axios.** The official API has certificate issues that reject standard TLS validation. This module uses `axios.post` with `new https.Agent({ rejectUnauthorized: false })` because Node's native `fetch` does not accept a custom `https.Agent`.
+- **Hard 30-second timeout.** Requests use `AbortSignal.timeout(30_000)` instead of Axios's `timeout` option, which resets on every received byte.
+- **Failure handling.** Throws on Axios errors, unexpected errors, or empty response bodies. `fetchSeason(season)` validates `season` with `isValidNumber` before sending any request.

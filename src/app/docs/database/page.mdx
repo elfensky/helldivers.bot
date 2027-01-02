@@ -8,81 +8,21 @@ export const metadata = {
 
 # Database Schema
 
-This document is the canonical reference for the PostgreSQL schema managed by Prisma. It covers every model, field, constraint, and index. Cross-references to data flow and API behaviour are noted inline.
+This page documents every PostgreSQL table, column, constraint, and index in `prisma/schema.prisma`, along with how Prisma 7 connects at runtime.
 
----
+## Prisma 7 configuration
 
-## 1. Schema Configuration
+Prisma 7 separates schema definition from connection config and uses a JavaScript driver adapter instead of a Rust query engine.
 
-Prisma 7 separates schema definition from connection configuration. The schema file (`prisma/schema.prisma`) defines the provider and generator. The connection URL lives in `prisma.config.mjs`.
+- **Schema (`prisma/schema.prisma`).** Declares the `postgresql` provider and the `prisma-client` generator outputting to `../src/generated/prisma` (imported via `@/generated/prisma/client`).
+- **CLI config (`prisma.config.mjs`).** Loads `.env.development` then `.env` via `dotenv`, reading `POSTGRES_URL` for migrations. In Docker, `POSTGRES_URL` comes from the environment or `POSTGRES_URL_FILE`.
+- **Runtime singleton (`src/db/db.js`).** Creates `PrismaClient` with `@prisma/adapter-pg` and caches it on `globalThis.prismaGlobal` so dev hot reloads reuse the pool.
 
-### Schema file
+### Timestamp invariant
 
-```prisma
-datasource db {
-    provider = "postgresql"
-}
+Every Prisma `DateTime` column maps to PostgreSQL `TIMESTAMP(3)` without a time zone. The app reads and writes UTC only. Any raw SQL comparing against a timestamp column must use `now() AT TIME ZONE 'UTC'`, never bare `now()` (see `src/update/lease.mjs`).
 
-generator client {
-    provider = "prisma-client"
-    output   = "../src/generated/prisma"
-}
-```
-
-| Setting       | Value                     | Notes                                                            |
-| ------------- | ------------------------- | ---------------------------------------------------------------- |
-| Provider      | `postgresql`              | Connection URL configured externally in `prisma.config.mjs`      |
-| Generator     | `prisma-client`           | Prisma 7 standard generator (replaces legacy `prisma-client-js`) |
-| Client output | `../src/generated/prisma` | Import path: `@/generated/prisma/client`                         |
-
-### Connection configuration (`prisma.config.mjs`)
-
-```js
-import dotenv from 'dotenv';
-dotenv.config({ path: '.env.development' });
-dotenv.config(); // fallback to .env (production/Docker)
-import { defineConfig, env } from 'prisma/config';
-
-export default defineConfig({
-    schema: 'prisma/schema.prisma',
-    migrations: { path: 'prisma/migrations' },
-    datasource: { url: env('POSTGRES_URL') },
-});
-```
-
-This file is read by the Prisma CLI for migrations and introspection. The CLI loads `.env.development` first, then falls back to `.env`. In Docker, `POSTGRES_URL` comes from the environment.
-
-### Runtime client (`src/db/db.js`)
-
-Prisma 7 requires a JavaScript driver adapter instead of the Rust query engine. The project uses `@prisma/adapter-pg` (which bundles `pg` internally):
-
-```js
-import { PrismaClient } from '@/generated/prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
-
-const getConnectionString = () => {
-    if (!process.env.POSTGRES_URL) {
-        throw new Error('POSTGRES_URL is not set');
-    }
-
-    return process.env.POSTGRES_URL;
-};
-
-const prismaClientSingleton = () => {
-    const adapter = new PrismaPg({ connectionString: getConnectionString() });
-    return new PrismaClient({ adapter });
-};
-```
-
-The singleton pattern caches the client on `globalThis.prismaGlobal` in every environment, so Next.js hot reloads in development reuse it.
-
-### Timestamp type
-
-Every `DateTime` field maps to PostgreSQL `TIMESTAMP(3)`, a timestamp without a time zone (millisecond precision). The app writes and reads UTC, so the stored values are naive UTC. Raw SQL that compares with a column must use `now() AT TIME ZONE 'UTC'`, not a bare `now()` (see `src/update/lease.mjs`).
-
----
-
-## 2. Entity Relationship Diagram
+## Entity relationship diagram
 
 ```mermaid
 erDiagram
@@ -187,10 +127,10 @@ erDiagram
     }
 
     ApiKey {
-        String  id      PK
-        String  hash    UK
-        String  userId  FK
-        Boolean enabled
+        String   id         PK
+        String   hash       UK
+        String   userId     FK
+        Boolean  enabled
         DateTime lastUsedAt "nullable"
     }
 
@@ -259,8 +199,8 @@ erDiagram
     }
 
     push_subscription {
-        Int      id         PK "autoincrement"
-        String   endpoint   UK
+        Int      id          PK "autoincrement"
+        String   endpoint    UK
         String   keys_p256dh
         String   keys_auth
         DateTime created_at
@@ -274,498 +214,309 @@ erDiagram
     }
 ```
 
-> The former `rebroadcast_status` and `rebroadcast_snapshot` tables have been removed. The `/api/h1/rebroadcast` endpoint now reconstructs the raw API response format on demand from the normalized `h1_*` tables.
-
-### Data Lifecycle
-
-```mermaid
-graph TD
-    subgraph Write["WRITE PATH"]
-        API["Official API Response"] --> SEASON["h1_season<br/><small>unconfirmed</small>"]
-        SEASON --> CHILDREN["h1_event<br/>h1_status<br/>h1_statistic"]
-        CHILDREN --> PROGRESS["h1_event_progress"]
-        PROGRESS --> CONFIRM["h1_season<br/><small>confirmed</small>"]
-    end
-
-    subgraph Read["READ PATH"]
-        LIVE_Q["/api/h1/live"] --> SEASON_R["h1_season + h1_event<br/>h1_status + h1_statistic"]
-        RB_Q["/api/h1/rebroadcast"] --> SEASON_R2["Reconstructed on demand<br/>from h1_* tables"]
-        DATA_Q["/api/h1/wars<br/>/api/h1/map<br/>/api/h1/history"] --> SEASON_R
-        CAMP_Q["/api/h1/campaign"] --> SEASON_R
-        ARCHIVE["/archives"] --> SEASON_R
-    end
-
-    style Write fill:#0f1a0f,stroke:#22c55e,color:#4ade80
-    style Read fill:#1e293b,stroke:#3b82f6,color:#60a5fa
-```
-
----
-
-## 3. Game Data Models
-
-### h1_season
-
-The root anchor for all game data. `h1_status`, `h1_statistic` and `h1_event` point back to this row via `season` (the integer game season number, not the surrogate `id`); `h1_event_progress` points to `h1_event` instead. Season-level metadata (`introduction_order`, `points_max`, `season_duration`) is inlined directly on this model rather than stored in separate tables.
-
-| Field                | Prisma Type | PostgreSQL Type | Constraints / Notes                                                                                                                                                           |
-| -------------------- | ----------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                 | `String`    | `TEXT`          | `@id @default(uuid(7))` — surrogate PK, UUIDv7                                                                                                                                |
-| `last_updated`       | `DateTime?` | `TIMESTAMP(3)` | Nullable. `null` means an update created the row but has not yet finished all its writes, for example when an import died partway; readers treat such a row as missing. Set to the current timestamp by the confirm step at the end of a successful update, and the seed stamps the rows it writes. A later update never clears it. |
-| `season`             | `Int`       | `INTEGER`       | `@unique` — the game season number. Used as the FK target by `h1_status`, `h1_statistic` and `h1_event`.                                                                                                |
-| `introduction_order` | `Int[]`     | `INTEGER[]`     | `@default([])` — faction reveal order, indexed by faction (enemy 0, 1, 2). The **value** is a 0-based rank: `0` = the faction the war started against, `1`/`2` = mid-war arrivals, `255` = never introduced. |
-| `points_max`         | `Int[]`     | `INTEGER[]`     | `@default([])` — maximum liberation points per faction. Indexed by faction (enemy 0, 1, 2).                                                                                   |
-| `season_duration`    | `Int`       | `INTEGER`       | `@default(0)` — total duration of the season in seconds. 0 for wars that ended before the bot polled: `/archives` and `/stats` measure the length from `h1_status` instead.                                                                                                                      |
-
-**Indexes:**
-
-| Index                     | Fields       |
-| ------------------------- | ------------ |
-| `@@index([season])`       | season       |
-| `@@index([last_updated])` | last_updated |
-
-**Relations (outbound):**
-
-| Relation name              | Target model   | Cardinality |
-| -------------------------- | -------------- | ----------- |
-| `OneSeasonToManyStatus`    | `h1_status`    | one-to-many |
-| `OneSeasonToManyStatistic` | `h1_statistic` | one-to-many |
-| `OneSeasonToManyEvents`    | `h1_event`     | one-to-many |
-
-**Design note:** The direct child tables reference `season` (Int) rather than the surrogate `id` (UUID). This keeps foreign keys human-readable, avoids UUID joins in queries that filter by season number, and matches the season integer used in the official API response.
-
----
-
-### h1_event
-
-A unified table that holds both attack and defend events in a single model. The `type` column discriminates between the two event kinds, eliminating the need for UNION queries across separate tables.
-
-| Field              | Prisma Type | PostgreSQL Type | Constraints / Notes                                                                                                       |
-| ------------------ | ----------- | --------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `id`               | `String`    | `TEXT`          | `@id @default(uuid(7))`                                                                                                   |
-| `season`           | `Int`       | `INTEGER`       | FK → `h1_season.season`                                                                                                   |
-| `type`             | `String`    | `TEXT`          | `"attack"` or `"defend"` — discriminator column                                                                           |
-| `event_id`         | `Int`       | `INTEGER`       | Official API event identifier                                                                                             |
-| `start_time`       | `Int`       | `INTEGER`       | Unix timestamp                                                                                                            |
-| `end_time`         | `Int`       | `INTEGER`       | Unix timestamp                                                                                                            |
-| `region`           | `Int`       | `INTEGER`       | Actual region integer for defend events. Sentinel value `11` for attack events (attack events have no region in the API). |
-| `enemy`            | `Int`       | `INTEGER`       | Enemy faction identifier                                                                                                  |
-| `points_max`       | `Int`       | `INTEGER`       |                                                                                                                           |
-| `points`           | `Int`       | `INTEGER`       |                                                                                                                           |
-| `status`           | `String`    | `TEXT`          | `"active"`, `"success"`, or `"fail"`                                                                                      |
-| `players_at_start` | `Int?`      | `INTEGER`       | Nullable. Player count when the event started. May be unavailable for older events.                                       |
-
-**Constraints and indexes:**
-
-| Type       | Fields             | Notes                                                              |
-| ---------- | ------------------ | ------------------------------------------------------------------ |
-| `@@unique` | `[type, event_id]` | Compound unique — event IDs are unique within a type               |
-| `@@index`  | `[season, type]`   | Filter events by type within a season                              |
-| `@@index`  | `[season, status]` | Filter events by status within a season (e.g., active events only) |
-| `@@index`  | `[season, enemy]`  | Filter events by enemy faction within a season                     |
-
-**Relations:**
-
-| Relation name            | Target model        | Cardinality |
-| ------------------------ | ------------------- | ----------- |
-| `OneSeasonToManyEvents`  | `h1_season`         | many-to-one |
-| `OneEventToManyProgress` | `h1_event_progress` | one-to-many |
-
----
-
-### h1_event_progress
-
-Bucketed time-series data for individual events. Each row captures the `points` of an event within a time bucket, enabling progress-over-time visualisations. Links to `h1_event` via the compound `(type, event_id)` key. Uses the same tumbling-window bucket-upsert pattern as `h1_status` and `h1_statistic` — `points_max` is constant per event and lives on `h1_event`, so only `points` (the progression signal) is tracked here.
-
-| Field      | Prisma Type | PostgreSQL Type | Constraints / Notes                                                    |
-| ---------- | ----------- | --------------- | ---------------------------------------------------------------------- |
-| `id`       | `String`    | `TEXT`          | `@id @default(uuid(7))`                                                |
-| `type`     | `String`    | `TEXT`          | `"attack"` or `"defend"` — part of FK to `h1_event`                    |
-| `event_id` | `Int`       | `INTEGER`       | Part of FK to `h1_event` via `(type, event_id)`                        |
-| `bucket`   | `Int`       | `INTEGER`       | `floor(poll_time / BUCKET_SIZE) * BUCKET_SIZE` — tumbling window start |
-| `time`     | `Int`       | `INTEGER`       | Latest poll time within this bucket (drifts with each upsert)          |
-| `points`   | `Int`       | `INTEGER`       | Event progress at this timestamp                                       |
-
-**Constraints and indexes:**
-
-| Type       | Fields                     | Notes                               |
-| ---------- | -------------------------- | ----------------------------------- |
-| `@@unique` | `[type, event_id, bucket]` | One row per event per bucket window |
-
-**Relations:**
-
-| Relation name            | Target model | Cardinality |
-| ------------------------ | ------------ | ----------- |
-| `OneEventToManyProgress` | `h1_event`   | many-to-one |
-
----
-
-### h1_status
-
-Bucketed campaign timeseries. Each row captures the campaign state for one enemy faction within a time bucket. Uses a tumbling-window bucket-upsert pattern: `bucket = floor(poll_time / BUCKET_SIZE) * BUCKET_SIZE`. Within an active bucket window, subsequent polls UPDATE the existing row with latest values. At a bucket boundary, a new row is INSERTed. `BUCKET_SIZE` is configurable via env var (default 900 = 15 min).
-
-| Field          | Prisma Type | PostgreSQL Type | Constraints / Notes                                                   |
-| -------------- | ----------- | --------------- | --------------------------------------------------------------------- |
-| `id`           | `String`    | `TEXT`          | `@id @default(uuid(7))`                                               |
-| `season`       | `Int`       | `INTEGER`       | FK → `h1_season.season`                                               |
-| `enemy`        | `Int`       | `INTEGER`       | Enemy faction identifier: `0` = Bugs, `1` = Cyborgs, `2` = Illuminate |
-| `bucket`       | `Int`       | `INTEGER`       | `floor(poll_time / BUCKET_SIZE) * BUCKET_SIZE` — unique window start  |
-| `time`         | `Int`       | `INTEGER`       | Latest poll time within this bucket (drifts with each upsert)         |
-| `points`       | `Int`       | `INTEGER`       | Current liberation points                                             |
-| `points_taken` | `Int`       | `INTEGER`       | Points taken by the enemy                                             |
-| `status`       | `String`    | `TEXT`          | Enum-like: `"active"`, `"defeated"`, `"hidden"`                       |
-
-**Constraints and indexes:**
-
-| Type       | Fields                    | Notes                                            |
-| ---------- | ------------------------- | ------------------------------------------------ |
-| `@@unique` | `[season, enemy, bucket]` | One row per faction per bucket window per season |
-| `@@index`  | `[season, bucket]`        | Range queries by season and time window          |
-
----
-
-### h1_statistic
-
-Bucketed per-faction statistics timeseries. Each row captures 11 statistical fields for one enemy faction within a time bucket. Uses the same tumbling-window bucket-upsert pattern as `h1_status`. Fields that are per-season state (like `season_duration`) or derivable from other tables (like event counts) have been moved out.
-
-| Field                      | Prisma Type | PostgreSQL Type | Constraints / Notes                                                   |
-| -------------------------- | ----------- | --------------- | --------------------------------------------------------------------- |
-| `id`                       | `String`    | `TEXT`          | `@id @default(uuid(7))`                                               |
-| `season`                   | `Int`       | `INTEGER`       | FK → `h1_season.season`                                               |
-| `enemy`                    | `Int`       | `INTEGER`       | Enemy faction identifier: `0` = Bugs, `1` = Cyborgs, `2` = Illuminate |
-| `bucket`                   | `Int`       | `INTEGER`       | `floor(poll_time / BUCKET_SIZE) * BUCKET_SIZE` — unique window start  |
-| `time`                     | `Int`       | `INTEGER`       | Latest poll time within this bucket (drifts with each upsert)         |
-| `players`                  | `Int`       | `INTEGER`       | `@default(0)` — active players during measurement window              |
-| `total_unique_players`     | `Int`       | `INTEGER`       | `@default(0)` — unique players across the season                      |
-| `missions`                 | `Int`       | `INTEGER`       | `@default(0)` — total missions attempted                              |
-| `successful_missions`      | `Int`       | `INTEGER`       | `@default(0)`                                                         |
-| `total_mission_difficulty` | `Int`       | `INTEGER`       | `@default(0)` — sum of difficulty values across all missions          |
-| `completed_planets`        | `Int`       | `INTEGER`       | `@default(0)`                                                         |
-| `kills`                    | `BigInt`    | `BIGINT`        | `@default(0)` — cumulative enemy kills                                |
-| `deaths`                   | `BigInt`    | `BIGINT`        | `@default(0)` — cumulative player deaths                              |
-| `accidentals`              | `BigInt`    | `BIGINT`        | `@default(0)` — cumulative friendly-fire deaths                       |
-| `shots`                    | `BigInt`    | `BIGINT`        | `@default(0)` — cumulative shots fired                                |
-| `hits`                     | `BigInt`    | `BIGINT`        | `@default(0)` — cumulative shots that connected                       |
-
-**Constraints and indexes:**
-
-| Type       | Fields                    | Notes                                            |
-| ---------- | ------------------------- | ------------------------------------------------ |
-| `@@unique` | `[season, enemy, bucket]` | One row per faction per bucket window per season |
-| `@@index`  | `[season, bucket]`        | Range queries by season and time window          |
-
-> **BigInt fields:** `kills`, `deaths`, `accidentals`, `shots`, and `hits` use `BigInt` (PostgreSQL `BIGINT`) rather than `Int`. Helldivers cumulative counts for an active season easily exceed the 32-bit integer maximum of ~2.1 billion. When reading these values in JavaScript, Prisma returns them as native `BigInt` primitives — serialisation to JSON requires explicit conversion (e.g., `.toString()` or a custom serialiser).
-
----
-
-## 4. Rebroadcast (Removed)
-
-The former `rebroadcast_status` and `rebroadcast_snapshot` tables have been dropped. They previously cached the raw, unmodified JSON responses from the official Helldivers API as a fast-path for the `/api/h1/rebroadcast` endpoint.
-
-The rebroadcast endpoint now reconstructs the official API response format on demand from the normalized `h1_*` tables. This eliminates the storage duplication and the need to keep raw JSON in sync with normalised data.
-
----
-
-## 5. Auth and User Models
-
-These models implement [BetterAuth](https://www.better-auth.com/) with the Prisma adapter, plus application-specific extensions. Authentication is OAuth-only (Discord, GitHub and Google providers). See [Authentication](/docs/authentication) for architecture details.
-
-### User
-
-Central user record. Extended beyond the BetterAuth baseline with `username`, `role`, `banned`, and application-specific relations.
-
-| Field           | Prisma Type | PostgreSQL Type | Constraints / Notes                                                    |
-| --------------- | ----------- | --------------- | ---------------------------------------------------------------------- |
-| `id`            | `String`    | `TEXT`          | `@id @default(uuid(7))`                                                |
-| `name`          | `String?`   | `TEXT`          | Display name, optional                                                 |
-| `username`      | `String?`   | `TEXT`          | `@unique` — intended to hold the user's Discord username               |
-| `email`         | `String?`   | `TEXT`          | `@unique`                                                              |
-| `emailVerified` | `Boolean`   | `BOOLEAN`       | `@default(false)` — whether the user's email is confirmed              |
-| `image`         | `String?`   | `TEXT`          | Avatar URL from the OAuth provider of the last sign-in                 |
-| `role`          | `String`    | `TEXT`          | `@default("user")` — application role string, not an enum              |
-| `banned`        | `Boolean`   | `BOOLEAN`       | `@default(false)` — a banned user's sessions are revoked on the next `/profile` request |
-| `gravatarOptIn` | `Boolean`   | `BOOLEAN`       | `@default(false)` — the profile page's Gravatar switch (#706); `getAvatarUrls` asks Gravatar only when true |
-| `createdAt`     | `DateTime`  | `TIMESTAMP(3)` | `@default(now())`                                                      |
-| `updatedAt`     | `DateTime`  | `TIMESTAMP(3)` | `@updatedAt`                                                           |
-
-**Relations:**
-
-| Field      | Type        | Notes                           |
-| ---------- | ----------- | ------------------------------- |
-| `accounts` | `Account[]` | OAuth provider accounts         |
-| `sessions` | `Session[]` | Active sessions                 |
-| `settings` | `Settings?` | One-to-one application settings |
-| `apiKeys`  | `ApiKey[]`  | API access keys                 |
-| `discordWebhooks` | `discord_webhook[]` | Connected Discord channels |
-| `discordDm` | `discord_dm?` | Discord direct messages, one row at most |
-
----
-
-### Account
-
-BetterAuth OAuth account record. Links a user to an OAuth provider. Multiple providers per user are supported (e.g., any of Discord, GitHub and Google linked to one account).
-
-| Field                   | Prisma Type | PostgreSQL Type | Constraints / Notes                                                       |
-| ----------------------- | ----------- | --------------- | ------------------------------------------------------------------------- |
-| `id`                    | `String`    | `TEXT`          | `@id @default(uuid(7))`                                                   |
-| `userId`                | `String`    | `TEXT`          | FK → `User.id`, `onDelete: Cascade`                                       |
-| `accountId`             | `String`    | `TEXT`          | Provider's identifier for this account (replaces old `providerAccountId`) |
-| `providerId`            | `String`    | `TEXT`          | Provider name, e.g., `"discord"`, `"github"`, `"google"` (replaces old `provider`)    |
-| `accessToken`           | `String?`   | `TEXT`          | `@db.Text` — OAuth access token                                           |
-| `refreshToken`          | `String?`   | `TEXT`          | `@db.Text` — OAuth refresh token                                          |
-| `accessTokenExpiresAt`  | `DateTime?` | `TIMESTAMP(3)` | Access token expiry (replaces old integer `expires_at`)                   |
-| `refreshTokenExpiresAt` | `DateTime?` | `TIMESTAMP(3)` | Refresh token expiry                                                      |
-| `idToken`               | `String?`   | `TEXT`          | `@db.Text` — OIDC identity token                                          |
-| `scope`                 | `String?`   | `TEXT`          | OAuth scopes granted                                                      |
-| `password`              | `String?`   | `TEXT`          | Unused — present for BetterAuth email/password auth (not configured)      |
-| `createdAt`             | `DateTime`  | `TIMESTAMP(3)` | `@default(now())`                                                         |
-| `updatedAt`             | `DateTime`  | `TIMESTAMP(3)` | `@updatedAt`                                                              |
-
-**Indexes:** `@@index([userId])`
-
-> Unlike the previous NextAuth.js schema, `userId` no longer has a `@unique` constraint. BetterAuth allows multiple OAuth accounts per user, enabling users to link more than one of Discord, GitHub and Google.
-
----
-
-### Session
-
-BetterAuth database session. Each row holds one session, active or ended. BetterAuth deletes a row on sign-out or when an expired session is used again, and account deletion cascades. Every other ended session goes 90 days after `expiresAt`: the lease holder's hourly cleanup (`purgeEndedSessions` in `src/update/sessionRetention.mjs`) deletes it (#705).
-
-| Field       | Prisma Type | PostgreSQL Type | Constraints / Notes                                            |
-| ----------- | ----------- | --------------- | -------------------------------------------------------------- |
-| `id`        | `String`    | `TEXT`          | `@id @default(uuid(7))`                                        |
-| `token`     | `String`    | `TEXT`          | `@unique` — opaque session token (replaces old `sessionToken`) |
-| `userId`    | `String`    | `TEXT`          | FK → `User.id`, `onDelete: Cascade`                            |
-| `expiresAt` | `DateTime`  | `TIMESTAMP(3)` | Session expiry (replaces old `expires`)                        |
-| `ipAddress` | `String?`   | `TEXT`          | Client IP at session creation                                  |
-| `userAgent` | `String?`   | `TEXT`          | Client user agent at session creation                          |
-| `createdAt` | `DateTime`  | `TIMESTAMP(3)` | `@default(now())`                                              |
-| `updatedAt` | `DateTime`  | `TIMESTAMP(3)` | `@updatedAt`                                                   |
-
-**Indexes:** `@@index([userId])`
-
----
-
-### Verification
-
-BetterAuth verification tokens for email verification and other confirmation flows.
-
-| Field        | Prisma Type | PostgreSQL Type | Constraints / Notes                             |
-| ------------ | ----------- | --------------- | ----------------------------------------------- |
-| `id`         | `String`    | `TEXT`          | `@id @default(uuid(7))`                         |
-| `identifier` | `String`    | `TEXT`          | Typically the user's email address              |
-| `value`      | `String`    | `TEXT`          | Verification token value (replaces old `token`) |
-| `expiresAt`  | `DateTime`  | `TIMESTAMP(3)` | Token expiry                                    |
-| `createdAt`  | `DateTime`  | `TIMESTAMP(3)` | `@default(now())`                               |
-| `updatedAt`  | `DateTime`  | `TIMESTAMP(3)` | `@updatedAt`                                    |
-
-**Constraints:** `@@unique([identifier, value])` — composite uniqueness on identifier + value pair.
-
----
-
-### Settings
-
-One-to-one with `User`. Stores all user preferences as a single JSON blob. Uses `userId` as both the primary key and the FK, enforcing the one-to-one relationship at the database level.
-
-| Field      | Prisma Type | PostgreSQL Type | Constraints / Notes                                          |
-| ---------- | ----------- | --------------- | ------------------------------------------------------------ |
-| `userId`   | `String`    | `TEXT`          | `@id @unique` FK → `User.id`. PK and FK are the same column. |
-| `settings` | `Json`      | `JSONB`         | Arbitrary user preference data                               |
-
----
-
-### ApiKey
-
-Application API keys for external consumers. A random UUID is generated as the key, SHA-256 hashed for storage. The plaintext key is shown once at creation and never stored, making the `visible` field the only partially-readable remnant.
-
-| Field         | Prisma Type | PostgreSQL Type | Constraints / Notes                                                                          |
-| ------------- | ----------- | --------------- | -------------------------------------------------------------------------------------------- |
-| `id`          | `String`    | `TEXT`          | `@id @default(uuid(7))` — surrogate PK                                                       |
-| `hash`        | `String`    | `TEXT`          | `@unique` — SHA-256 hash of the API key. Used for the indexed lookup on incoming requests. |
-| `visible`     | `String`    | `TEXT`          | Last 4 characters of the key, for display in the dashboard (e.g., `"...a3f2"`)               |
-| `userId`      | `String`    | `TEXT`          | FK → `User.id`, `onDelete: Cascade`                                                          |
-| `description` | `String`    | `TEXT`          | User-provided label for the key                                                              |
-| `createdAt`   | `DateTime`  | `TIMESTAMP(3)` | `@default(now())`                                                                            |
-| `enabled`     | `Boolean`   | `BOOLEAN`       | `@default(true)` — keys can be disabled without deletion                                     |
-| `lastUsedAt`  | `DateTime?` | `TIMESTAMP(3)`  | Nullable. Last successful authentication. `validateApiKey` writes it in `after()`, at most once a minute per key |
-
-> **Security note:** SHA-256 is used as a one-way hash for key lookup. The key space is a random UUID (128 bits of entropy), which provides the actual security. The hash allows an indexed database lookup without storing the raw key. Validation logic is in `src/shared/utils/api/validateApiKey.mjs`.
-
----
-
-## 6. Push Notifications
-
-### push_subscription
-
-Stores Web Push API subscriptions for server-initiated push notifications. Subscriptions are anonymous (no user link required). Created via `POST /api/notifications/subscribe`, removed on unsubscribe or when the push service returns 410/404 (stale endpoint).
-
-| Column        | Type     | Constraints        | Description                                 |
-| ------------- | -------- | ------------------ | ------------------------------------------- |
-| `id`          | Int      | PK, auto-increment | Sequential identifier                       |
-| `endpoint`    | String   | Unique, indexed    | Push service endpoint URL (max ~2048 chars) |
-| `keys_p256dh` | String   | Required           | ECDH public key (base64)                    |
-| `keys_auth`   | String   | Required           | Auth secret (base64)                        |
-| `created_at`  | DateTime | Default `now()`    | Subscription creation time                  |
-
-**Relationships:** None (standalone table, not linked to User).
-
-**Used by:** `src/update/pushNotifier.mjs` (reads all subscriptions when a war change is found), `src/app/api/notifications/subscribe/route.js` (CRUD).
-
-### discord_webhook
-
-One row per connected Discord channel. A user connects a channel on `/profile/discord` through Discord's own menu, and Discord returns a webhook for that channel.
-
-| Column                                                                 | Type     | Constraints                      | Description                                                                              |
-| ---------------------------------------------------------------------- | -------- | -------------------------------- | ---------------------------------------------------------------------------------------- |
-| `id`                                                                   | String   | PK                               | Discord's webhook ID                                                                     |
-| `token`                                                                | String   | Required                         | Discord's webhook token. It never goes to the browser, a log or an error report          |
-| `user_id`                                                              | String   | FK → `User`, cascade, indexed    | The user who connected the channel                                                       |
-| `guild_id`                                                             | String   | Required                         | Discord server ID                                                                        |
-| `channel_id`                                                           | String   | Unique                           | Discord channel ID. A channel has one connection at most                                 |
-| `label`                                                                | String   | Required                         | Name of the connection. At first the name of the server, else of the webhook, else `Hellbot`. The user can change it                                                |
-| `ping_type`, `ping_id`                                                 | String?  | Nullable                         | `role` (a role of the server) or `user` (the user who connected the channel), and its ID. The ping goes only with a war result                       |
-| `war_won`                                                              | Boolean  | Default `true`                   | Send a won war                                                                           |
-| `war_lost`, `war_started`, `factions`, `battles`, `sectors`            | Boolean  | Default `false`                  | The other toggles                                                                        |
-| `last_war`                                                             | Int      | Required                         | Newest war result that this channel handled. It moves only after Discord accepts the message, or when the toggle is off |
-| `created_at`                                                           | DateTime | Default `now()`                  | Connection time                                                                          |
-
-### discord_dm
-
-One row per user who gets Discord direct messages. The row is stored only after Discord accepts a first message. It is deleted when the user stops the messages, when the account is deleted, when another user connects the same Discord account, and after a refusal of Discord (see [Notifications](/docs/notifications)).
-
-| Column                                                      | Type      | Constraints                   | Description                                                                                                       |
-| ----------------------------------------------------------- | --------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `user_id`                                                   | String    | PK, FK → `User`, cascade      | The user who gets the messages. A user has one row at most                                                        |
-| `discord_id`                                                | String    | Unique                        | Discord user ID, from the answer of Discord only. It never goes to a log or an error report                       |
-| `channel_id`                                                | String    | Required                      | Discord ID of the conversation between Hellbot and the user                                                       |
-| `war_won`                                                   | Boolean   | Default `true`                | Send a won war                                                                                                    |
-| `war_lost`, `war_started`, `factions`, `battles`, `sectors` | Boolean   | Default `false`               | The other toggles                                                                                                 |
-| `last_war`                                                  | Int       | Required                      | Newest war result that this user is done with. It starts at the last finished war, so an old war is never sent     |
-| `connected_at`                                              | DateTime  | Default `now()`               | Time of the last connection. A refusal deletes the row only if this time did not change since the message         |
-| `refused_at`                                                | DateTime? | Nullable                      | First refusal in a run that ended after too many failures. An accepted message or a new connection clears it      |
-
-**Used by:** `src/update/directNotifier.mjs` (sends and marks), `src/features/discord/directMessages.mjs` (connection), `src/features/discord/actions.mjs` (settings, test and stop).
-
----
-
-## 7. Worker Health
-
-### worker_heartbeat
-
-The poller lease. The table holds one row, with `worker_type = 'cron_api_poller'` (`WORKER_TYPE` in `src/update/lease.mjs`). Every replica runs the worker thread, and every poll first tries to claim this row with one atomic upsert. `holder_id` and `lease_until` name the replica that polls: the claim succeeds only for the current holder, after `lease_until` has passed, or while `lease_until` is unset, and the TTL is 60 s (`LEASE_TTL_S`). A replica that does not win the claim answers standby and stops. `started_at` resets when the holder changes. `prev_events`, `last_season_observed`, `prev_fronts` and `last_war_pushed` carry the poller state across handovers, so a new holder neither misses nor repeats an event transition or the closing snapshot of a season. See [Data Flow](/docs/data-flow) section "Poller lease" for the sequence.
-
-| Field                  | Prisma Type | PostgreSQL Type | Constraints / Notes                                                                                   |
-| ---------------------- | ----------- | --------------- | ----------------------------------------------------------------------------------------------------- |
-| `worker_type`          | `String`    | `TEXT`          | `@id` — worker name; the one row is `cron_api_poller`                                                 |
-| `last_beat`            | `DateTime`  | `TIMESTAMP(3)`  | Timestamp of the most recent poll by the holder                                                       |
-| `poll_duration_ms`     | `Int?`      | `INTEGER`       | Nullable. Duration of the last poll in milliseconds                                                   |
-| `last_error`           | `String?`   | `TEXT`          | Nullable. Error message (first 500 characters) from the last failed poll, cleared on success          |
-| `started_at`           | `DateTime`  | `TIMESTAMP(3)`  | When the current holder took the lease                                                                |
-| `updated_at`           | `DateTime`  | `TIMESTAMP(3)`  | `@updatedAt` — Prisma-managed timestamp                                                               |
-| `holder_id`            | `String?`   | `TEXT`          | Nullable. `HOLDER_ID` (`host:pid:nonce`) of the replica that holds the lease                          |
-| `lease_until`          | `DateTime?` | `TIMESTAMP(3)`  | Nullable. The lease is free once this time has passed; each holder poll renews it by 60 s             |
-| `prev_events`          | `Json?`     | `JSONB`         | Nullable. Last event snapshot, the baseline for push-notification transitions                         |
-| `last_season_observed` | `Int?`      | `INTEGER`       | Nullable. Last season the poller saw; a higher value triggers the closing pass for the previous season |
-| `prev_fronts`          | `Json?`     | `JSONB`         | Nullable. Season, and status and held sectors per faction: the baseline for faction and sector changes |
-| `last_war_pushed`      | `Int?`      | `INTEGER`       | Nullable. Newest war result that web push handled, so each war is pushed once                         |
-
-**Relationships:** None (standalone table, not linked to game data or users).
-
-**Used by:** `src/update/lease.mjs` (claim and holder-guarded state writes), `src/app/api/h1/update/route.js` (heartbeat fields), `src/features/admin/actions.mjs` (System Overview).
-
-### app_instance
-
-One row per running process, keyed by `HOLDER_ID` (`host:pid:nonce`). `/api/healthcheck` refreshes the row after the response, at most once per 20 s per process, and the admin System Overview refreshes the serving process's row before it reads. Roles are derived on read, never stored: POLLER when the id equals `worker_heartbeat.holder_id` and `lease_until` is in the future, STANDBY when the worker is enabled, WEB ONLY otherwise. A replica is LIVE up to 90 s after `last_seen`, LATE up to 5 min, and GONE after that. The lease holder's hourly cleanup deletes rows last seen more than 24 h ago.
-
-| Field            | Prisma Type | PostgreSQL Type | Constraints / Notes                                  |
-| ---------------- | ----------- | --------------- | ---------------------------------------------------- |
-| `id`             | `String`    | `TEXT`          | `@id` — `HOLDER_ID` (host:pid:nonce)                 |
-| `host`           | `String`    | `TEXT`          | Host or Swarm node name (first part of `HOLDER_ID`)  |
-| `version`        | `String`    | `TEXT`          | App version of the process                           |
-| `worker_enabled` | `Boolean`   | `BOOLEAN`       | False when `WORKER_ENABLED=false` (web-only replica) |
-| `started_at`     | `DateTime`  | `TIMESTAMP(3)`  | Process start time                                   |
-| `last_seen`      | `DateTime`  | `TIMESTAMP(3)`  | Last registration                                    |
-
-**Used by:** `src/update/instance.mjs`, `src/shared/utils/admin/computeReplicas.mjs`.
-
-### seed_state
-
-One row (id 1): the sha256 of the seed inputs (`prisma/seed/seed.mjs` plus every `prisma/seed/seasons/*.json`) from the last successful seed. Migrate-on-start compares the current hash with this row and runs the seed only when they differ, then stores the new hash. A failed seed stores nothing, so the next start seeds again.
-
-| Field        | Prisma Type | PostgreSQL Type | Constraints / Notes                             |
-| ------------ | ----------- | --------------- | ----------------------------------------------- |
-| `id`         | `Int`       | `INTEGER`       | `@id` — always 1                                |
-| `hash`       | `String`    | `TEXT`          | sha256 hex digest of the seed inputs            |
-| `applied_at` | `DateTime`  | `TIMESTAMP(3)`  | When the hash was stored (UTC)                  |
-
-**Used by:** `src/update/migrateOnStart.mjs`.
-
----
-
-## 8. Rate Limiting
-
-### api_rate_limit
-
-Fixed-window request counters for the public API. One row per `(key, route_group, window_start)`. `checkRateLimit()` in `src/shared/utils/api/rateLimit.mjs` increments the row with one atomic upsert per request and compares the count with the limit of the route group. The lease holder purges expired windows at most once an hour.
-
-| Field          | Prisma Type | PostgreSQL Type | Constraints / Notes                                                              |
-| -------------- | ----------- | --------------- | -------------------------------------------------------------------------------- |
-| `key`          | `String`    | `TEXT`          | Identity bucket: client IP or API key id                                         |
-| `route_group`  | `String`    | `TEXT`          | Rate-limit group name (see `src/config/policy.mjs`)                              |
-| `window_start` | `Int`       | `INTEGER`       | Unix seconds at the start of the fixed window. An integer, not a timestamp       |
-| `count`        | `Int`       | `INTEGER`       | `@default(0)` — requests counted in this window                                  |
-
-**Constraints and indexes:**
-
-| Type      | Fields                                | Notes                                         |
-| --------- | ------------------------------------- | --------------------------------------------- |
-| `@@id`    | `[key, route_group, window_start]`    | Composite primary key; the upsert conflicts on it |
-| `@@index` | `[window_start]`                      | Finds expired windows for the purge           |
-
----
-
-## 9. Index and Constraint Summary
-
-This table enumerates every uniqueness constraint and index across the schema.
-
-| Model               | Constraint Type | Fields                     | Notes                                        |
-| ------------------- | --------------- | -------------------------- | -------------------------------------------- |
-| `h1_season`         | `@unique`       | `season`                   | Game season number is globally unique        |
-| `h1_season`         | `@@index`       | `[season]`                 |                                              |
-| `h1_season`         | `@@index`       | `[last_updated]`           |                                              |
-| `h1_event`          | `@@unique`      | `[type, event_id]`         | Compound unique on type + event ID           |
-| `h1_event`          | `@@index`       | `[season, type]`           |                                              |
-| `h1_event`          | `@@index`       | `[season, status]`         |                                              |
-| `h1_event`          | `@@index`       | `[season, enemy]`          |                                              |
-| `h1_status`         | `@@unique`      | `[season, enemy, bucket]`  | One row per faction per bucket per season    |
-| `h1_status`         | `@@index`       | `[season, bucket]`         | Range queries by season and time window      |
-| `h1_statistic`      | `@@unique`      | `[season, enemy, bucket]`  | One row per faction per bucket per season    |
-| `h1_statistic`      | `@@index`       | `[season, bucket]`         | Range queries by season and time window      |
-| `h1_event_progress` | `@@unique`      | `[type, event_id, bucket]` | One row per event per bucket window          |
-| `User`              | `@unique`       | `username`                 |                                              |
-| `User`              | `@unique`       | `email`                    |                                              |
-| `Account`           | `@@index`       | `[userId]`                 |                                              |
-| `Session`           | `@unique`       | `token`                    | Opaque session token                         |
-| `Session`           | `@@index`       | `[userId]`                 |                                              |
-| `Verification`      | `@@unique`      | `[identifier, value]`      | Composite uniqueness for verification tokens |
-| `Settings`          | `@id`           | `userId`                   | PK is also the FK                            |
-| `Settings`          | `@unique`       | `userId`                   | Redundant given `@id`, but explicit          |
-| `ApiKey`            | `@unique`       | `hash`                     | SHA-256 hash lookup                          |
-| `push_subscription` | `@unique`       | `endpoint`                 | One subscription per push endpoint           |
-| `push_subscription` | `@@index`       | `[endpoint]`               |                                              |
-| `discord_webhook`   | `@id`           | `id`                       | Discord's webhook ID                         |
-| `discord_webhook`   | `@unique`       | `channel_id`               | One connection per Discord channel           |
-| `discord_webhook`   | `@@index`       | `[user_id]`                |                                              |
-| `discord_dm`        | `@id`           | `user_id`                  | One row per user, also the FK                |
-| `discord_dm`        | `@unique`       | `discord_id`               | One row per Discord account                  |
-| `worker_heartbeat`  | `@id`           | `worker_type`              | One lease row (`cron_api_poller`)            |
-| `app_instance`      | `@id`           | `id`                       | One row per running process (HOLDER_ID)      |
-| `seed_state`        | `@id`           | `id`                       | One row (id 1)                               |
-| `api_rate_limit`    | `@@id`          | `[key, route_group, window_start]` | One counter per identity, route group and window |
-| `api_rate_limit`    | `@@index`       | `[window_start]`           | Purge of expired windows                     |
-
----
-
-## Cross-References
-
-- See [Data Flow](/docs/data-flow) for the sequence in which these tables are populated during an update cycle, including the bucket-upsert pattern.
-- See [API Reference](/docs/api) for the API endpoints that read from and write to these tables, including the war archive (`/api/h1/wars`, `/api/h1/map`, `/api/h1/history`) and the rebroadcast endpoint.
+## Game data models
+
+Five normalized `h1_*` tables hold all war data. There are no raw-cache tables: `/api/h1/rebroadcast` reconstructs the official API wire format on demand. Direct child tables reference the integer `h1_season.season` rather than the UUID `id` so queries filter directly by season number without UUID joins. See [Data Flow](/docs/data-flow) for how these tables are written and [API Reference](/docs/api) for the endpoints reading them.
+
+### `h1_season`
+
+Root anchor per war with season-level arrays inlined.
+
+| Field | Prisma | Postgres | Constraints / Notes |
+| --- | --- | --- | --- |
+| `id` | `String` | `TEXT` | `@id @default(uuid(7))` |
+| `last_updated` | `DateTime?` | `TIMESTAMP(3)` | `null` until all child writes confirm. Readers treat `null` as missing; later updates never clear it. |
+| `season` | `Int` | `INTEGER` | `@unique` — FK target for `h1_status`, `h1_statistic`, and `h1_event`. |
+| `introduction_order` | `Int[]` | `INTEGER[]` | `@default([])` — indexed by faction (`0` Bugs, `1` Cyborgs, `2` Illuminate). Value is 0-based reveal rank (`0` = starter, `1`/`2` = mid-war, `255` = never introduced). |
+| `points_max` | `Int[]` | `INTEGER[]` | `@default([])` — liberation point ceiling per faction (`0`, `1`, `2`). |
+| `season_duration` | `Int` | `INTEGER` | `@default(0)` — war length in seconds. `0` for pre-bot wars; `/archives` and `/stats` measure from `h1_status`. |
+
+**Indexes:** `@@index([season])`, `@@index([last_updated])`.
+
+### `h1_event`
+
+Unified table for defend and attack events, discriminated by `type`.
+
+| Field | Prisma | Postgres | Constraints / Notes |
+| --- | --- | --- | --- |
+| `id` | `String` | `TEXT` | `@id @default(uuid(7))` |
+| `season` | `Int` | `INTEGER` | FK → `h1_season.season` |
+| `type` | `String` | `TEXT` | `"attack"` or `"defend"` |
+| `event_id` | `Int` | `INTEGER` | Official HD1 event ID |
+| `start_time` | `Int` | `INTEGER` | Unix seconds |
+| `end_time` | `Int` | `INTEGER` | Unix seconds |
+| `region` | `Int` | `INTEGER` | Region ID (`0–10`) for defend events; sentinel `11` for homeworld attacks. |
+| `enemy` | `Int` | `INTEGER` | `0` Bugs, `1` Cyborgs, `2` Illuminate |
+| `points_max` | `Int` | `INTEGER` | Points needed to win |
+| `points` | `Int` | `INTEGER` | Points earned |
+| `status` | `String` | `TEXT` | `"active"`, `"success"`, or `"fail"` |
+| `players_at_start` | `Int?` | `INTEGER` | Player count at event start; nullable for older events. |
+
+**Constraints and indexes:** `@@unique([type, event_id])`, `@@index([season, type])`, `@@index([season, status])`, `@@index([season, enemy])`.
+
+### `h1_event_progress`
+
+Bucketed points progression per event. `points_max` is constant and stays on `h1_event`.
+
+| Field | Prisma | Postgres | Constraints / Notes |
+| --- | --- | --- | --- |
+| `id` | `String` | `TEXT` | `@id @default(uuid(7))` |
+| `type` | `String` | `TEXT` | FK → `h1_event(type, event_id)` |
+| `event_id` | `Int` | `INTEGER` | FK → `h1_event(type, event_id)` |
+| `bucket` | `Int` | `INTEGER` | `floor(poll_time / BUCKET_SIZE) * BUCKET_SIZE` |
+| `time` | `Int` | `INTEGER` | Latest poll time in this bucket |
+| `points` | `Int` | `INTEGER` | Event points at `time` |
+
+**Constraints:** `@@unique([type, event_id, bucket])`.
+
+### `h1_status`
+
+Bucketed campaign state per faction. Polls within a bucket window update the existing row; crossing a boundary inserts a new row (`BUCKET_SIZE` defaults to `900` s).
+
+| Field | Prisma | Postgres | Constraints / Notes |
+| --- | --- | --- | --- |
+| `id` | `String` | `TEXT` | `@id @default(uuid(7))` |
+| `season` | `Int` | `INTEGER` | FK → `h1_season.season` |
+| `enemy` | `Int` | `INTEGER` | `0` Bugs, `1` Cyborgs, `2` Illuminate |
+| `bucket` | `Int` | `INTEGER` | Window start (`floor(poll_time / BUCKET_SIZE) * BUCKET_SIZE`) |
+| `time` | `Int` | `INTEGER` | Latest poll time in this bucket |
+| `points` | `Int` | `INTEGER` | Current influence points |
+| `points_taken` | `Int` | `INTEGER` | Cumulative points gained |
+| `status` | `String` | `TEXT` | `"active"`, `"defeated"`, or `"hidden"` |
+
+**Constraints and indexes:** `@@unique([season, enemy, bucket])`, `@@index([season, bucket])`.
+
+### `h1_statistic`
+
+Bucketed per-faction statistics using the same tumbling-window upsert as `h1_status`. Cumulative counts (`kills`, `deaths`, `accidentals`, `shots`, `hits`) use `BIGINT` because season totals exceed 32-bit integers. Prisma returns native JS `BigInt`, so JSON responses convert them explicitly (handled in `responses.mjs`).
+
+| Field | Prisma | Postgres | Constraints / Notes |
+| --- | --- | --- | --- |
+| `id` | `String` | `TEXT` | `@id @default(uuid(7))` |
+| `season` | `Int` | `INTEGER` | FK → `h1_season.season` |
+| `enemy` | `Int` | `INTEGER` | `0` Bugs, `1` Cyborgs, `2` Illuminate |
+| `bucket` | `Int` | `INTEGER` | Window start (`floor(poll_time / BUCKET_SIZE) * BUCKET_SIZE`) |
+| `time` | `Int` | `INTEGER` | Latest poll time in this bucket |
+| `players` | `Int` | `INTEGER` | `@default(0)` — active players |
+| `total_unique_players` | `Int` | `INTEGER` | `@default(0)` — season unique players |
+| `missions` | `Int` | `INTEGER` | `@default(0)` — total missions |
+| `successful_missions` | `Int` | `INTEGER` | `@default(0)` |
+| `total_mission_difficulty` | `Int` | `INTEGER` | `@default(0)` — sum of mission difficulties |
+| `completed_planets` | `Int` | `INTEGER` | `@default(0)` |
+| `kills` | `BigInt` | `BIGINT` | `@default(0)` — cumulative enemy kills |
+| `deaths` | `BigInt` | `BIGINT` | `@default(0)` — cumulative player deaths |
+| `accidentals` | `BigInt` | `BIGINT` | `@default(0)` — cumulative friendly-fire deaths |
+| `shots` | `BigInt` | `BIGINT` | `@default(0)` — cumulative shots fired |
+| `hits` | `BigInt` | `BIGINT` | `@default(0)` — cumulative hits |
+
+**Constraints and indexes:** `@@unique([season, enemy, bucket])`, `@@index([season, bucket])`.
+
+## Auth and user models
+
+User accounts and sessions are managed by BetterAuth with the Prisma adapter (Discord, GitHub, and Google OAuth). See [Authentication](/docs/authentication) for sign-in flows and guards.
+
+### `User`
+
+| Field | Prisma | Postgres | Constraints / Notes |
+| --- | --- | --- | --- |
+| `id` | `String` | `TEXT` | `@id @default(uuid(7))` |
+| `name` | `String?` | `TEXT` | Display name |
+| `username` | `String?` | `TEXT` | `@unique` |
+| `email` | `String?` | `TEXT` | `@unique` |
+| `emailVerified` | `Boolean` | `BOOLEAN` | `@default(false)` |
+| `image` | `String?` | `TEXT` | Avatar URL from last OAuth sign-in |
+| `role` | `String` | `TEXT` | `@default("user")` — `"user"` or `"admin"` |
+| `banned` | `Boolean` | `BOOLEAN` | `@default(false)` — revokes sessions on next `/profile` request and blocks API keys (`403`). |
+| `gravatarOptIn` | `Boolean` | `BOOLEAN` | `@default(false)` — explicit consent for Gravatar lookup. |
+| `createdAt` | `DateTime` | `TIMESTAMP(3)` | `@default(now())` |
+| `updatedAt` | `DateTime` | `TIMESTAMP(3)` | `@updatedAt` |
+
+### `Account`
+
+Links one or more OAuth providers to a `User`. OAuth tokens are encrypted at rest with `BETTER_AUTH_SECRET`.
+
+| Field | Prisma | Postgres | Constraints / Notes |
+| --- | --- | --- | --- |
+| `id` | `String` | `TEXT` | `@id @default(uuid(7))` |
+| `userId` | `String` | `TEXT` | FK → `User.id`, `onDelete: Cascade` |
+| `accountId` | `String` | `TEXT` | Provider's account ID |
+| `providerId` | `String` | `TEXT` | `"discord"`, `"github"`, or `"google"` |
+| `accessToken` | `String?` | `TEXT` | `@db.Text` |
+| `refreshToken` | `String?` | `TEXT` | `@db.Text` |
+| `accessTokenExpiresAt` | `DateTime?` | `TIMESTAMP(3)` | |
+| `refreshTokenExpiresAt` | `DateTime?` | `TIMESTAMP(3)` | |
+| `idToken` | `String?` | `TEXT` | `@db.Text` |
+| `scope` | `String?` | `TEXT` | Granted OAuth scopes |
+| `password` | `String?` | `TEXT` | Unused (email/password auth is disabled). |
+| `createdAt` | `DateTime` | `TIMESTAMP(3)` | `@default(now())` |
+| `updatedAt` | `DateTime` | `TIMESTAMP(3)` | `@updatedAt` |
+
+**Indexes:** `@@index([userId])`.
+
+### `Session`
+
+Database-backed sessions. BetterAuth deletes rows on sign-out or expired reuse, and account deletion cascades. The lease holder's hourly cleanup (`src/update/sessionRetention.mjs`) deletes remaining sessions 90 days after `expiresAt`.
+
+| Field | Prisma | Postgres | Constraints / Notes |
+| --- | --- | --- | --- |
+| `id` | `String` | `TEXT` | `@id @default(uuid(7))` |
+| `token` | `String` | `TEXT` | `@unique` — opaque session token |
+| `userId` | `String` | `TEXT` | FK → `User.id`, `onDelete: Cascade` |
+| `expiresAt` | `DateTime` | `TIMESTAMP(3)` | Session expiry |
+| `ipAddress` | `String?` | `TEXT` | Client IP at creation |
+| `userAgent` | `String?` | `TEXT` | Client User-Agent at creation |
+| `createdAt` | `DateTime` | `TIMESTAMP(3)` | `@default(now())` |
+| `updatedAt` | `DateTime` | `TIMESTAMP(3)` | `@updatedAt` |
+
+**Indexes:** `@@index([userId])`.
+
+### `Verification`
+
+| Field | Prisma | Postgres | Constraints / Notes |
+| --- | --- | --- | --- |
+| `id` | `String` | `TEXT` | `@id @default(uuid(7))` |
+| `identifier` | `String` | `TEXT` | Verification target (such as email) |
+| `value` | `String` | `TEXT` | Verification token |
+| `expiresAt` | `DateTime` | `TIMESTAMP(3)` | Token expiry |
+| `createdAt` | `DateTime` | `TIMESTAMP(3)` | `@default(now())` |
+| `updatedAt` | `DateTime` | `TIMESTAMP(3)` | `@updatedAt` |
+
+**Constraints:** `@@unique([identifier, value])`.
+
+### `Settings`
+
+One-to-one user preferences, where `userId` is both primary key and foreign key.
+
+| Field | Prisma | Postgres | Constraints / Notes |
+| --- | --- | --- | --- |
+| `userId` | `String` | `TEXT` | `@id @unique`, FK → `User.id`, `onDelete: Cascade` |
+| `settings` | `Json` | `JSONB` | Arbitrary user preferences |
+
+### `ApiKey`
+
+Random UUIDs (128 bits of entropy) stored as SHA-256 hex hashes for indexed lookup. The plaintext key is shown once at creation and validated by `src/shared/utils/api/validateApiKey.mjs`.
+
+| Field | Prisma | Postgres | Constraints / Notes |
+| --- | --- | --- | --- |
+| `id` | `String` | `TEXT` | `@id @default(uuid(7))` |
+| `hash` | `String` | `TEXT` | `@unique` — SHA-256 digest of the key |
+| `visible` | `String` | `TEXT` | Last 4 characters for UI display |
+| `userId` | `String` | `TEXT` | FK → `User.id`, `onDelete: Cascade` |
+| `description` | `String` | `TEXT` | User label (3–32 chars) |
+| `createdAt` | `DateTime` | `TIMESTAMP(3)` | `@default(now())` |
+| `enabled` | `Boolean` | `BOOLEAN` | `@default(true)` — disables key without deletion. |
+| `lastUsedAt` | `DateTime?` | `TIMESTAMP(3)` | Stamped in `after()`, at most once per minute per key. |
+
+## Notification models
+
+Three tables store Web Push subscriptions, connected Discord server channels, and Discord direct-message subscribers. See [Notifications](/docs/notifications) for delivery and cleanup rules.
+
+### `push_subscription`
+
+Anonymous Web Push subscriptions not linked to `User`. Rows are deleted on unsubscribe or when the push service returns `404` or `410`.
+
+| Field | Prisma | Postgres | Constraints / Notes |
+| --- | --- | --- | --- |
+| `id` | `Int` | `INTEGER` | `@id @default(autoincrement())` |
+| `endpoint` | `String` | `TEXT` | `@unique` — allowlisted HTTPS push endpoint |
+| `keys_p256dh` | `String` | `TEXT` | ECDH public key (base64) |
+| `keys_auth` | `String` | `TEXT` | Auth secret (base64) |
+| `created_at` | `DateTime` | `TIMESTAMP(3)` | `@default(now())` |
+
+**Indexes:** `@@index([endpoint])`.
+
+### `discord_webhook`
+
+One row per connected Discord channel.
+
+| Field | Prisma | Postgres | Constraints / Notes |
+| --- | --- | --- | --- |
+| `id` | `String` | `TEXT` | `@id` — Discord webhook ID |
+| `token` | `String` | `TEXT` | Webhook token; never sent to browser, logs, or error reports. |
+| `user_id` | `String` | `TEXT` | FK → `User.id`, `onDelete: Cascade` |
+| `guild_id` | `String` | `TEXT` | Discord server ID |
+| `channel_id` | `String` | `TEXT` | `@unique` — one connection per channel |
+| `label` | `String` | `TEXT` | Server name (fallback: webhook name or `"Hellbot"`), editable. |
+| `ping_type`, `ping_id` | `String?` | `TEXT` | `"role"` or `"user"` and target ID; sent only with war results. |
+| `war_won` | `Boolean` | `BOOLEAN` | `@default(true)` |
+| `war_lost`, `war_started`, `factions`, `battles`, `sectors` | `Boolean` | `BOOLEAN` | `@default(false)` |
+| `last_war` | `Int` | `INTEGER` | Newest war result handled. Advances only after Discord accepts or when toggle is off. |
+| `created_at` | `DateTime` | `TIMESTAMP(3)` | `@default(now())` |
+
+**Indexes:** `@@index([user_id])`.
+
+### `discord_dm`
+
+One row per user subscribed to Hellbot direct messages. A row is stored only after Discord accepts the first welcome DM.
+
+| Field | Prisma | Postgres | Constraints / Notes |
+| --- | --- | --- | --- |
+| `user_id` | `String` | `TEXT` | `@id`, FK → `User.id`, `onDelete: Cascade` |
+| `discord_id` | `String` | `TEXT` | `@unique` — Discord user ID; never logged or reported. |
+| `channel_id` | `String` | `TEXT` | DM channel ID |
+| `war_won` | `Boolean` | `BOOLEAN` | `@default(true)` |
+| `war_lost`, `war_started`, `factions`, `battles`, `sectors` | `Boolean` | `BOOLEAN` | `@default(false)` |
+| `last_war` | `Int` | `INTEGER` | Newest war result handled; initialized to last finished war. |
+| `connected_at` | `DateTime` | `TIMESTAMP(3)` | `@default(now())` — refusal deletes row only if unchanged since send. |
+| `refused_at` | `DateTime?` | `TIMESTAMP(3)` | First refusal during an aborted run; cleared on next accepted DM or reconnect. |
+
+## Operations and rate limiting
+
+Four operational tables coordinate multi-replica polling, track running replicas, skip redundant startup seeds, and enforce public API rate limits.
+
+### `worker_heartbeat`
+
+Single-row poller lease (`worker_type = 'cron_api_poller'`). Every replica tries to claim it on each poll with a 60-second TTL (`LEASE_TTL_S`). Handover state lives in the same row so a new holder never misses or repeats a transition. See [Poller lease](/docs/data-flow#poller-lease).
+
+| Field | Prisma | Postgres | Constraints / Notes |
+| --- | --- | --- | --- |
+| `worker_type` | `String` | `TEXT` | `@id` — `'cron_api_poller'` |
+| `last_beat` | `DateTime` | `TIMESTAMP(3)` | Most recent holder poll |
+| `poll_duration_ms` | `Int?` | `INTEGER` | Duration of last poll in ms |
+| `last_error` | `String?` | `TEXT` | First 500 chars of last failed poll error; cleared on success. |
+| `started_at` | `DateTime` | `TIMESTAMP(3)` | Resets when `holder_id` changes |
+| `updated_at` | `DateTime` | `TIMESTAMP(3)` | `@updatedAt` |
+| `holder_id` | `String?` | `TEXT` | `HOLDER_ID` (`host:pid:nonce`) of current holder |
+| `lease_until` | `DateTime?` | `TIMESTAMP(3)` | Lease expiry; renewed by 60 s on each holder poll. |
+| `prev_events` | `Json?` | `JSONB` | Baseline events for change detection |
+| `last_season_observed` | `Int?` | `INTEGER` | Triggers closing pass when season advances |
+| `prev_fronts` | `Json?` | `JSONB` | Baseline faction status and held sectors |
+| `last_war_pushed` | `Int?` | `INTEGER` | Newest war result announced via Web Push |
+
+### `app_instance`
+
+One row per running app process. `/api/healthcheck` refreshes it at most once every 20 seconds per process, and the admin System Overview refreshes the serving replica before reading.
+
+Roles are derived on read as `POLLER` for the active lease holder, `STANDBY` when the worker is enabled, or `WEB ONLY`. Status is `LIVE` up to 90 s, `LATE` up to 5 min, and `GONE` after that. The lease holder prunes rows unseen for 24 hours.
+
+| Field | Prisma | Postgres | Constraints / Notes |
+| --- | --- | --- | --- |
+| `id` | `String` | `TEXT` | `@id` — `HOLDER_ID` (`host:pid:nonce`) |
+| `host` | `String` | `TEXT` | Host or Swarm node name |
+| `version` | `String` | `TEXT` | Running app version |
+| `worker_enabled` | `Boolean` | `BOOLEAN` | `false` when `WORKER_ENABLED=false` |
+| `started_at` | `DateTime` | `TIMESTAMP(3)` | Process start time |
+| `last_seen` | `DateTime` | `TIMESTAMP(3)` | Last heartbeat registration |
+
+### `seed_state`
+
+Single row (`id = 1`) holding the SHA-256 hash of `prisma/seed/seed.mjs` and `prisma/seed/seasons/*.json` from the last successful startup seed. See [Migrate on start](/docs/infrastructure#migrate-on-start).
+
+| Field | Prisma | Postgres | Constraints / Notes |
+| --- | --- | --- | --- |
+| `id` | `Int` | `INTEGER` | `@id` — always `1` |
+| `hash` | `String` | `TEXT` | SHA-256 hex digest of seed inputs |
+| `applied_at` | `DateTime` | `TIMESTAMP(3)` | UTC timestamp when stored |
+
+### `api_rate_limit`
+
+Fixed-window request counters incremented via atomic upsert in `src/shared/utils/api/rateLimit.mjs`. The lease holder purges expired windows at most once per hour.
+
+| Field | Prisma | Postgres | Constraints / Notes |
+| --- | --- | --- | --- |
+| `key` | `String` | `TEXT` | Composite PK — client IP or API key ID |
+| `route_group` | `String` | `TEXT` | Composite PK — group from `src/config/policy.mjs` |
+| `window_start` | `Int` | `INTEGER` | Composite PK — Unix seconds at fixed window start |
+| `count` | `Int` | `INTEGER` | `@default(0)` — requests counted in this window |
+
+**Constraints and indexes:** `@@id([key, route_group, window_start])`, `@@index([window_start])`.

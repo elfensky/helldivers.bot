@@ -6,979 +6,137 @@ export const metadata = {
     openGraph: { url: '/docs/utilities' },
 };
 
-# Utilities Reference
+# Utilities
 
-Lookup reference for all shared utility functions and validation schemas — signatures, behavior, edge cases, and source locations.
+This page covers the shared helper modules, game calculators, Zod validators, and analytics helpers used across the app. Read the source files for full signatures and implementation details.
 
-```mermaid
-graph TD
-    subgraph ErrorHandling["ERROR HANDLING"]
-        TC["tryCatch()"]
-        ER["errorResponse()"]
-        SR["successResponse()"]
-    end
+## Error handling and API responses
 
-    subgraph Formatting["FORMATTING"]
-        FN["formatNumber()"]
-        FT["formatTimeAgo()"]
-        FU["formatUptime()"]
-    end
-
-    subgraph GameLogic["GAME LOGIC"]
-        CMS["computeMapState()"]
-        DC["detectChanges()"]
-        EP["evaluateProgress()"]
-        GWO["getWarOutcome()"]
-        SR2["seasonRecord()"]
-    end
-
-    subgraph Validation["VALIDATION"]
-        VS["isValidStatus"]
-        VSN["isValidSeason"]
-        VFD["isValidFormData"]
-        VCT["isValidContentType"]
-        VN["isValidNumber"]
-    end
-
-    TC --> ER
-    TC --> SR
-    VS --> DC
-    CMS --> DC
-
-    style ErrorHandling fill:#1c1917,stroke:#f59e0b,color:#fbbf24
-    style Formatting fill:#1a1a2e,stroke:#a855f7,color:#c084fc
-    style GameLogic fill:#0f1a0f,stroke:#22c55e,color:#4ade80
-    style Validation fill:#1e293b,stroke:#3b82f6,color:#60a5fa
-```
-
----
-
-## 1. Error Handling — `tryCatch`
-
-`src/shared/utils/tryCatch.mjs`
-
-```js
-export async function tryCatch(promise) {
-    try {
-        const data = await promise;
-        return { data, error: null };
-    } catch (error) {
-        return { data: null, error };
-    }
-}
-```
-
-### Behavior
-
-Wraps any `Promise` and returns a two-field result object instead of throwing. This is the project-wide substitute for `try/catch` blocks; every async operation in the codebase goes through this wrapper.
-
-| Field   | On success     | On failure            |
-| ------- | -------------- | --------------------- |
-| `data`  | Resolved value | `null`                |
-| `error` | `null`         | Caught `Error` object |
-
-### Usage pattern
-
-```js
-const { data, error } = await tryCatch(someAsyncOp());
-if (error) {
-    // handle error
-}
-// use data
-```
-
-### Called from
-
-`src/update/status.mjs`, `src/update/season.mjs`, `src/instrumentation.js`, API route handlers, page-level server components.
-
----
-
-## 2. Response Helpers
+The codebase avoids uncaught rejections and keeps API response shapes consistent across every route.
 
-`src/shared/utils/api/responses.mjs`
-
-Both helpers return a `NextResponse.json()` with a consistent envelope shape and include elapsed time via `performanceTime(start)`.
-
-### `errorResponse(code, start, error?)`
-
-```ts
-errorResponse(code: number, start: number, error?: any): NextResponse
-```
-
-**Behavior:**
-
-- Throws `Error('Invalid error code')` if `code` starts with `'1'`, `'2'`, or `'3'` — callers must pass a 4xx or 5xx code.
-- Returns `NextResponse.json({ time, code, message, error }, { status: code })`.
-- `error` parameter defaults to `null` when omitted.
-- Unknown codes fall through to the `default` branch: message becomes `'Unknown error'` and HTTP status is overridden to `500`.
-
-**Response envelope:**
-
-```json
-{
-    "time": "<number>",
-    "code": "<number>",
-    "message": "<string>",
-    "error": "<any | null>"
-}
-```
+### Safe async calls
 
-**Supported codes:**
+Every async call wraps its promise in `tryCatch` (`src/shared/utils/tryCatch.mjs`). It returns `{ data, error: null }` on success or `{ data: null, error }` on failure. Bare `try/catch` blocks are disallowed across the repo. The only exception is `getLocalStorage()`, which is synchronous because a missing `localStorage` is expected in browsers.
 
-| Code      | Message                                   |
-| --------- | ----------------------------------------- |
-| 400       | Bad Request                               |
-| 401       | Unauthorized                              |
-| 403       | Forbidden                                 |
-| 404       | Not found                                 |
-| 405       | Method not allowed                        |
-| 418       | I'm a teapot                              |
-| 429       | Too many requests                         |
-| 451       | Unavailable for legal reasons             |
-| 500       | Internal server error                     |
-| 501       | Not implemented                           |
-| 502       | Bad gateway                               |
-| 503       | Service unavailable                       |
-| _(other)_ | Unknown error — HTTP status forced to 500 |
+`tryCatch` reports every caught error to GlitchTip at `warning` level with `source: 'tryCatch'`. Explicit `reportError()` calls at `5xx` handlers and error boundaries fire at `error` level. That split separates user-visible failures from caught errors. See [Error tracking](/docs/infrastructure#error-tracking).
 
-> **Note:** Code 401 means "I don't know who you are." Code 403 means "I know who you are but you're still not allowed." Code 502 is used specifically when the upstream official Helldivers API is unreachable.
+### Public API helper
 
----
+The public war archive routes share one wrapper so keys, limits, and caching behave the same everywhere. See [API Reference](/docs/api) for the endpoints built on it.
 
-### `successResponse(code, start, data)`
+`publicGet()` in `src/shared/utils/api/publicApi.mjs` wraps every keyed `GET` route under `/api/h1`. It validates the API key, enforces rate limits, and rejects unknown or repeated query parameters. It also handles `ETag` / `304`, `Cache-Control`, and Umami tracking inside `after()`. Every route returns either `{ data }` or `{ error: { code, message, parameter } }`.
 
-```ts
-successResponse(code: number, start: number, data: any): NextResponse
-```
+### Internal and legacy responses
 
-**Behavior:**
+All other API routes use `successResponse` and `errorResponse` in `src/shared/utils/api/responses.mjs`. Both return `{ time, code, message, data | error }` and serialize `BigInt` values as `Number`. Both accept an optional `opts.headers` map.
 
-- Throws `Error('Invalid success code')` if `code` does not start with `'2'`.
-- Returns `NextResponse.json({ time, code, message, data }, { status: code })`.
-- Unknown 2xx codes fall through to the `default` branch: message becomes `'Unknown'` and HTTP status is overridden to `200`.
+- **Error codes.** `errorResponse` requires a `4xx` or `5xx` code and throws on anything else. It recognizes `400`, `401`, `403`, `404`, `405`, `418`, `429`, `500`, `501`, `502` (upstream HD1 API unreachable), and `503`. Any other code falls back to `500`.
+- **Success codes.** `successResponse` requires a `2xx` code and throws on anything else. It recognizes `200`, `201`, `202`, and `204`. Any other `2xx` code falls back to `200`.
 
-**Response envelope:**
+## Time and formatting
 
-```json
-{
-    "time": "<number>",
-    "code": "<number>",
-    "message": "<string>",
-    "data": "<any>"
-}
-```
+Dates and numbers must render identically on the server and in the browser. Every date rendered to users must use UTC (`timeZone: 'UTC'`) to prevent hydration mismatches.
 
-**Supported codes:**
+### Time helpers
 
-| Code          | Message                             |
-| ------------- | ----------------------------------- |
-| 200           | OK                                  |
-| 201           | Created                             |
-| 202           | Accepted                            |
-| 203           | Non-authoritative information       |
-| 204           | No content                          |
-| _(other 2xx)_ | Unknown — HTTP status forced to 200 |
+`src/shared/utils/time.mjs` provides four timing and formatting helpers.
 
----
+| Function | Output | Purpose |
+| --- | --- | --- |
+| `performanceTime(start)` | Elapsed ms | Fills `time` in `responses.mjs` and `Server-Timing` in `publicGet`. |
+| `roundedPerformanceTime(start)` | Rounded ms | Rounds up to 50 ms buckets so Umami properties stay low-cardinality. |
+| `isoTime(unixSeconds)` | UTC ISO 8601 string | Formats Unix seconds without milliseconds, like `2026-08-15T12:00:00Z`. |
+| `timeSince(date)` | Relative string | Returns `"X minutes/hours/days ago"`. |
 
-## 3. Time Utilities
+### Compact numbers and relative age
 
-`src/shared/utils/time.mjs`
+Stat cards and live timestamps need compact, locale-safe strings.
 
-### Performance measurement (server-side)
+- **Compact numbers.** `formatNumber` in `src/shared/utils/format/formatNumber.mjs` returns `'—'` for `null`, `undefined`, `NaN`, or `Infinity`. It shortens values to `X.XB` at 1 billion and `X.XM` at 1 million, because seven-digit numbers overflow stat cards. Below 1 million, it calls `toLocaleString('en-US')` so non-English browsers match the server render.
+- **Relative age.** `formatTimeAgo` in `src/shared/utils/format/formatTimeAgo.mjs` wraps `timeago.js` (`en_US`) and prefixes `"Updated "`. It returns `null` if the date is falsy. Components that tick on an interval must pass `now` as React state so the React Compiler does not skip re-renders.
 
-| Function                 | Signature                  | Returns    | Description                                                                                                                                                                                                                                    |
-| ------------------------ | -------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `performanceTime`        | `(start: number) → number` | Elapsed ms | `performance.now() - start`. Used directly inside `responses.mjs` for the `time` field on every API response.                                                                                                                                  |
-| `roundedPerformanceTime` | `(start: number) → number` | Rounded ms | Rounds elapsed time up to the nearest 50ms using `Math.ceil(elapsed / 50) * 50`. Examples: 33ms → 50, 60ms → 100, 111ms → 150. Purpose: coarse bucketing for Umami analytics events so individual requests don't create unbounded cardinality. |
+## Avatars
 
-### Relative and formatted time (UI helpers)
+One shared helper decides which avatar image to show in the header, profile page, and admin user list.
 
-| Function     | Signature               | Returns                      | Description                                                                                                                                                                               |
-| ------------ | ----------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `timeSince`  | `(date: Date) → string` | `"X minutes/hours/days ago"` | Converts a past date to a human-readable relative string. Threshold: < 60 min → minutes, < 24 h → hours, otherwise days. Pluralization handled (e.g., "1 minute ago" vs "2 minutes ago"). |
-| `formatDate` | `(date: Date) → string` | `"YYYY-MM-DD HH:MM:SS"`      | Zero-pads all components. Uses local time (not UTC). Used wherever consistent date display is needed.                                                                                     |
+`getAvatarUrls` (`src/shared/utils/avatar.mjs`) returns candidate URLs in priority order.
 
-### Elapsed time computations
+1. **Gravatar.** Included first when `user.gravatarOptIn` is `true` and the user has an email. `getGravatarUrl` (`src/shared/utils/gravatar.mjs`) hashes the email with SHA-256 and requests a 64 px image with `d=404`. The switch defaults to off because sending an email hash to Automattic needs explicit consent. Next.js `<Image>` fetches it on the server, so the visitor's browser never contacts `gravatar.com`.
+2. **Provider picture.** Included next if `user.image` is a valid `https:` URL.
+3. **Initials fallback.** `Avatar` (`src/shared/components/Avatar/Avatar.jsx`) renders the first URL that loads. If none load, it shows initials from `getInitials` on a deterministic dark color from `getAvatarColor`.
 
-| Function            | Signature                            | Returns                             | Description                                                                                                                                                                            |
-| ------------------- | ------------------------------------ | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `elapsedSeconds`    | `(past: Date) → number`              | Integer seconds                     | `Math.floor((now - past) / 1000)`.                                                                                                                                                     |
-| `elapsedDateTime`   | `(past: Date) → number`              | Milliseconds                        | Raw `now - past` with no rounding.                                                                                                                                                     |
-| `elapsedSeasonTime` | `(season_duration: number) → object` | `{ days, hours, minutes, seconds }` | Breaks a total-seconds value into human-readable components. Input is the `season_duration` integer from the statistics table. All components use `Math.floor` with modulo arithmetic. |
+## Analytics
 
-#### `elapsedSeasonTime` decomposition
+Usage tracking runs only in production (`NODE_ENV === 'production'`) on a self-hosted, cookieless Umami v3 instance. Every event name follows the `category-action` convention.
 
-```
-days    = Math.floor(season_duration / 86400)
-hours   = Math.floor((season_duration % 86400) / 3600)
-minutes = Math.floor((season_duration % 3600) / 60)
-seconds = season_duration % 60
-```
+- **Static clicks.** Add `data-umami-event="category-action"` to HTML elements. The Umami script picks these up automatically.
+- **Dynamic client events.** Call `useTrack()` (`src/shared/hooks/useTrack.mjs`) inside components, or `window.umami?.track()` inside `useEffect`. Both no-op safely when blocked or in development.
+- **Server API events.** Call `umamiTrackEvent` (`src/shared/utils/umami.mjs`) inside Next.js `after()` so tracking never delays responses. It sends a server-to-server `POST` with the `SITE_URL` host and a browser User-Agent string. Errors log to `console.error` and never throw.
+- **User identity.** `UserSection.jsx` identifies signed-in users via `umami.identify(userId, { provider })`. Anonymous visitors stay anonymous.
 
----
+All browser tracking travels through same-origin proxies so ad blockers do not drop hits and cookies never reach Umami. See [Analytics proxy](/docs/infrastructure#analytics-proxy).
 
-## 4. Season Extraction
+## Game logic
 
-`src/shared/utils/getSeason.mjs`
+These pure helpers turn raw Helldivers 1 payloads into season numbers, war outcomes, archive summaries, event pace, and galaxy map state.
 
-Both functions extract the current season number from an already-validated API response object. They throw synchronously on error — callers must handle or wrap with `tryCatch`.
+### Season extraction
 
----
+Raw payloads from the official API can carry events left over from a previous war. `src/shared/utils/getSeason.mjs` extracts one validated season number, warns if multiple appear, and throws synchronously if none is valid.
 
-### `getSeasonFromStatus(data)`
+- **Live status.** `getSeasonFromStatus` reads only `campaign_status` and `statistics`. It ignores `defend_event` and `attack_events` because those slots can lag on an older war after a rollover.
+- **Historical snapshots.** `getSeasonFromSnapshot` reads `snapshots`, `defend_events`, and `attack_events`. Historical responses are already scoped to one war.
 
-```ts
-getSeasonFromStatus(data: object): number
-```
+### War outcome and archive records
 
-**Sources consulted:**
+These helpers live in `src/shared/utils/game/` (except `warOutlook`, in `src/features/archives/warOutlook.mjs`). They keep cards, charts, maps, and narratives agreeing on the same numbers.
 
-| Field                      | Included                        |
-| -------------------------- | ------------------------------- |
-| `campaign_status[].season` | Yes                             |
-| `defend_event.season`      | Yes (single object, not array)  |
-| `statistics[].season`      | Yes                             |
-| `attack_events[].season`   | **No** — intentionally excluded |
+| Function | Question it answers | Surprising rule |
+| --- | --- | --- |
+| `getWarOutcome` | Did the war end in victory, defeat, or is it still running? | An attack counts as a homeworld capture only when its bar is full, because HD1 closes unfinished attacks as `'success'` at war end. |
+| `seasonRecord` | What are the canonical numbers, conquest shares, and clean history of a war? | It measures `durationSec` from snapshots instead of `h1_season.season_duration`, which is `0` for wars that ended before the bot existed. |
+| `seasonTelemetry` | Does this war have real player statistics? | Returns `null` before season 157 and for unfought factions, whereas `/api/h1/campaign` returns `0` for missing stats. |
+| `warMoments` | What happened in this war, in chronological order? | Cascades take the time their last region fell and replace their individual battles, while the Event Log still groups battles by start day. |
+| `warOutlook` | What flavor line should appear under `TBD` for an active war? | Picks deterministically from four mood buckets (`siege`, `winning`, `even`, `losing`) without randomness so server and browser match. |
 
-**Why `attack_events` is excluded:** Attack events can reference an old season when the current season has no recorded attacks yet. Including them would produce a false season mismatch.
+### Event pace
 
-**Algorithm:**
+Active battle cards show whether players are ahead of or behind schedule. `evaluateProgress` (`src/features/stats/evaluateProgress.mjs`) compares current `points` against a linear pace using `now` from `useLiveDataContext()`. It returns `null` when an event is inactive or its time window is invalid.
 
-1. Collect seasons from included sources into a flat array.
-2. Deduplicate with `new Set`.
-3. If zero unique values → throw `Error('No seasons found in status data')`.
-4. If more than one unique value → `console.warn` (does not throw; uses the first).
-5. Validate the first value with `isValidNumber.safeParse` → throw `Error('Invalid Current Season')` on failure.
-6. Return `Number(uniqueSeasons[0])`.
+- **Ahead.** Actual points exceed the linear target by more than 10%.
+- **Behind.** Actual points are below the linear target, with no downward buffer.
+- **On track.** Actual points sit between the linear target and +10%.
 
-**Throws on:**
+The `'behind'` check is the exact opposite of `eventForecast`'s `onTrack` check. Pace arrows and outcome verdicts therefore always agree, pinned by `paceVerdict.contract.test.mjs`.
 
-- `data` is falsy → `Error('status is missing')`
-- No seasons found → `Error('No seasons found in status data')`
-- Season value fails `isValidNumber` → `Error('Invalid Current Season')`
+### Map state and SVG geometry
 
----
+Every map view computes sector colors at request or render time from `h1_status` and `h1_event` rather than storing map state in Postgres.
 
-### `getSeasonFromSnapshot(data)`
+| Function / module | Question it answers | Surprising rule |
+| --- | --- | --- |
+| `computeMapState` | What is the status of every sector for a faction snapshot and active events? | Uses current `points`, never cumulative `points_taken`. Ignores finished events because their result is already in `points`. |
+| `campaignFront` | Which sector is the active front for a faction? | On an exact sector border, an active defend event keeps that full sector as the front instead of advancing to the next one. |
+| `computeLiveMap` / `computeLiveMapState` | What does the live galaxy map look like right now? | Filters to `status === 'active'` events once for every live caller, and draws unintroduced factions as `lost` rather than `absent`. |
+| `computeMapStateAtEvent` | What did the galaxy map look like at a past event or timestamp? | Linearly interpolates points between snapshots and replays battle rules, so a faction near a border can be off by one sector. |
+| `mapPaths.mjs` / `sectorLook.mjs` | What SVG paths and colors draw the galaxy? | Shared verbatim by `Map.jsx` and the OG image route so live pages and social previews never drift. |
 
-```ts
-getSeasonFromSnapshot(data: object): number
-```
+## Validation schemas
 
-**Sources consulted:**
+All external and upstream inputs pass Zod v4 validation (`src/validators/`) before any database write. Every validator exports a Zod schema object that callers invoke with `.safeParse(data)`.
 
-| Field                    | Included |
-| ------------------------ | -------- |
-| `snapshots[].season`     | Yes      |
-| `defend_events[].season` | Yes      |
-| `attack_events[].season` | Yes      |
+| Schema | File | Validates | Key rule |
+| --- | --- | --- | --- |
+| `isValidStatus` | `isValidStatus.mjs` | Official `get_campaign_status` response | Requires 3 factions in `campaign_status` and `statistics`, nullable `defend_event`, and `time` in `[1e9, 2e9]`. |
+| `isValidSeason` | `isValidSeason.mjs` | Official `get_snapshots` response | Requires `region` and resolved status on `defend_events`, forbids `region` on `attack_events`, and parses 3-item JSON strings in `snapshots[].data`. |
+| `isValidFormData` | `isValidFormData.mjs` | `/api/h1/rebroadcast` form body | Discriminated union on `action`; `get_campaign_status` and `get_available_entitlements` forbid extra keys. |
+| `isValidContentType` | `isValidContentType.mjs` | `/api/h1/rebroadcast` `Content-Type` | Uses `.includes()` for form content types so multipart boundary parameters pass. |
+| `isValidNumber` | `isValidNumber.mjs` | Positive integer strings or numbers | Converts string inputs before checking; file also exports `seasonNumber`, `enemyId`, and `regionId` bounds. |
+| `isValidPushEndpoint` | `isValidPushEndpoint.mjs` | Web Push subscription URLs | Allows only `https:` URLs on Google, Mozilla, Apple, or Microsoft push hosts. |
 
-Snapshot data includes attack events because historical season data is already fully resolved — the old-season contamination risk present in live status does not apply here.
+## Bucketing and season backfill
 
-**Algorithm:** Identical to `getSeasonFromStatus` once sources are gathered. Same deduplication, warn-on-multiple, and `isValidNumber` validation.
+Two shared helpers connect the ingest pipeline to the archive and charts.
 
-**Throws on:** Same conditions as `getSeasonFromStatus`.
-
----
-
-## 5. Formatting
-
-### `formatNumber(n)`
-
-`src/shared/utils/format/formatNumber.mjs`
-
-```ts
-formatNumber(n: number | null | undefined): string
-```
-
-**Behavior:**
-
-1. `null` / `undefined` → `'—'`
-2. `NaN` / `Infinity` → `'—'`
-3. `>= 1,000,000,000` → `(n / 1B).toFixed(1) + 'B'`
-4. `>= 10,000,000` → `(n / 1M).toFixed(1) + 'M'`
-5. `>= 1,000` → `n.toLocaleString()` (with commas)
-6. Otherwise → `String(n)`
-
-**Examples:** `1_500_000_000` → `"1.5B"`, `25_000_000` → `"25.0M"`, `5_000_000` → `"5,000,000"`, `12345` → `"12,345"`, `847` → `"847"`.
-
-**Used by:** `StatGrid`, `EventCard`.
-
----
-
-### `formatTimeAgo(date, now?)`
-
-`src/shared/utils/format/formatTimeAgo.mjs`
-
-```ts
-formatTimeAgo(date: Date | null, now?: Date): string | null
-```
-
-**Behavior:**
-
-1. `null` / `undefined` → `null`
-2. Invalid date / future date → `'Updated just now'`
-3. `< 60 seconds` → `'Updated Xs ago'`
-4. `< 60 minutes` → `'Updated Xm ago'`
-5. `>= 60 minutes` → `'Updated Xh ago'`
-
-**Examples:** 45 seconds elapsed → `"Updated 45s ago"`, 3 minutes → `"Updated 3m ago"`.
-
-**Used by:** `LastUpdated` (live hero-sidebar counter), `SystemOverview` (admin worker heartbeat display).
-
-**Note:** when used inside a component that ticks on an interval, pass `now` as state so the React Compiler can't elide re-renders — the hidden `Date.now()` fallback looks like a pure function to static analysis. See `LastUpdated.jsx` for the pattern.
-
----
-
-## 6. Other Utilities
-
-### `getGravatarUrl(email)`
-
-`src/shared/utils/gravatar.mjs`
-
-```ts
-getGravatarUrl(email: string): string
-```
-
-**Behavior:**
-
-1. Normalizes email: `email.trim().toLowerCase()`.
-2. SHA-256-hashes the normalized string with the Web Crypto API (`crypto.subtle.digest`), so it runs in Node, browsers and edge runtimes.
-3. Returns `https://www.gravatar.com/avatar/{hash}?s=64&d=404`. Gravatar answers 404 when the email has no picture.
-
-Size parameter is hardcoded to 64px. Only `getAvatarUrls` calls it.
-
-### `getAvatarUrls(user)`
-
-`src/shared/utils/avatar.mjs`
-
-```ts
-getAvatarUrls(user: { image?: string | null, email?: string | null, gravatarOptIn?: boolean }): Promise<string[]>
-```
-
-The one avatar rule for the header (`UserSection`), the profile page and the admin user list. It returns the pictures to try, best first: the Gravatar URL when `user.gravatarOptIn` is true, then the sign-in provider's picture. `Avatar` (`src/shared/components/Avatar/Avatar.jsx`) shows the first one that loads, else the user's initials on a colour that comes from the name. The Gravatar switch on the profile page is off by default (#706): the email hash goes to Automattic in the US without a transfer safeguard, so it needs explicit consent. Next.js `<Image>` fetches a Gravatar picture on the server, so the visitor's browser never contacts gravatar.com.
-
----
-
-### Analytics Architecture
-
-Umami v3 (self-hosted, cookieless) with three tracking layers:
-
-1. **`data-umami-event` HTML attributes** — for click tracking on static elements. The Umami tracker script (loaded in `layout.jsx` via `/stats.js` proxy) captures these automatically. Preferred for simple interactions.
-2. **`useTrack()` hook / `window.umami?.track()`** — for dynamic client-side interactions where event names or data depend on runtime state.
-3. **`sendUmamiEvent()` server utility** — for API route tracking. Sends server-to-server directly to Umami (not subject to ad blockers).
-
-**Ad-blocker bypass:** The client-side tracker posts through a same-origin proxy chain: tracker → `/api/send` (Next.js rewrite) → `/api/umami` (proxy route) → `umami.lav.ren/api/send`. The browser sends no request to an external Umami domain. The proxy writes the visitor's IP from Cloudflare's `cf-connecting-ip` into the hit as `payload.ip`, so Umami uses the visitor for its cookieless session hash and its location.
-
-**User identification:** Authenticated users are identified via `umami.identify(userId, { provider })` in `UserSection.jsx`. Anonymous visitors remain fully anonymous.
-
-**Event naming:** `category-action` format. Categories: `nav`, `auth`, `footer`, `docs`, `diagram`, `faction`, `archive`, `notification`, `push`, `sw`, `toast`, `dashboard`, `api`.
-
-**Production-only:** Both server-side (`NODE_ENV` guard) and client-side (Script tag conditional) tracking only run in production.
-
----
-
-### `useTrack()` (hook)
-
-`src/shared/hooks/useTrack.mjs`
-
-```ts
-useTrack(): (eventName: string, data?: object) => void
-```
-
-**Behavior:**
-
-- Returns a stable `useCallback`-memoized function that calls `window.umami.track(eventName, data)`.
-- Guards against `window.umami` being undefined (ad blockers, dev mode, SSR).
-- Silently no-ops when the tracker is unavailable — analytics never affects user experience.
-- For tracking inside `useEffect` callbacks (where hooks can't be called), use `window.umami?.track()` directly.
-
-**Used by:** `FactionTabs`, `SeasonSelector`, `NotificationToggle`.
-
----
-
-### `umamiTrackPage(title, url)`
-
-`src/shared/utils/umami.mjs`
-
-```ts
-umamiTrackPage(title: string, url: string): Promise<void>
-```
-
-**Behavior:**
-
-- **Production-only.** Returns immediately (no-op) if `NODE_ENV !== 'production'`.
-- POSTs a page-view event directly to `https://{UMAMI_SITE_URL}/api/send` (server-to-server).
-- Uses a hardcoded macOS Chrome User-Agent string (required by Umami's bot-detection).
-- Payload includes `website` (from `UMAMI_SITE_ID`), `hostname` (from `getHostname()`), `screen: '1x1'`, `language: 'en'`, `title`, `url`.
-- Errors are caught and logged to `console.error`; failures do not propagate.
-
----
-
-### `umamiTrackEvent(title, url, name, data?)`
-
-`src/shared/utils/umami.mjs`
-
-```ts
-umamiTrackEvent(title: string, url: string, name: string, data?: object): Promise<void>
-```
-
-**Behavior:**
-
-- **Production-only.** Same early-return guard as `umamiTrackPage`.
-- Identical POST structure but adds `name` (event name) and `data` (optional custom properties object, defaults to `{}`) to the payload.
-- Event names use `category-action` format: `api-campaign`, `api-rebroadcast`, `api-live-poll`.
-- Called from API routes via Next.js `after()` hook so analytics does not block the response.
-
----
-
-### `getHostname()` (internal)
-
-`src/shared/utils/umami.mjs` — not exported
-
-```ts
-function getHostname(): string;
-```
-
-Maps `NODE_ENV` to hostname:
-
-| `NODE_ENV`        | Returns                            |
-| ----------------- | ---------------------------------- |
-| `'development'`   | `'localhost'`                      |
-| `'staging'`       | `'staging.helldivers.bot'`         |
-| `'production'`    | `'helldivers.bot'`                 |
-| _(anything else)_ | throws `Error('Unknown NODE_ENV')` |
-
----
-
-### `/api/umami` (proxy route)
-
-`src/app/api/umami/route.js`
-
-Same-origin proxy for the Umami tracker script. Receives POST from the client-side tracker (via `/api/send` rewrite in `next.config.mjs`) and forwards to `https://{UMAMI_SITE_URL}/api/send`.
-
-**Forwarded headers:** `Content-Type`, `User-Agent`, `X-Forwarded-For`. **Visitor IP:** `payload.ip`, set from `cf-connecting-ip` (Umami prefers it over every header, for the IP+UA session hash and the location).
-
-**Error handling:** Returns 502 Bad Gateway if the Umami instance is unreachable. Non-POST methods return 405.
-
----
-
-## 7. War Outcome — `getWarOutcome`
-
-`src/shared/utils/game/getWarOutcome.mjs`
-
-```ts
-getWarOutcome(
-    data: { snapshots?, events?, status? },
-    opts?: { isCurrent?: boolean },
-): { outcome: 'victory'|'defeat'|'running', reason: string, faction: number|null } | null
-```
-
-Determines how a war ended, or that it still runs. `isCurrent` means that no later season exists yet.
-
-**Decision tree:**
-
-1. No data (all arrays empty) → `null`
-2. All 3 live factions `status === 'defeated'` → victory (early return)
-3. Victory signal: any snapshot shows all 3 defeated, OR all 3 homeworlds captured via attack events
-4. Defeat signal: last region-0 defend event has `status === 'fail'`
-5. Victory AND no defeat → victory. Defeat signal → defeat.
-6. No signal → running when `isCurrent`, else defeat.
-
-An attack counts as a capture only when its bar is full (`isCapture` in `eventFilters.mjs`). HD1 also closes an attack that still runs when the war ends as `'success'`.
-
-**Consumers:** `seasonRecord` (`/archives`) and `getCrossSeasonStats` (`/stats`). Note: the OG image route does NOT use this. It derives status directly from events.
-
-**Tests:** `src/shared/utils/game/getWarOutcome.test.mjs`
-
-### `seasonRecord`
-
-`src/shared/utils/game/seasonRecord.mjs`
-
-```ts
-seasonRecord(data, opts?: { isCurrent?: boolean }): {
-    outcome, faction, end, durationSec, conquest, events, snapshots
-}
-```
-
-The one source for the numbers of a war on `/archives`: the cards, the chart, the map and the War Narrative all read it.
-
-- `durationSec` is measured from the first to the last snapshot. `h1_season.season_duration` is 0 for wars that ended before the bot polled.
-- `conquest` is a share from 0 to 100 for each faction. Ten full sectors are 90.9, a fallen homeworld is 100, a hidden faction is `null`.
-- `events` and `snapshots` are the input with two source errors removed: an unfinished attack reads as failed, and no snapshot follows the one that closed a won war.
-
-**Tests:** `src/shared/utils/game/seasonRecord.test.mjs`
-
-### `warOutlook`
-
-`src/features/archives/warOutlook.mjs`
-
-```ts
-warOutlook(record: seasonRecord, season: number): string
-```
-
-The Ministry's line under `TBD` on the OUTCOME card, for a war that is not decided. `warMood` picks one of four groups of lines:
-
-- `siege`: an enemy attacks Super Earth.
-- `winning`: the average `conquest` of the factions in the war is 65% or more.
-- `even`: the average is from 50% to 65%.
-- `losing`: the average is below 50%.
-
-The line changes with each battle and is never random, so the server and the browser render the same text.
-
-**Tests:** `src/features/archives/warOutlook.test.mjs`
-
-### `seasonTelemetry`
-
-`src/shared/utils/game/seasonTelemetry.mjs`
-
-```ts
-seasonTelemetry(data): { global: TelemetryRow, factions: Array<TelemetryRow | null> } | null
-```
-
-The one answer to "does this season have player statistics". `null` means that none were recorded, which is so for the seasons before 157. A faction that nobody fought is `null` too. `/archives` then hides or redacts the cards, the player chart and the numbers in the War Narrative.
-
-`GET /api/h1/campaign` answers 0 for a missing statistic. That stays so for the programs that read it. Use `seasonTelemetry`, not those zeros, to know whether a number is real.
-
-**Tests:** `src/shared/utils/game/seasonTelemetry.test.mjs`
-
-### `warMoments`
-
-`src/shared/utils/game/warMoments.mjs`
-
-```ts
-warMoments(data, end: number): Array<{ kind: 'arrival' | 'assault' | 'cascade' | 'result', time, enemy, ... }>
-arrivals(data): Array<{ kind: 'arrival', time, enemy, isWarStart }>
-```
-
-Every moment of a war once, oldest first, at the time it became true. The War Narrative on `/archives` writes one line for each moment.
-
-- A battle has its result at `end_time`, the time it was decided. A battle that still runs has no result.
-- A cascade has the time its last region fell. Its battles are not listed again.
-- The first homeworld assault has the time it began.
-- A faction arrives at its first visible snapshot, or at its first battle when that came sooner. `buildIntroMarkers` uses `arrivals` for the rows in the Event Log.
-
-The day groups of the Event Log do not use this list. They stay on the day a battle started, because the map beside the log shows the state at that start.
-
-**Tests:** `src/shared/utils/game/warMoments.test.mjs`
-
----
-
-## 8. Shared Map Data — `mapPaths`
-
-`src/features/galaxy/mapPaths.mjs`
-
-Shared SVG path geometry for the Galaxy map. Single source of truth consumed by both `Map.jsx` and the OG image route.
-
-The colours of a sector come from `sectorLook(mapState, faction, sector)` in `src/features/galaxy/sectorLook.mjs`, also for both drawings. While a sector has an active event, the page map pulses red and the OG image shows the red moment of that pulse. A faction that has not joined the war (`absent`) is a dashed outline.
-
-**Exports:**
-
-- `viewBox` — `'0 0 806.93 868.81'`
-- `bugPaths` — `Array<{ id, sector, d }>` (11 items, sectors 1-11)
-- `cyborgPaths` — same structure (11 items)
-- `illuminatePaths` — same structure (11 items)
-- `superEarthCircle` — `{ id, cx, cy, r }`
-- `factionIcons` — `Array<{ id, href, x, y, width, height }>` (4 items: bugs, cyborgs, illuminate, superearth)
-
-The `sector` field is a number to avoid string parsing from `id`.
-
----
-
-## 9. Event Progress — `evaluateProgress`
-
-`src/features/stats/evaluateProgress.mjs`
-
-Evaluates how a live event is performing relative to the expected linear progress rate. Returns a pace object for active events, or `null` for completed/inactive events. `now` is in Unix seconds; the dashboard passes the shared `now` of `useLiveDataContext()`.
-
-```ts
-evaluateProgress(event: { start_time, end_time, points, points_max, status }, now: number)
-    → { status: 'ahead' | 'behind' | 'on_track', delta, deltaPercent, currentRate, requiredRate } | null
-```
-
-**Algorithm:**
-
-1. Calculate expected points at current time assuming linear progress (`expectedRate × elapsedTime`).
-2. Compare actual `points` against expected with a +10% upper buffer ('behind' has no buffer — any shortfall reports).
-3. Return status:
-    - `'ahead'` — actual > expected + 10% buffer
-    - `'behind'` — actual < expected
-    - `'on_track'` — in between
-    - `null` — event `status` is not `'active'` or the time window is degenerate
-
-The `'behind'` predicate is algebraically the complement of `eventForecast`'s `onTrack`, so the ▲/▼ pace indicator and the Behind/On track outcome verdict on event cards always agree (pinned by `paceVerdict.contract.test.mjs`).
-
-**Tests:** `src/features/stats/evaluateProgress.test.mjs`
-
----
-
-## 10. Validation Schemas
-
-`src/validators/`
-
-All schemas use Zod v4 (`"zod": "^4.3.6"` in `package.json`). Every validator imports from `'zod'`, which is the standard import path for Zod v4.
-
----
-
-### `isValidStatus`
-
-`src/validators/isValidStatus.mjs`
-
-**Zod import:** `import { z } from 'zod'` (Zod v4)
-
-**Export type:** Function — `(data: unknown) => SafeParseReturnType`
-
-Validates the official API `get_campaign_status` response.
-
-**Root schema fields:**
-
-| Field             | Type                                           |
-| ----------------- | ---------------------------------------------- |
-| `time`            | `number`                                       |
-| `error_code`      | `number`                                       |
-| `campaign_status` | `campaignStatusSchema[]`                       |
-| `defend_event`    | `defendEventSchema` (single object, not array) |
-| `attack_events`   | `attackEventSchema[]`                          |
-| `statistics`      | `statisticsSchema[]`                           |
-
-**`campaignStatusSchema`:**
-
-| Field                | Type                                       |
-| -------------------- | ------------------------------------------ |
-| `season`             | `number`                                   |
-| `points`             | `number`                                   |
-| `points_taken`       | `number`                                   |
-| `points_max`         | `number`                                   |
-| `status`             | `enum: 'active' \| 'defeated' \| 'hidden'` |
-| `introduction_order` | `number`                                   |
-
-**`defendEventSchema`:**
-
-| Field        | Type                                    |
-| ------------ | --------------------------------------- |
-| `season`     | `number`                                |
-| `event_id`   | `number`                                |
-| `start_time` | `number`                                |
-| `end_time`   | `number`                                |
-| `region`     | `number`                                |
-| `enemy`      | `number`                                |
-| `points_max` | `number`                                |
-| `points`     | `number`                                |
-| `status`     | `enum: 'active' \| 'success' \| 'fail'` |
-
-**`attackEventSchema`:** Same as defend event but **without** `region`, and with two additional fields:
-
-| Additional field   | Type     |
-| ------------------ | -------- |
-| `players_at_start` | `number` |
-| `max_event_id`     | `number` |
-
-**`statisticsSchema`:**
-
-| Field                      | Type     |
-| -------------------------- | -------- |
-| `season`                   | `number` |
-| `season_duration`          | `number` |
-| `enemy`                    | `number` |
-| `players`                  | `number` |
-| `total_unique_players`     | `number` |
-| `missions`                 | `number` |
-| `successful_missions`      | `number` |
-| `total_mission_difficulty` | `number` |
-| `completed_planets`        | `number` |
-| `defend_events`            | `number` |
-| `successful_defend_events` | `number` |
-| `attack_events`            | `number` |
-| `successful_attack_events` | `number` |
-| `deaths`                   | `number` |
-| `kills`                    | `number` |
-| `accidentals`              | `number` |
-| `shots`                    | `number` |
-| `hits`                     | `number` |
-
----
-
-### `isValidSeason`
-
-`src/validators/isValidSeason.mjs`
-
-**Zod import:** `import { z } from 'zod'` (Zod v4)
-
-**Export type:** Function — `(data: unknown) => SafeParseReturnType`
-
-Validates the official API `get_snapshots` response.
-
-**Root schema fields:**
-
-| Field                | Type                                              |
-| -------------------- | ------------------------------------------------- |
-| `time`               | `number`                                          |
-| `error_code`         | `number`                                          |
-| `introduction_order` | `number[]`                                        |
-| `points_max`         | `number[]`                                        |
-| `snapshots`          | `snapshotSchema[]`                                |
-| `defend_events`      | `eventSchema[]` (refined: must have `region`)     |
-| `attack_events`      | `eventSchema[]` (refined: must not have `region`) |
-
-**`snapshotSchema`:**
-
-| Field    | Type     | Notes                                                                                           |
-| -------- | -------- | ----------------------------------------------------------------------------------------------- |
-| `season` | `number` |                                                                                                 |
-| `time`   | `number` |                                                                                                 |
-| `data`   | `string` | Stringified JSON. Validated by parsing and checking each item against `snapshotDataItemSchema`. |
-
-`snapshotDataItemSchema` (not exported):
-
-| Field          | Type                                       |
-| -------------- | ------------------------------------------ |
-| `points`       | `number`                                   |
-| `points_taken` | `number`                                   |
-| `status`       | `enum: 'hidden' \| 'active' \| 'defeated'` |
-
-**`eventSchema`** (shared base for defend and attack events):
-
-| Field              | Required | Type                        |
-| ------------------ | -------- | --------------------------- |
-| `season`           | Yes      | `number`                    |
-| `event_id`         | Yes      | `number`                    |
-| `start_time`       | Yes      | `number`                    |
-| `end_time`         | Yes      | `number`                    |
-| `enemy`            | Yes      | `number`                    |
-| `points_max`       | Yes      | `number`                    |
-| `points`           | Yes      | `number`                    |
-| `status`           | Yes      | `enum: 'fail' \| 'success'` |
-| `players_at_start` | Yes      | `number`                    |
-| `region`           | No       | `number` (optional)         |
-
-The distinction between defend and attack events is enforced via `.refine()`:
-
-- `defend_events` entries: `region` must be **present** (not `undefined`).
-- `attack_events` entries: `region` must be **absent** (`undefined`).
-
-> **Note:** Unlike `isValidStatus`'s `attackEventSchema`, `isValidSeason`'s event status enum only includes `'fail' | 'success'` — there is no `'active'` status in historical snapshot data.
-
----
-
-### `isValidFormData`
-
-`src/validators/isValidFormData.mjs`
-
-**Zod import:** `import { z } from 'zod'` (Zod v4)
-
-**Export type:** Zod schema object (not a function) — call `.safeParse(data)` directly
-
-Discriminated union on the `action` field. Used by the `/api/h1/rebroadcast` endpoint after `Object.fromEntries(formData.entries())` converts the request body.
-
-**Actions and their required/optional fields:**
-
-| `action` value               | Required fields                  | Optional fields             | Extra keys         |
-| ---------------------------- | -------------------------------- | --------------------------- | ------------------ |
-| `get_campaign_status`        | _(none beyond action)_           | —                           | Forbidden (strict) |
-| `get_snapshots`              | `season` (via `schemaNumber`)    | —                           | Allowed            |
-| `get_available_entitlements` | _(none beyond action)_           | —                           | Forbidden (strict) |
-| `get_leaderboards`           | `network` (steam\|psn), `season` | `count`, `users` (string[]) | Allowed            |
-| `get_usernames`              | `network` (steam\|psn), `count`  | —                           | Allowed            |
-
-**`schemaNumber`** (also exported separately):
-
-```ts
-export const schemaNumber = z.preprocess(
-    (val) => (typeof val === 'string' ? Number(val) : val),
-    z.number().int().positive(),
-);
-```
-
-Preprocesses a string to a number before validation. Used for form fields where numeric values arrive as strings. Validates: integer and positive (> 0).
-
----
-
-### `isValidContentType`
-
-`src/validators/isValidContentType.mjs`
-
-**Zod import:** `import { z } from 'zod'` (Zod v4)
-
-**Export type:** Zod schema object — call `.safeParse(value)` directly
-
-```ts
-export const isValidContentType = z
-    .string()
-    .refine(
-        (val) =>
-            val.includes('multipart/form-data') ||
-            val.includes('application/x-www-form-urlencoded'),
-        { message: 'Invalid content type' },
-    );
-```
-
-Validates the `Content-Type` request header. Uses `.includes()` (not exact match) so boundary parameters in `multipart/form-data` headers do not cause false failures. Used exclusively by the `/api/h1/rebroadcast` endpoint.
-
----
-
-### `isValidNumber`
-
-`src/validators/isValidNumber.mjs`
-
-**Zod import:** `import { z } from 'zod'` (Zod v4)
-
-**Export type:** Zod schema object — call `.safeParse(value)` directly
-
-```ts
-export const isValidNumber = z.preprocess(
-    (val) => (typeof val === 'string' ? Number(val) : val),
-    z.number().int().positive(),
-);
-```
-
-Identical preprocessing behavior to `schemaNumber` in `isValidFormData.js` — converts string to number then validates integer and positive. Used specifically for season number validation in `getSeason.mjs` and query parameter validation on the `/api/h1/campaign` endpoint.
-
-> **Note:** `isValidNumber` and `schemaNumber` are functionally identical schemas defined in separate files. `isValidNumber` is in `src/validators/`, `schemaNumber` is co-located in `isValidFormData.js` and exported from there.
-
----
-
-## 11. Bucket Math — `computeBucket`
-
-`src/shared/utils/bucketing.mjs`
-
-Shared helper that computes tumbling-window bucket boundaries for all timeseries tables (`h1_status`, `h1_statistic`, `h1_event_progress`). Each query function calls `computeBucket(time)` and uses the result as part of the unique constraint key in a Prisma upsert — within a bucket window the existing row is updated, at a boundary a new row is inserted.
-
-This replaces the previous in-memory snapshot throttle system (`snapshotTimers.mjs`) with deterministic, stateless bucket math. No in-memory state, no cold-start database queries.
-
-### Constants
-
-| Constant      | Default | Env var       | Meaning                                                    |
-| ------------- | ------- | ------------- | ---------------------------------------------------------- |
-| `BUCKET_SIZE` | `900`   | `BUCKET_SIZE` | Seconds per bucket window (15 min). Parsed at module load. |
-
-### `computeBucket(pollTime)`
-
-```ts
-computeBucket(pollTime: number): number
-```
-
-Returns `Math.floor(pollTime / BUCKET_SIZE) * BUCKET_SIZE` — the start of the tumbling window containing `pollTime`.
-
-### Used by
-
-| Query function             | Table               | Unique key                 |
-| -------------------------- | ------------------- | -------------------------- |
-| `queryUpsertStatus`        | `h1_status`         | `[season, enemy, bucket]`  |
-| `queryUpsertStatistic`     | `h1_statistic`      | `[season, enemy, bucket]`  |
-| `queryUpsertEventProgress` | `h1_event_progress` | `[type, event_id, bucket]` |
-
----
-
-## 12. Map State — `computeMapState`
-
-`src/shared/utils/game/computeMapState.mjs`
-
-```ts
-computeMapState(factionStates: Array, events?: Array): Object
-```
-
-Computes the visual state of the galaxy map from faction campaign data and events. Returns a deep clone of the map template with computed sector statuses — never mutates the template.
-
-### Sector calculation (regions 1-10)
-
-`campaignFront(points, pointsMax, isAttacked?)` in `src/shared/utils/game/campaignFront.mjs` decides where the front is. The map, the cards (`computeFrontier`) and the forecasts all use it. It divides `campaign.points` (current influence score) by `campaign.points_max / 10` (points per sector):
-
-- `held` — full sectors, drawn as `captured`
-- `sector` — the front, drawn as `in_progress` (the next sector after the full ones)
-- The other sectors are `lost`
-
-Exactly on a sector border, the attacker decides. Without an attack, the next sector is the front. While a defend event runs on the sector that is just full, that sector is the front.
-
-**Important:** `campaign.points` is the correct field, not `campaign.points_taken`. The `points` field reflects current influence (can decrease due to counter-attacks), while `points_taken` is cumulative. The game's sector display corresponds to `points`.
-
-### Homeworld (region 11)
-
-Region 11 is `active` while an attack event runs, `captured` when the faction is defeated, and `lost` in all other cases. Campaign score has no effect.
-
-### Events
-
-Only events with `status === 'active'` are drawn. A finished event changes nothing, because the campaign score already contains its result.
-
-**For a past event** (war archive, event log): call `computeMapStateAtEvent(event, data)` from `src/shared/utils/game/computeMapStateAtEvent.mjs`. It moves the campaign score of each faction from the last snapshot to the start of the event, then calls `computeMapState` with that score and the events that ran at that moment. The replay follows the rules of the game:
-
-- a failed defend or a failed homeworld assault costs one sector
-- an assault starts at ten sectors, and a won assault defeats the faction; an assault without a result changes nothing
-- the sector under attack is the front, and it keeps its gain of points during the battle
-- a faction joins 24 or 48 hours after the war start; before that, or while the snapshot hides it, all its regions are `absent`
-
-The live map has no `absent` status: it draws a faction that has not joined as `lost`.
-
-Between two snapshots the score is an estimate (a straight line). A faction that is almost exactly on a sector border can be drawn one sector too low or too high.
-
-### Active defend events
-
-- Region 1-10: sets `event: 'active'` on the region (visual overlay). The status still comes from the score.
-- Region 0: sets Super Earth (`map[3][0]`) to `active` and every sector of the attacker to `lost`, because its campaign is frozen while the defense runs.
-
-### Super Earth after a lost war
-
-`/api/v1/h1/map` sets Super Earth (`map[3][0]`) to `lost` when `getWarOutcome` says that it fell. No event is active after the war, so `computeMapState` alone leaves it `captured`.
-
-### Used by
-
-| Caller                                                                      | Map        |
-| --------------------------------------------------------------------------- | ---------- |
-| `computeLiveMap` (`/api/h1/live`, `/api/v1/h1/map`)                         | Live       |
-| `computeLiveMapState` (`src/app/layout.jsx`, `src/app/opengraph-image.jsx`) | Live       |
-| `computeMapStateAtEvent` (`ArchiveMap`, `HomeClient`)                       | Past event |
-| `computeMapStateAtEvent` (`/api/h1/map`)                                    | Any moment |
-
----
-
-## 13. On-Demand Season Fetching — `updateSeason`
-
-`src/update/season.mjs`
-
-```ts
-updateSeason(season: number): Promise<{ ms: number; season: number; confirmSeason: object }>
-```
-
-Fetches a single season from the official Helldivers API (`get_snapshots`) and upserts it into the normalized `h1_*` tables. This is the **shared backfill pipeline** used by three callers:
-
-1. **Worker poll** — `src/app/api/h1/update/route.js` calls `updateSeason(currentSeason)` on every poll to keep the active season's snapshots fresh, and calls `updateSeason(previousSeason)` once when a season transition is detected to capture the closing snapshot.
-2. **`/archives` page** — `src/app/archives/page.jsx` calls `updateSeason(resolvedSeason)` when the user requests a season not yet in the database.
-3. **Admin refresh button** — `src/features/archives/reseedSeason.mjs` calls `updateSeason(season)` when an admin clicks the refresh control to force a backfill.
-
-### Behavior
-
-1. Calls `fetchSeason(season)` from `src/update/fetch.mjs` (official API `get_snapshots` endpoint)
-2. Validates the response with `isValidSeason` (Zod). Throws if invalid.
-3. Cross-checks the returned season matches the requested season. Throws if not.
-4. Upserts into: `h1_season` (with inlined `introduction_order`, `points_max`, `season_duration`), `h1_status` (from snapshot campaign data), `h1_event` (defend + attack)
-5. Stamps `h1_season.last_updated = now` at the end via `queryUpsertSeason(season, true)`
-6. All operations use Prisma upserts — idempotent, safe to call multiple times for the same season
-
-### Usage
-
-```js
-// In /archives page — fetch missing season on first request
-const { data, error } = await tryCatch(getCampaign(season));
-if (!error && !data) {
-    await tryCatch(updateSeason(season));
-    // Re-query after seeding
-    ({ data, error } = await tryCatch(getCampaign(season)));
-}
-```
-
-### Season selector derivation
-
-The `/archives` page no longer queries the database for available seasons. Instead, it derives the list from the current active season number:
-
-```js
-const seasons = Array.from({ length: activeSeason - 1 }, (_, i) => activeSeason - 1 - i);
-```
-
-This ensures all past seasons are always selectable, even if they haven't been fetched yet. First access triggers `updateSeason()`, after which the data is cached in the DB permanently.
-
----
-
-## Cross-References
-
-- See [API Reference](/docs/api) for where these utilities are used in route handlers.
-- See [Data Flow](/docs/data-flow) for how `isValidStatus` and `isValidSeason` fit into the update pipeline.
+- **Timeseries bucketing.** `computeBucket` in `src/shared/utils/bucketing.mjs` groups polls into 15-minute windows by default (`BUCKET_SIZE = 900`). The same file exports `groupStatusByBucket` and `groupStatisticByBucket` for archive charts. See [Bucketing](/docs/data-flow#bucketing).
+- **On-demand season backfill.** `updateSeason` in `src/update/season.mjs` fetches a war from `get_snapshots`, validates it, and upserts `h1_season`, `h1_status`, and `h1_event`. See [Season snapshot pipeline](/docs/data-flow#season-snapshot-pipeline).
