@@ -285,11 +285,68 @@ describe.runIf(serverAvailable && apiKey !== '')('Keyed API smoke tests', () => 
         expect(again.status).toBe(304);
     });
 
+    test('GET /api/h1/map gives the map now, in a war, and between two wars', async () => {
+        const now = await get('/api/h1/map');
+        expect(now.status).toBe(200);
+        expect(now.headers.get('cache-control')).toBe('private, max-age=10');
+        expect((await now.json()).data.basedOn.after).toBeNull();
+
+        // War 161 in daily steps: the moment is between two snapshots.
+        const past = await get('/api/h1/map?at=2026-10-10T12:00:00Z');
+        expect(past.status).toBe(200);
+        const { data } = await past.json();
+        expect(data).toMatchObject({ war: 161, at: '2026-10-10T12:00:00Z' });
+        expect(data.basedOn.before < data.at && data.at < data.basedOn.after).toBe(true);
+        expect(data.fronts.bugs.sectors).toHaveLength(11);
+
+        // War 161 ended at 05:03:02, and war 162 began at 05:03:48.
+        const between = await get('/api/h1/map?at=2026-11-04T05:03:20Z');
+        expect((await between.json()).data).toMatchObject({
+            war: 161,
+            superEarth: { status: 'lost' },
+        });
+    });
+
+    test('GET /api/h1/history gives a war per day, and pages between two wars', async () => {
+        const closed = await get('/api/h1/history?war=160');
+        expect(closed.status).toBe(200);
+        expect(closed.headers.get('cache-control')).toBe('private, max-age=3600');
+        expect(closed.headers.get('ratelimit-limit')).toBe('30');
+        const war = await closed.json();
+        expect(war.data).toHaveLength(59);
+        expect(war.nextCursor).toBeNull();
+
+        // War 1 has no statistics in any database.
+        const old = await (await get('/api/h1/history?war=1&limit=1')).json();
+        expect(old.data[0].factions.bugs.players).toBeNull();
+
+        // War 161 ended on the day that war 162 began.
+        const day = '/api/h1/history?from=2026-11-04&to=2026-11-05&limit=1';
+        const first = await (await get(day)).json();
+        expect(first.data.map((entry) => entry.war)).toEqual([161]);
+        const second = await (await get(`${day}&cursor=${first.nextCursor}`)).json();
+        expect(second.data.map((entry) => entry.war)).toEqual([162]);
+        expect(second.nextCursor).toBeNull();
+    });
+
     test('errors have a code and the parameter that is wrong', async () => {
         const cases = [
             ['/api/h1/wars/99999', 404, 'not_found', null],
             ['/api/h1/wars/abc', 400, 'invalid_parameter', 'war'],
             ['/api/h1/wars?season=1', 400, 'invalid_parameter', 'season'],
+            ['/api/h1/map?at=2015-01-01', 404, 'not_found', null],
+            ['/api/h1/map?at=1900-01-01', 404, 'not_found', null],
+            ['/api/h1/map?at=2999-01-01', 400, 'invalid_parameter', 'at'],
+            ['/api/h1/map?at=yesterday', 400, 'invalid_parameter', 'at'],
+            ['/api/h1/history?war=99999', 404, 'not_found', null],
+            ['/api/h1/history?from=1900-01-01&to=1950-01-01', 404, 'not_found', null],
+            ['/api/h1/history?interval=5m', 400, 'invalid_parameter', 'interval'],
+            [
+                '/api/h1/history?cursor=9999999999-1&from=x',
+                400,
+                'invalid_parameter',
+                'from',
+            ],
         ];
         for (const [path, status, code, parameter] of cases) {
             const response = await get(path);

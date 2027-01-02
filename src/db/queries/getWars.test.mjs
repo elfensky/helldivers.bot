@@ -10,6 +10,11 @@ const version = (current, previous, ms) => ({
     updatedAt: new Date(ms),
 });
 
+test('getWarVersion: a past range ignores the writes of later wars', async () => {
+    db.h1_season.findMany.mockResolvedValue([row(165, 9), row(163, 5), row(162, 7)]);
+    expect(await getWarVersion(null, 163)).toEqual(version(165, 163, 7));
+});
+
 test.each([
     // A new import of an old war changes the list too.
     ['all wars', null, [row(165, 5), row(163, 9)], version(165, 163, 9)],

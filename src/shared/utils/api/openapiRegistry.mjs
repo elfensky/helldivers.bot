@@ -213,6 +213,19 @@ const warShape = {
 export const WarSchema = z.object(warShape).openapi('War');
 
 const statisticField = z.number().nullable();
+const statisticShape = {
+    players: statisticField.openapi({ description: 'Players at that moment.' }),
+    missions: statisticField,
+    missionsWon: statisticField,
+    kills: statisticField,
+    deaths: statisticField,
+    accidentals: statisticField.openapi({
+        description:
+            'Deaths by friendly fire. In war 159, the official number for the Illuminate is wrong.',
+    }),
+    shots: statisticField,
+    hits: statisticField,
+};
 const WarFactionSchema = z
     .object({
         faction: factionSlug,
@@ -232,17 +245,7 @@ const WarFactionSchema = z
             .object({ sector: sectorField, percent: z.number() })
             .nullable()
             .openapi({ description: 'The contested sector; null if not active.' }),
-        players: statisticField.openapi({ description: 'Players at that moment.' }),
-        missions: statisticField,
-        missionsWon: statisticField,
-        kills: statisticField,
-        deaths: statisticField,
-        accidentals: statisticField.openapi({
-            description:
-                'Deaths by friendly fire. In war 159, the official number for the Illuminate is wrong.',
-        }),
-        shots: statisticField,
-        hits: statisticField,
+        ...statisticShape,
     })
     .openapi('WarFaction');
 
@@ -345,6 +348,174 @@ registry.registerPath({
         200: jsonOk('The war.', z.object({ data: WarDetailsSchema })),
         ...publicErrors,
         404: publicErrorOf('This war is not stored.'),
+    },
+});
+
+const mapSectorStatus = z.enum(['captured', 'in_progress', 'lost', 'absent']).openapi({
+    description:
+        'captured: the Helldivers hold it. absent: the faction is not in the war yet.',
+});
+const activeEventId = z
+    .string()
+    .nullable()
+    .openapi({ description: 'The battle that runs here; null if there is none.' });
+const WarFrontSchema = z
+    .object({
+        status: z.enum(['hidden', 'active', 'defeated']).openapi({
+            description: 'hidden: the faction is not in the war yet.',
+        }),
+        sectorsHeld: z.number().nullable().openapi({
+            description:
+                'Sectors that the Helldivers hold; null while hidden. 0 while this faction attacks Super Earth.',
+        }),
+        sectors: z
+            .array(
+                z.object({
+                    sector: sectorField,
+                    name: z.string(),
+                    capital: z.string(),
+                    status: mapSectorStatus,
+                    percent: z.number().nullable().openapi({
+                        description:
+                            'Null for a past attack on the homeworld: `progress` in `/api/h1/wars/{war}` can have its points.',
+                    }),
+                    eventId: activeEventId,
+                }),
+            )
+            .openapi({ description: 'Sectors 1 to 10, then the homeworld (11).' }),
+    })
+    .openapi('WarFront');
+
+export const WarMapSchema = z
+    .object({
+        war: z.number().openapi({ description: 'War number.', example: 160 }),
+        at: timeField('The moment that the map shows.'),
+        basedOn: z
+            .object({
+                before: timeField('Stored moment at or before `at`.'),
+                after: timeField(
+                    'Stored moment after `at`; null if there is none.',
+                ).nullable(),
+            })
+            .openapi({
+                description:
+                    'The map between two stored moments is calculated. The closer they are, the better it is.',
+            }),
+        fronts: z.object({
+            bugs: WarFrontSchema,
+            cyborgs: WarFrontSchema,
+            illuminate: WarFrontSchema,
+        }),
+        superEarth: z.object({
+            status: z
+                .enum(['captured', 'lost'])
+                .openapi({ description: 'lost: Super Earth fell, and so the war.' }),
+            eventId: activeEventId,
+        }),
+    })
+    .openapi('WarMap');
+
+registry.registerPath({
+    method: 'get',
+    path: '/api/h1/map',
+    security: [{ [bearerKey.name]: [] }],
+    summary: 'The map now, or at any past moment',
+    description:
+        'Each sector of each faction, and the battles that run. The moment alone says which war it is. Between two wars, it is the end of the earlier one. 120 requests per minute for each key.',
+    request: {
+        query: z.object({
+            at: z.string().optional().openapi({
+                description:
+                    'A past moment in UTC: a date (its start) or a time. Without it, the last stored moment.',
+                example: '2026-08-15T12:00:00Z',
+            }),
+        }),
+    },
+    responses: {
+        200: jsonOk('The map.', z.object({ data: WarMapSchema })),
+        ...publicErrors,
+        404: publicErrorOf('The moment is before the first war.'),
+    },
+});
+
+const HistoryFactionSchema = z
+    .object({
+        status: z.enum(['hidden', 'active', 'defeated']).openapi({
+            description: 'hidden: the faction is not in the war yet.',
+        }),
+        points: z.number().openapi({ description: 'Campaign points of the Helldivers.' }),
+        pointsTaken: z
+            .number()
+            .openapi({ description: 'The `points_taken` of the official API.' }),
+        ...statisticShape,
+    })
+    .openapi('HistoryFaction');
+
+export const HistoryEntrySchema = z
+    .object({
+        time: timeField('Start of the interval. The entry holds its last stored state.'),
+        war: z.number().openapi({ description: 'War number.', example: 160 }),
+        factions: z.object({
+            bugs: HistoryFactionSchema,
+            cyborgs: HistoryFactionSchema,
+            illuminate: HistoryFactionSchema,
+        }),
+    })
+    .openapi('HistoryEntry');
+
+registry.registerPath({
+    method: 'get',
+    path: '/api/h1/history',
+    security: [{ [bearerKey.name]: [] }],
+    summary: 'The numbers of the wars over time',
+    description:
+        'Per day, hour or 15 minutes, oldest first, for one war, a range or all wars. Two wars that share an interval have one entry each. An interval without stored data has no entry. Kills, missions and the other counters grow from the start of a war, and `players` is the number at that moment. All of them are null before 2026-05-13. 30 requests per minute for each key.',
+    request: {
+        query: z.object({
+            war: z.string().optional().openapi({
+                description: 'War number. Without it, all wars.',
+                example: '160',
+            }),
+            from: z.string().optional().openapi({
+                description:
+                    'First moment in UTC: a date or a time. An entry is in the range if its `time` is.',
+                example: '2026-08-01',
+            }),
+            to: z.string().optional().openapi({
+                description: 'End of the range in UTC. Not included.',
+                example: '2026-09-01',
+            }),
+            interval: z.enum(['1d', '1h', '15m']).optional().openapi({
+                description:
+                    'Default: 1d. Wars 1 to 156 have one stored moment per day, also with a shorter interval.',
+            }),
+            limit: z.string().optional().openapi({
+                description:
+                    'Most entries in the answer: 1 to 6000, which is the default.',
+                example: '1000',
+            }),
+            cursor: z.string().optional().openapi({
+                description:
+                    '`nextCursor` of the last answer. Keep the other parameters the same.',
+            }),
+        }),
+    },
+    responses: {
+        200: jsonOk(
+            'The entries, oldest first.',
+            z.object({
+                data: z.array(HistoryEntrySchema),
+                nextCursor: z.string().nullable().openapi({
+                    description:
+                        'Send it as `cursor` for the next page; null on the last.',
+                    example: '1785542400-160',
+                }),
+            }),
+        ),
+        ...publicErrors,
+        404: publicErrorOf(
+            'This war is not stored. Without `war`: the range is before the first war.',
+        ),
     },
 });
 

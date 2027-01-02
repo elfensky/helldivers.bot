@@ -1,6 +1,6 @@
 # API redesign: design
 
-Status: approved by Andrei, revision 2, 2027-01-01. Step 1 of the build order is built. Scope: the game data endpoints under `/api/h1/` and `/api/v1/h1/`.
+Status: approved by Andrei, revision 2, 2027-01-01. Steps 1 to 3 of the build order are built. Scope: the game data endpoints under `/api/h1/` and `/api/v1/h1/`.
 
 ## Verdict
 
@@ -79,7 +79,7 @@ Andrei asked what is missing. Three things were not in his list and are in this 
 - **Names**: `war` is the number. A faction is `bugs`, `cyborgs` or `illuminate`. `sector` is 1–10, 11 is the homeworld, 0 is Super Earth.
 - **Unknown is `null`**, never 0.
 - **Key**: `Authorization: Bearer <key>`. Limits per key, not per IP address: 120 requests per minute, and 30 for `/history`.
-- **Cache**: `private, max-age=10` when the answer contains one of the two newest wars, else `max-age=3600`.
+- **Cache**: `private, max-age=10` when the request can contain one of the two newest wars, else `max-age=3600`.
   The worker writes the last data of a war after the next one starts.
 - **ETag** from the app version, the URL and `h1_season.last_updated`. A 304 then costs one small query.
 - **No fetch from the official API.** A war that is not stored is a 404. The seed holds wars 1–162, and the poller stores the running one.
@@ -154,6 +154,7 @@ The timeline of war 160 has 333 entries: 41 KB JSON, 4 KB gzip. Its 97 events ar
 - The statistics are counters that only grow in a war. `players` is the exception. Before 2026-05-13 they are all `null`.
 - `limit` is at most 6,000 entries, which is also the default. The longest war so far has 5,521, so one war is always one answer today.
 - `cursor` holds the time and the war, because two wars can share one day.
+- An entry is in the range if its own `time` is: at or after `from`, and before `to`.
 
 Sizes with points and players only. The other counters make them larger.
 
@@ -179,7 +180,7 @@ Sizes with points and players only. The other counters make them larger.
   "superEarth": { "status": "captured", "eventId": null } } }
 ```
 
-The example is shortened. The time alone says which war it is. Without `at` it is the map now.
+The example is shortened. `percent` is `null` for a past attack on a homeworld, because only its last points are stored. The time alone says which war it is. Without `at` it is the map now.
 `basedOn` says how good the answer is: the two snapshots around the moment. I tested the reconstruction on wars 158–162.
 With 15-minute data 99.8 % or more of the fronts are equal to the stored state.
 With one snapshot per day, as in wars 1–156, 97.8–98.9 % are equal to the 15-minute reconstruction.
@@ -227,6 +228,10 @@ Measured in a local Postgres 17 with the seed and wars 157–163 at 15-minute de
 | History of war 160 per day / per hour | 14 ms / 42 ms |
 | History of all wars per day / per hour / 15 min | 307 ms / 444 ms / 874 ms |
 | List of wars | 21 ms |
+
+Step 3, measured again on 2027-01-02 with its final query and all counters, wars 158–162 at 15-minute density, and a time limit of
+5 seconds: war 160 takes 8, 20 and 48 ms per day, hour and 15 minutes. All wars take 48 ms per day. A page of 6,000 entries takes at most
+78 ms in the query, and its answer is 3.8 MB without compression.
 
 The indexes that exist are sufficient. `/history` has the lower rate limit because it is the most expensive endpoint.
 

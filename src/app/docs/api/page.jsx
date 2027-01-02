@@ -50,7 +50,11 @@ export default function ApiReferencePage() {
                     <Code>GET /api/h1/wars</Code> lists all wars.{' '}
                     <Code>GET /api/h1/wars/&#123;war&#125;</Code> gives one war: the
                     result, the last state of each faction, each battle, and a timeline of
-                    all that happened.
+                    all that happened. <Code>GET /api/h1/map</Code> gives the map now, and{' '}
+                    <Code>/api/h1/map?at=2026-08-15T12:00:00Z</Code> gives the map at that
+                    moment. <Code>GET /api/h1/history</Code> gives the numbers over time:{' '}
+                    <Code>/api/h1/history?war=160&amp;interval=1h</Code> is one war per
+                    hour, and without parameters it is all wars per day.
                 </p>
                 <pre className="mb-4 overflow-x-auto bg-surface-2 p-3 font-mono text-small text-text">
                     {EXAMPLE}
@@ -68,8 +72,20 @@ export default function ApiReferencePage() {
                         <Code>accuracySeconds</Code> says how exact a time is.
                     </li>
                     <li>
-                        Each key can send 120 requests per minute. The{' '}
-                        <Code>RateLimit-*</Code> headers say how many are left.
+                        Between two stored moments, the map is calculated.{' '}
+                        <Code>basedOn</Code> gives the two moments. In a test on wars 158
+                        to 162, 99.8 % or more of the fronts were equal to the stored
+                        state with one moment per 15 minutes. With one moment per day,
+                        97.8 % or more were equal to that result.
+                    </li>
+                    <li>
+                        The history has at most 6,000 entries per answer. If{' '}
+                        <Code>nextCursor</Code> is not <Code>null</Code>, send it as{' '}
+                        <Code>cursor</Code> to get the next ones.
+                    </li>
+                    <li>
+                        Each key can send 120 requests per minute, and 30 for the history.
+                        The <Code>RateLimit-*</Code> headers say how many are left.
                     </li>
                     <li>
                         Send the <Code>ETag</Code> of the last answer as{' '}
@@ -170,9 +186,12 @@ export default function ApiReferencePage() {
                 </p>
                 <dl className="flex flex-col gap-3">
                     <div>
-                        <dt className="font-mono text-small text-text">/api/h1/wars</dt>
+                        <dt className="font-mono text-small text-text">
+                            /api/h1/wars · /api/h1/map · /api/h1/history
+                        </dt>
                         <dd className="text-body leading-[1.7] text-text-muted">
-                            The war archive. Needs an API key.
+                            The war archive, the map at any moment, and the numbers over
+                            time. Needs an API key.
                         </dd>
                     </div>
                     <div>

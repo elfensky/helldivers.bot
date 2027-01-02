@@ -5,6 +5,31 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
+## 0.108.0 - 2027-01-02
+
+- **New:** The API gives the map at any past moment since 2015, for example `/api/h1/map?at=2026-08-15T12:00:00Z`.
+- **New:** The API gives the numbers of each war over time, per day, hour or 15 minutes, for example
+  `/api/h1/history?war=160&interval=1h`. Before, one complete war needed 34 requests. Now it needs one.
+
+<details>
+<summary>Technical notes</summary>
+
+### Added
+
+- `GET /api/h1/map`, the second step of the API redesign. It reads the two snapshots around the moment, and
+  `computeMapStateAtEvent` replays the battles between them. `percent` is null for a past attack on a homeworld, because
+  only its last points are stored.
+- `GET /api/h1/history`, the third step. One query takes the last complete bucket of each war in each interval, and
+  nothing after a victory. The cursor holds the time and the war. The ETag of a past range ignores the writes of later
+  wars.
+
+### Fixed
+
+- `computeMapStateAtEvent`: an attack without a result no longer defeats a faction, a faction that the first snapshot
+  hides is absent at that moment, and an attacked sector keeps its gain of points during the battle.
+
+</details>
+
 ## 0.107.0 - 2027-01-02
 
 - **New:** On a phone, you can sign in from the header. Tap the person icon.

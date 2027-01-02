@@ -38,6 +38,19 @@ export function warRecord(
 }
 
 /**
+ * The battles of a war, none of which ends after a closed war. An attack that the end of the
+ * war closed has a later end time in the source (wars 107 and 159).
+ *
+ * @param {ReturnType<typeof seasonRecord>} record - From `warRecord`.
+ * @param {number} end - End of the war, or the last snapshot while it runs.
+ * @returns {any[]}
+ */
+export const warEvents = ({ outcome, events }, end) =>
+    outcome === 'running' ? events : (
+        events.map((e) => ({ ...e, end_time: Math.min(e.end_time, end) }))
+    );
+
+/**
  * @param {import('@/db/queries/getWars.mjs').WarRow} war - One war.
  * @param {ReturnType<typeof seasonRecord>} record - Its `warRecord`.
  * @returns {object} An item of `GET /api/h1/wars`.
@@ -104,6 +117,18 @@ const STATISTICS = {
 };
 
 /**
+ * @param {Record<string, unknown> | undefined} row - One faction in `h1_statistic`.
+ * @returns {Record<string, number | null>} null where nothing is stored.
+ */
+export const projectStatistics = (row) =>
+    Object.fromEntries(
+        Object.entries(STATISTICS).map(([name, column]) => [
+            name,
+            row?.[column] == null ? null : Number(row[column]),
+        ]),
+    );
+
+/**
  * The state of each faction in the last snapshot.
  *
  * @param {object} state - One war.
@@ -152,12 +177,7 @@ export function projectFactions({ snapshots, pointsMax, events, statistics }) {
                         // Some old wars have more points than the maximum.
                     :   { sector: HOMEWORLD_REGION, percent: 0 }
                 :   null,
-            ...Object.fromEntries(
-                Object.entries(STATISTICS).map(([name, column]) => [
-                    name,
-                    row ? Number(row[column]) : null,
-                ]),
-            ),
+            ...projectStatistics(row),
         };
     });
 }
@@ -175,11 +195,7 @@ export function projectWarDetails(row, details, current) {
     const record = warRecord(war, current, details.snapshots);
     const end = record.end ?? war.ended;
     const snapshots = /** @type {typeof details.snapshots} */ (record.snapshots);
-    // An attack that the end of the war closed has a later end time (wars 107 and 159).
-    const events =
-        record.outcome === 'running' ?
-            record.events
-        :   record.events.map((e) => ({ ...e, end_time: Math.min(e.end_time, end) }));
+    const events = warEvents(record, end);
     const progress = groupBy(details.progress, eventKey);
     return {
         ...projectWar(war, record),

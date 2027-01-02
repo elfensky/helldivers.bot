@@ -436,6 +436,73 @@ describe('computeMapStateAtEvent', () => {
         expect(draw(map[0])).toBe('LLLLLLLLLLL');
     });
 
+    it('lets the attacked sector gain points while the defend runs', () => {
+        const data = war({
+            snapshots: [
+                { time: 0, data: [faction(50, 0), faction(0), faction(0)] },
+                { time: 100, data: [faction(58, 8), faction(0), faction(0)] },
+            ],
+            events: [
+                {
+                    type: EVENT_TYPE.DEFEND,
+                    event_id: 1,
+                    start_time: 25,
+                    end_time: 200,
+                    region: 6,
+                    enemy: 0,
+                    points: 1,
+                    points_max: 100,
+                    status: EVENT_STATUS.SUCCESS,
+                },
+            ],
+        });
+        const percentAt = (start_time) =>
+            computeMapStateAtEvent({ start_time }, data)[0][6].percent;
+        expect(percentAt(25)).toBeCloseTo(20);
+        expect(percentAt(75)).toBeCloseTo(60);
+    });
+
+    it('does not defeat a faction while its attack has no result', () => {
+        const attack = (status) =>
+            war({
+                snapshots: [snapshot(50, [100, 10, 10])],
+                events: [
+                    {
+                        type: EVENT_TYPE.ATTACK,
+                        event_id: 1,
+                        start_time: 60,
+                        end_time: 90,
+                        region: 11,
+                        enemy: 0,
+                        points: 5,
+                        points_max: 100,
+                        status,
+                    },
+                ],
+            });
+        const mapOf = (status) =>
+            draw(computeMapStateAtEvent({ start_time: 100 }, attack(status))[0]);
+        expect(mapOf(EVENT_STATUS.ACTIVE)).toBe('CCCCCCCCCCL');
+        expect(mapOf(EVENT_STATUS.SUCCESS)).toBe('CCCCCCCCCCC');
+    });
+
+    it('hides a faction that the first snapshot hides, at the moment of that snapshot', () => {
+        const day = 86400;
+        const hidden = { ...faction(50), status: CAMPAIGN_STATUS.HIDDEN };
+        const data = war({
+            war_start: day,
+            snapshots: [
+                { time: day, data: [faction(50), hidden, hidden] },
+                { time: 3 * day, data: [faction(50), faction(50), hidden] },
+            ],
+        });
+        const mapAt = (start_time) =>
+            draw(computeMapStateAtEvent({ start_time }, data)[1]);
+        expect(mapAt(day)).toBe('XXXXXXXXXXX');
+        expect(mapAt(2 * day - 1)).toBe('XXXXXXXXXXX');
+        expect(mapAt(2 * day)).toBe('CCCCCPLLLLL');
+    });
+
     it('falls back to the points_max of the snapshot', () => {
         const data = {
             snapshots: [

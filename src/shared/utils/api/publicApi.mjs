@@ -1,4 +1,5 @@
 import { after, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getCacheControl } from '@/config/policy.mjs';
 import { computeEtag, notModified } from '@/shared/utils/api/etag.mjs';
 import { checkRateLimit, rateLimitHeaders } from '@/shared/utils/api/rateLimit.mjs';
@@ -23,6 +24,25 @@ const ERROR_STATUS = Object.freeze({
     internal: 500,
     unavailable: 503,
 });
+
+/** The largest value of the time columns. */
+export const MAX_INT4 = 2_147_483_647;
+
+/**
+ * A time parameter, as unix seconds. The caller rounds it and limits it to the range of the time
+ * columns. Only UTC: the `+` of an offset is a space in a URL.
+ */
+export const timeParameter = z
+    .union(
+        [z.iso.date(), z.iso.datetime()],
+        'Use a time in UTC, such as 2026-08-15 or 2026-08-15T12:00:00Z.',
+    )
+    .transform((time) => Date.parse(time) / 1000);
+
+export const warParameter = z
+    .string()
+    .regex(/^[1-9]\d{0,5}$/, 'Use the number of a war, such as 160.')
+    .transform(Number);
 
 /**
  * @param {keyof typeof ERROR_STATUS} code - Machine-readable reason.
