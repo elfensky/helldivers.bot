@@ -9,9 +9,9 @@ vi.mock('@/db/queries/getWars.mjs', () => ({
     getWarVersion: vi.fn(),
 }));
 // Only the half that is different for each endpoint: `find` with its `read`.
-vi.mock('@/shared/utils/api/publicApi.mjs', () => ({
+vi.mock('@/shared/utils/api/publicApi.mjs', async (original) => ({
+    ...(await original()),
     publicGet: (endpoint) => endpoint.find,
-    publicMethodNotAllowed: () => {},
 }));
 
 /** An undecided war with one snapshot. */

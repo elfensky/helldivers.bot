@@ -25,7 +25,8 @@ const ERROR_STATUS = Object.freeze({
     unavailable: 503,
 });
 
-const MAX_INT4 = 2_147_483_647;
+/** The largest value of the time columns. */
+export const MAX_INT4 = 2_147_483_647;
 
 /**
  * A time parameter, as unix seconds that fit the time columns. Only UTC: the `+` of an offset is
@@ -39,6 +40,11 @@ export const timeParameter = z
     .transform((time) =>
         Math.min(MAX_INT4, Math.max(0, Math.floor(Date.parse(time) / 1000))),
     );
+
+export const warParameter = z
+    .string()
+    .regex(/^[1-9]\d{0,5}$/, 'Use the number of a war, such as 160.')
+    .transform(Number);
 
 /**
  * @param {keyof typeof ERROR_STATUS} code - Machine-readable reason.

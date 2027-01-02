@@ -1,6 +1,6 @@
 # API redesign: design
 
-Status: approved by Andrei, revision 2, 2027-01-01. Steps 1 and 2 of the build order are built. Scope: the game data endpoints under `/api/h1/` and `/api/v1/h1/`.
+Status: approved by Andrei, revision 2, 2027-01-01. Steps 1 to 3 of the build order are built. Scope: the game data endpoints under `/api/h1/` and `/api/v1/h1/`.
 
 ## Verdict
 
@@ -154,6 +154,7 @@ The timeline of war 160 has 333 entries: 41 KB JSON, 4 KB gzip. Its 97 events ar
 - The statistics are counters that only grow in a war. `players` is the exception. Before 2026-05-13 they are all `null`.
 - `limit` is at most 6,000 entries, which is also the default. The longest war so far has 5,521, so one war is always one answer today.
 - `cursor` holds the time and the war, because two wars can share one day.
+- An entry is in the range if its own `time` is: at or after `from`, and before `to`.
 
 Sizes with points and players only. The other counters make them larger.
 
@@ -227,6 +228,10 @@ Measured in a local Postgres 17 with the seed and wars 157–163 at 15-minute de
 | History of war 160 per day / per hour | 14 ms / 42 ms |
 | History of all wars per day / per hour / 15 min | 307 ms / 444 ms / 874 ms |
 | List of wars | 21 ms |
+
+Step 3, measured again on 2027-01-02 with its final query and all counters, wars 158–162 at 15-minute density, and a time limit of
+5 seconds: war 160 takes 6, 14 and 44 ms per day, hour and 15 minutes. All wars take 42 ms per day. A page of 6,000 entries takes at most
+64 ms in the query, and its answer is 3.8 MB without compression.
 
 The indexes that exist are sufficient. `/history` has the lower rate limit because it is the most expensive endpoint.
 

@@ -9,10 +9,11 @@ const MAX_INT4 = 2_147_483_647;
  * wars. A season without `last_updated` is an import that did not finish, so it does not exist.
  *
  * @param {number | null} [war] - War number, or null for all wars.
+ * @param {number | null} [last] - The last requested war, if it is not `war`; null for the newest.
  * @returns {Promise<{ current: number, previous: number, updatedAt: Date } | null>} `previous` is
  *   the stored war before `current`, which is not always one less. null if no such war is stored.
  */
-export async function getWarVersion(war = null) {
+export async function getWarVersion(war = null, last = war) {
     // One query for the few rows of this table: with two, a war stored between them can be
     // newer than the newest war.
     const wars = await db.h1_season.findMany({
@@ -21,7 +22,7 @@ export async function getWarVersion(war = null) {
         select: { season: true, last_updated: true },
     });
     const writes = wars
-        .filter(({ season }) => war === null || season === war)
+        .filter(({ season }) => season >= (war ?? 0) && season <= (last ?? season))
         .map((row) => Number(row.last_updated));
     if (writes.length === 0) return null;
     return {
