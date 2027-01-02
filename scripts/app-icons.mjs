@@ -28,9 +28,11 @@ async function write(file, width, height, logoHeight) {
         .toFile(path.join(ROOT, file));
 }
 
-// 68 % keeps the logo inside the safe zone of a maskable icon.
-await write('public/favicons/web-app-manifest-512x512.png', 512, 512, 512 * 0.68);
-await write('public/favicons/web-app-manifest-192x192.png', 192, 192, 192 * 0.68);
+// 58 % keeps the logo whole in a circle of two thirds. Chrome on Android cuts a home screen shortcut to that, and
+// it is smaller than the safe zone of a maskable icon (80 %).
+// Browsers and Cloudflare keep /favicons/ for a day: after a change, raise `?v=` in public/site.webmanifest.
+await write('public/favicons/web-app-manifest-512x512.png', 512, 512, 512 * 0.58);
+await write('public/favicons/web-app-manifest-192x192.png', 192, 192, 192 * 0.58);
 await write('src/app/apple-icon.png', 180, 180, 180 * 0.68);
 
 // The Android status bar uses only the transparency of the badge and paints it in one color. So the black
