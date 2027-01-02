@@ -17,7 +17,7 @@ describe('MermaidDiagram', () => {
         ({ container } = render(
             <MermaidDiagram
                 id="test"
-                definition={notification.DEFINITION_LR}
+                definition={notification.DEFINITION}
                 config={config}
             />,
         ));

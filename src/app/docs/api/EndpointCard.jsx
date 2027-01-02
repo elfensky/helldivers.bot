@@ -33,39 +33,41 @@ function pathToSlug(path) {
 
 function SseDescription() {
     return (
-        <div className="mt-2 space-y-2 text-body text-text-muted">
+        <div className="mt-2 space-y-2 text-body text-text">
             <p>
                 Response format:{' '}
                 <span className="font-mono text-text">
                     Server-Sent Events (text/event-stream)
                 </span>
             </p>
-            <table className="w-full text-small">
-                <thead>
-                    <tr className="border-b border-ghost text-left tracking-wide uppercase">
-                        <th className="py-1 pr-3 font-semibold">Header</th>
-                        <th className="py-1 font-semibold">Value</th>
-                    </tr>
-                </thead>
-                <tbody className="font-mono">
-                    <tr className="border-b border-ghost/50">
-                        <td className="py-1 pr-3 text-text">Content-Type</td>
-                        <td className="py-1">text/event-stream</td>
-                    </tr>
-                    <tr className="border-b border-ghost/50">
-                        <td className="py-1 pr-3 text-text">Cache-Control</td>
-                        <td className="py-1">no-cache, no-store</td>
-                    </tr>
-                    <tr className="border-b border-ghost/50">
-                        <td className="py-1 pr-3 text-text">Connection</td>
-                        <td className="py-1">keep-alive</td>
-                    </tr>
-                    <tr className="border-b border-ghost/50">
-                        <td className="py-1 pr-3 text-text">X-Accel-Buffering</td>
-                        <td className="py-1">no</td>
-                    </tr>
-                </tbody>
-            </table>
+            <div className="overflow-x-auto">
+                <table className="w-full text-small">
+                    <thead>
+                        <tr className="border-b border-ghost text-left tracking-wide uppercase">
+                            <th className="py-1 pr-3 font-semibold">Header</th>
+                            <th className="py-1 font-semibold">Value</th>
+                        </tr>
+                    </thead>
+                    <tbody className="font-mono">
+                        <tr className="border-b border-ghost/50">
+                            <td className="py-1 pr-3 text-text">Content-Type</td>
+                            <td className="py-1">text/event-stream</td>
+                        </tr>
+                        <tr className="border-b border-ghost/50">
+                            <td className="py-1 pr-3 text-text">Cache-Control</td>
+                            <td className="py-1">no-cache, no-store</td>
+                        </tr>
+                        <tr className="border-b border-ghost/50">
+                            <td className="py-1 pr-3 text-text">Connection</td>
+                            <td className="py-1">keep-alive</td>
+                        </tr>
+                        <tr className="border-b border-ghost/50">
+                            <td className="py-1 pr-3 text-text">X-Accel-Buffering</td>
+                            <td className="py-1">no</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
             <pre className="bg-surface-0 p-3 font-mono text-small text-text">
                 {`event: campaign_update\ndata: {"season":1,"status":{...}}\n`}
             </pre>
@@ -77,43 +79,45 @@ function ParametersTable({ parameters }) {
     if (!parameters?.length) return null;
     return (
         <div className="mt-3">
-            <h4 className="text-small font-semibold tracking-wide text-text-muted uppercase">
+            <h4 className="text-small font-semibold tracking-wide text-text uppercase">
                 Parameters
             </h4>
-            <table className="mt-2 w-full text-body">
-                <thead>
-                    <tr className="border-b border-ghost text-left text-small tracking-wide text-text-muted uppercase">
-                        <th className="py-1.5 pr-3 font-semibold">Name</th>
-                        <th className="py-1.5 pr-3 font-semibold">In</th>
-                        <th className="py-1.5 pr-3 font-semibold">Type</th>
-                        <th className="py-1.5 pr-3 font-semibold">Required</th>
-                        <th className="py-1.5 font-semibold">Description</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {parameters.map((param) => (
-                        <tr key={param.name} className="border-b border-ghost/50">
-                            <td className="py-1.5 pr-3 font-mono text-small text-text">
-                                {param.name}
-                            </td>
-                            <td className="py-1.5 pr-3 text-small text-text-muted">
-                                {param.in}
-                            </td>
-                            <td className="py-1.5 pr-3 font-mono text-small text-text-muted">
-                                {param.schema?.type ?? 'string'}
-                            </td>
-                            <td className="py-1.5 pr-3 text-small">
-                                {param.required ?
-                                    <span className="text-primary">yes</span>
-                                :   <span className="text-text-muted">no</span>}
-                            </td>
-                            <td className="py-1.5 text-small text-text-muted">
-                                {param.description ?? ''}
-                            </td>
+            <div className="overflow-x-auto">
+                <table className="mt-2 w-full text-body">
+                    <thead>
+                        <tr className="border-b border-ghost text-left text-small tracking-wide text-text uppercase">
+                            <th className="py-1.5 pr-3 font-semibold">Name</th>
+                            <th className="py-1.5 pr-3 font-semibold">In</th>
+                            <th className="py-1.5 pr-3 font-semibold">Type</th>
+                            <th className="py-1.5 pr-3 font-semibold">Required</th>
+                            <th className="py-1.5 font-semibold">Description</th>
                         </tr>
-                    ))}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {parameters.map((param) => (
+                            <tr key={param.name} className="border-b border-ghost/50">
+                                <td className="py-1.5 pr-3 font-mono text-small text-text">
+                                    {param.name}
+                                </td>
+                                <td className="py-1.5 pr-3 text-small text-text">
+                                    {param.in}
+                                </td>
+                                <td className="py-1.5 pr-3 font-mono text-small text-text">
+                                    {param.schema?.type ?? 'string'}
+                                </td>
+                                <td className="py-1.5 pr-3 text-small">
+                                    {param.required ?
+                                        <span className="text-primary">yes</span>
+                                    :   <span className="text-text">no</span>}
+                                </td>
+                                <td className="py-1.5 text-small text-text">
+                                    {param.description ?? ''}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
         </div>
     );
 }
@@ -122,7 +126,7 @@ function RequestBody({ requestBody, schemas }) {
     if (!requestBody?.content) return null;
     return (
         <div className="mt-3">
-            <h4 className="text-small font-semibold tracking-wide text-text-muted uppercase">
+            <h4 className="text-small font-semibold tracking-wide text-text uppercase">
                 Request Body
                 {requestBody.required && (
                     <span className="ml-1 text-primary">(required)</span>
@@ -130,9 +134,7 @@ function RequestBody({ requestBody, schemas }) {
             </h4>
             {Object.entries(requestBody.content).map(([contentType, { schema }]) => (
                 <div key={contentType} className="mt-1">
-                    <span className="font-mono text-small text-text-muted">
-                        {contentType}
-                    </span>
+                    <span className="font-mono text-small text-text">{contentType}</span>
                     <SchemaTable schema={schema} schemas={schemas} />
                 </div>
             ))}
@@ -144,7 +146,7 @@ function Responses({ responses, schemas }) {
     if (!responses) return null;
     return (
         <div className="mt-3">
-            <h4 className="text-small font-semibold tracking-wide text-text-muted uppercase">
+            <h4 className="text-small font-semibold tracking-wide text-text uppercase">
                 Responses
             </h4>
             <div className="mt-2 space-y-2">
@@ -162,7 +164,7 @@ function Responses({ responses, schemas }) {
                                 >
                                     {code}
                                 </span>
-                                <span className="text-small text-text-muted">
+                                <span className="text-small text-text">
                                     {response.description}
                                 </span>
                             </div>
@@ -210,7 +212,7 @@ export default function EndpointCard({ path, methods, schemas }) {
                     ))}
                     <code className="font-mono text-body text-text">{path}</code>
                     {!isMultiMethod && methodEntries[0][1].summary && (
-                        <span className="text-body text-text-muted">
+                        <span className="text-body text-text">
                             — {methodEntries[0][1].summary}
                         </span>
                     )}
@@ -228,7 +230,7 @@ export default function EndpointCard({ path, methods, schemas }) {
                         {isMultiMethod && (
                             <div className="mb-2 flex items-center gap-2">
                                 <MethodBadge method={method} />
-                                <span className="text-body text-text-muted">
+                                <span className="text-body text-text">
                                     {operation.summary}
                                 </span>
                             </div>
@@ -241,7 +243,7 @@ export default function EndpointCard({ path, methods, schemas }) {
                         )}
 
                         {operation.description && (
-                            <p className="text-body leading-relaxed text-text-muted">
+                            <p className="text-body leading-relaxed text-text">
                                 {operation.description}
                             </p>
                         )}

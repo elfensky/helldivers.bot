@@ -1,284 +1,170 @@
 export const metadata = {
     title: 'Official API | Helldivers Bot',
     description:
-        'Unofficial documentation for the official Helldivers 1 API — endpoints, request formats, and response structures.',
+        'Unofficial reference for the official Helldivers 1 API at api.helldiversgame.com — actions, POST parameters, and response shapes.',
     alternates: { canonical: '/docs/hd1-api' },
     openGraph: { url: '/docs/hd1-api' },
     robots: { index: false },
 };
 
-# Unofficial Helldivers 1 API Documentation
+# Official Helldivers 1 API (Unofficial Reference)
 
-by XTC
+Originally documented by XTC. This page covers Arrowhead's game server at `api.helldiversgame.com`, not the helldivers.bot API. For a cached JSON API or rebroadcast proxy, use the [helldivers.bot API](/docs/api).
 
-> This is external reference material documenting the official Helldivers 1 API at `api.helldiversgame.com`. It is not part of the helldivers.bot API. For the helldivers.bot API, see [API Reference](/docs/api).
+## Endpoint and request format
 
----
+Send form-encoded `HTTPS POST` requests to `https://api.helldiversgame.com/1.0/`.
 
-## General Infrastructure
-
-There are two servers the client connects to:
-
-- **api.helldiversgame.com** — global stats, events, and battlefield data
-- **helldivers.api.wwsga.me** — userdata (do not connect to this server)
-
-```mermaid
-graph LR
-    subgraph Official["OFFICIAL HELLDIVERS 1 API"]
-        EP["api.helldiversgame.com/1.0/"]
-    end
-
-    subgraph Actions["AVAILABLE ACTIONS"]
-        CS["get_campaign_status<br/><small>Live war state + stats</small>"]
-        SN["get_snapshots<br/><small>Historical time-series</small>"]
-        UN["get_usernames<br/><small>Steam/PSN player names</small>"]
-        LB["get_leaderboards<br/><small>Player rankings</small>"]
-        AE["get_available_entitlements<br/><small>DLC data</small>"]
-    end
-
-    CLIENT["HTTPS POST<br/><small>action=...</small>"] --> EP
-    EP --> CS
-    EP --> SN
-    EP --> UN
-    EP --> LB
-    EP --> AE
-
-    style Official fill:#1c1917,stroke:#f59e0b,color:#fbbf24
-    style Actions fill:#1e293b,stroke:#3b82f6,color:#60a5fa
+```bash
+curl -k -X POST https://api.helldiversgame.com/1.0/ -d "action=get_campaign_status"
 ```
 
-The client uses [libcurl](https://curl.haxx.se/download.html) with SSL. Certificate pinning may be in use.
-
-Global statistics are available via HTTPS POST to `https://api.helldiversgame.com/1.0/`.
-
-If no POST parameters are given, the server returns:
+- **Servers:** `api.helldiversgame.com` serves global stats, events, and war state. Do not connect to `helldivers.api.wwsga.me` (private user data).
+- **TLS:** The official server has certificate issues, so HTTP clients often need SSL verification disabled (`-k` in curl). The game client uses [libcurl](https://curl.haxx.se/download.html) with certificate pinning.
+- **Missing action:** Calling the endpoint with no parameters returns:
 
 ```json
 {"time": <unix_time>, "error_code": 1, "error_message": "No action set"}
 ```
 
-Valid `action` POST parameter values:
+| `action` | Returns |
+| --- | --- |
+| `get_campaign_status` | Live war state, active/latest events, and faction statistics |
+| `get_snapshots` | Historical snapshots and completed events for one season |
+| `get_usernames` | Steam IDs or PSN usernames |
+| `get_leaderboards` | Per-faction and global player leaderboards |
+| `get_available_entitlements` | DLC availability (undocumented) |
 
-- `get_campaign_status`
-- `get_usernames`
-- `get_available_entitlements`
-- `get_snapshots`
-- `get_leaderboards`
+## `get_campaign_status`
 
----
+Returns the current war state. Send `action=get_campaign_status`.
 
-## get_campaign_status
+| Key | Value |
+| --- | --- |
+| `time` | Unix timestamp of the response |
+| `error_code` | `0` on success |
+| `campaign_status` | Array of 3 faction objects (`0` = Bugs, `1` = Cyborgs, `2` = Illuminate) |
+| `defend_event` | Active or latest defend event object, or `null` |
+| `attack_events` | Array of 3 homeworld assault objects (one per faction) |
+| `statistics` | Array of 3 stats objects (one per faction; sum for global totals) |
 
-Returns the current war state including campaign progress, events, and statistics.
+### `campaign_status[]`
 
-**Response structure:**
+| Key | Type | Meaning |
+| --- | :---: | --- |
+| `season` | number | War number |
+| `points` | number | Current influence points (decays over time) |
+| `points_taken` | number | Total influence points earned by players |
+| `points_max` | number | Points needed to trigger a homeworld assault |
+| `status` | string | `'active'`, `'defeated'`, or `'hidden'` |
+| `introduction_order` | number | 0-based order the faction joined (`255` if not introduced) |
 
-| Key               | Value                                                |
-| ----------------- | ---------------------------------------------------- |
-| `time`            | Unix timestamp of request                            |
-| `error_code`      | `0`                                                  |
-| `campaign_status` | Array of faction status objects (see below)          |
-| `defend_event`    | Current/most recent defense event object             |
-| `attack_events`   | Array of homeworld assault objects (one per faction) |
-| `statistics`      | Array of global stats objects (one per faction)      |
+### `defend_event`
 
-```mermaid
-graph TD
-    RESP["API Response"] --> TIME["time<br/><small>Unix timestamp</small>"]
-    RESP --> ERR["error_code<br/><small>0 = success</small>"]
-    RESP --> CS["campaign_status[]<br/><small>3 factions</small>"]
-    RESP --> DE["defend_event<br/><small>Single object or null</small>"]
-    RESP --> AE["attack_events[]<br/><small>3 factions</small>"]
-    RESP --> STATS["statistics[]<br/><small>3 factions</small>"]
+Single object for the active or most recent defend event, or `null`.
 
-    CS --> F0["[0] Bugs"]
-    CS --> F1["[1] Cyborgs"]
-    CS --> F2["[2] Illuminate"]
+| Key | Type | Meaning |
+| --- | :---: | --- |
+| `season` | number | War number |
+| `event_id` | number | Defend event ID |
+| `start_time` | number | Start time (Unix seconds) |
+| `end_time` | number | Deadline or end time (Unix seconds) |
+| `region` | number | Defended sector (`0` = Super Earth, `1`–`10` = sectors) |
+| `enemy` | number | Faction ID (`0` = Bugs, `1` = Cyborgs, `2` = Illuminate) |
+| `points` | number | Current influence points gained |
+| `points_max` | number | Points needed to win |
+| `status` | string | `'active'`, `'success'`, or `'fail'` |
 
-    style RESP fill:#1e293b,stroke:#3b82f6,color:#60a5fa
-    style CS fill:#0f1a0f,stroke:#22c55e,color:#4ade80
-    style DE fill:#1c1917,stroke:#f59e0b,color:#fbbf24
-    style AE fill:#1c1917,stroke:#f59e0b,color:#fbbf24
-    style STATS fill:#1a1a2e,stroke:#a855f7,color:#c084fc
-```
+### `attack_events[]`
 
-### campaign_status
+Most recent homeworld assault for each faction.
 
-Array of 3 objects ordered by faction: index 0 = Bugs, 1 = Cyborgs, 2 = Illuminate.
+| Key | Type | Meaning |
+| --- | :---: | --- |
+| `season` | number | War number |
+| `event_id` | number | Attack event ID |
+| `start_time` | number | Start time (Unix seconds) |
+| `end_time` | number | Deadline or end time (Unix seconds) |
+| `enemy` | number | Faction ID (`0` = Bugs, `1` = Cyborgs, `2` = Illuminate) |
+| `points` | number | Current influence points gained |
+| `points_max` | number | Points needed to win |
+| `status` | string | `'active'`, `'success'`, or `'fail'` |
+| `players_at_start` | number | Players in mission when the assault started |
+| `max_event_id` | number | Same as `event_id` (purpose unclear) |
 
-| Key                  | Data Type | Value                                                                        |
-| -------------------- | :-------: | ---------------------------------------------------------------------------- |
-| `season`             |  number   | Season / War number                                                          |
-| `points`             |  number   | Current influence points (decreases over time)                               |
-| `points_taken`       |  number   | Total influence points gained by players                                     |
-| `points_max`         |  number   | Points required to trigger a homeworld assault event                         |
-| `status`             |  string   | `'active'`, `'defeated'`, or `'hidden'`                                      |
-| `introduction_order` |  number   | Order in which faction was introduced to the war (255 if not yet introduced) |
+### `statistics[]`
 
-### defend_event
+| Key | Type | Meaning |
+| --- | :---: | --- |
+| `season` | number | War number |
+| `season_duration` | number | Elapsed seconds in the current war |
+| `enemy` | number | Faction ID |
+| `players` | number | Players currently online |
+| `total_unique_players` | number | Unique players this season |
+| `missions` | number | Total missions played |
+| `successful_missions` | number | Successful missions |
+| `total_mission_difficulty` | number | Sum of difficulty across successful missions |
+| `completed_planets` | number | Planets with all missions completed |
+| `defend_events` | number | Total defend events |
+| `successful_defend_events` | number | Won defend events |
+| `attack_events` | number | Total homeworld assaults |
+| `successful_attack_events` | number | Won homeworld assaults |
+| `deaths` | number | Player deaths |
+| `accidentals` | number | Friendly-fire deaths |
+| `shots` | number | Shots fired |
+| `hits` | number | Shots hit |
+| `kills` | number | Enemies killed |
 
-Single object for the most recent or currently active defense event.
+## `get_snapshots`
 
-| Key          | Data Type | Value                                              |
-| ------------ | :-------: | -------------------------------------------------- |
-| `season`     |  number   | Season / War number                                |
-| `event_id`   |  number   | Defense event ID                                   |
-| `start_time` |  number   | Unix timestamp of event start                      |
-| `end_time`   |  number   | Unix timestamp of event deadline                   |
-| `region`     |  number   | ID of the region containing the defended planet    |
-| `enemy`      |  number   | Enemy faction ID (0=Bugs, 1=Cyborgs, 2=Illuminate) |
-| `points`     |  number   | Current influence points gained                    |
-| `points_max` |  number   | Points needed for the defense to succeed           |
-| `status`     |  string   | `'active'`, `'success'`, or `'failure'`            |
+Returns historical snapshots and events for one season.
 
-### attack_events
+**POST parameters:** `action=get_snapshots`, `season=<number>`
 
-Array of 3 objects (one per faction) for the most recent homeworld assault of each faction.
+| Key | Type | Meaning |
+| --- | :---: | --- |
+| `time` | number | Unix timestamp |
+| `error_code` | number | `0` on success |
+| `introduction_order` | Array | 3 numbers (`0`/`1`/`2`, or `255` if never introduced) |
+| `points_max` | Array | 3 numbers — points needed per faction for a homeworld assault |
+| `snapshots` | Array | Time-series snapshots (see below) |
+| `defend_events` | Array | Completed defend events (`status`: `'success'` or `'fail'`) |
+| `attack_events` | Array | Homeworld assaults (same shape as `get_campaign_status`) |
 
-| Key                | Data Type | Value                                     |
-| ------------------ | :-------: | ----------------------------------------- |
-| `season`           |  number   | Season / War number                       |
-| `event_id`         |  number   | Attack event ID                           |
-| `start_time`       |  number   | Unix timestamp of event start             |
-| `end_time`         |  number   | Unix timestamp of event deadline          |
-| `enemy`            |  number   | Enemy faction ID                          |
-| `points`           |  number   | Current influence points gained           |
-| `points_max`       |  number   | Points needed for the assault to succeed  |
-| `status`           |  string   | `'active'`, `'success'`, or `'failure'`   |
-| `players_at_start` |  number   | Players in mission when the event started |
-| `max_event_id`     |  number   | Same as `event_id` (purpose unclear)      |
+Each item in `snapshots` has `season` (number), `time` (Unix seconds), and `data` (a JSON-encoded array of 3 faction objects):
 
-### statistics
+| Key | Type | Meaning |
+| --- | :---: | --- |
+| `points` | number | Current influence points at that snapshot |
+| `points_taken` | number | Total influence points earned by players |
+| `status` | string | `'hidden'`, `'active'`, or `'defeated'` |
 
-Array of 3 objects (one per faction). Sum all three for global totals.
+## `get_usernames`
 
-| Key                        | Data Type | Value                                     |
-| -------------------------- | :-------: | ----------------------------------------- |
-| `season`                   |  number   | Season / War number                       |
-| `season_duration`          |  number   | Seconds the current war has been going    |
-| `enemy`                    |  number   | Enemy faction ID                          |
-| `players`                  |  number   | Players currently online                  |
-| `total_unique_players`     |  number   | Unique players this season                |
-| `missions`                 |  number   | Total missions played                     |
-| `successful_missions`      |  number   | Successful missions                       |
-| `total_mission_difficulty` |  number   | Sum of difficulty of successful missions  |
-| `completed_planets`        |  number   | Planets where all missions were completed |
-| `defend_events`            |  number   | Total defend events                       |
-| `successful_defend_events` |  number   | Successful defend events                  |
-| `attack_events`            |  number   | Total homeworld assaults                  |
-| `successful_attack_events` |  number   | Successful homeworld assaults             |
-| `deaths`                   |  number   | Player deaths                             |
-| `accidentals`              |  number   | Player-caused deaths (friendly fire)      |
-| `shots`                    |  number   | Shots fired                               |
-| `hits`                     |  number   | Shots hit                                 |
-| `kills`                    |  number   | Enemies killed                            |
+**POST parameters:** `action=get_usernames`, `network` (`'steam'` or `'psn'`), `count` (number of users)
 
----
+| Key | Type | Meaning |
+| --- | :---: | --- |
+| `time` | number | Unix timestamp |
+| `error_code` | number | `0` on success |
+| `usernames` | Array | Hex Steam IDs (for `'steam'`) or PSN usernames (for `'psn'`) |
 
-## get_usernames
+## `get_leaderboards`
 
-**POST parameters:**
+**POST parameters:** `action=get_leaderboards`, `network` (`'steam'` or `'psn'`), `season` (number). Optional: `count` (number), `users` (array of Steam IDs to filter).
 
-| Key       | Value                                   |
-| --------- | --------------------------------------- |
-| `action`  | `'get_usernames'`                       |
-| `network` | `'steam'` (PC) or `'psn'` (PlayStation) |
-| `count`   | Number of users to retrieve             |
+| Key | Type | Meaning |
+| --- | :---: | --- |
+| `time` | number | Unix timestamp |
+| `error_code` | number | `0` on success |
+| `leaderboards` | Array | 4 arrays: Bugs, Cyborgs, Illuminate, Global |
+| `user_leaderboards` | Array | Filtered entries (only when `users` is sent) |
 
-**Response:**
+Each leaderboard entry contains `online_id` (hex Steam ID or PSN username), `playtime` (seconds), `planets` (liberated planets), `score` (community points), and `player_xp`.
 
-| Key          | Data Type | Value                     |
-| ------------ | :-------: | ------------------------- |
-| `time`       |  number   | Unix timestamp            |
-| `error_code` |  number   | `0`                       |
-| `usernames`  |   Array   | Array of user identifiers |
+## `get_available_entitlements`
 
-For `network: 'steam'`, the array contains hex Steam IDs. For `network: 'psn'`, it contains PSN usernames.
-
----
-
-## get_available_entitlements
-
-DLC availability (details undocumented).
-
----
-
-## get_snapshots
-
-Historical war data for a specific season.
-
-**POST parameters:**
-
-| Key      | Value                     |
-| -------- | ------------------------- |
-| `action` | `'get_snapshots'`         |
-| `season` | Season number to retrieve |
-
-**Response:**
-
-| Key                  | Data Type | Value                                                       |
-| -------------------- | :-------: | ----------------------------------------------------------- |
-| `time`               |  number   | Unix timestamp                                              |
-| `error_code`         |  number   | `0`                                                         |
-| `introduction_order` |   Array   | 3 numbers showing faction introduction order (0/1/2 or 255) |
-| `points_max`         |   Array   | Points needed per faction to trigger homeworld assault      |
-| `snapshots`          |   Array   | Time-series data points                                     |
-| `defend_events`      |   Array   | Completed defense events                                    |
-| `attack_events`      |   Array   | Completed homeworld assaults                                |
-
-### snapshots
-
-Each snapshot object has `season` (number), `time` (Unix timestamp), and `data` (stringified JSON array of 3 objects):
-
-| Key            | Data Type | Value                                            |
-| -------------- | :-------: | ------------------------------------------------ |
-| `points`       |  number   | Points needed for homeworld assault              |
-| `points_taken` |  number   | Points players have gained                       |
-| `status`       |  string   | `'hidden'`, `'active'`, `'success'`, or `'fail'` |
-
-### defend_events / attack_events
-
-Same structure as `defend_event` / `attack_events` in `get_campaign_status`, but with `status` values limited to `'success'` or `'fail'` (only completed events).
-
----
-
-## get_leaderboards
-
-**POST parameters:**
-
-| Key       | Value                |
-| --------- | -------------------- |
-| `action`  | `'get_leaderboards'` |
-| `network` | `'steam'` or `'psn'` |
-| `season`  | Season number        |
-
-**Optional parameters:**
-
-| Key     | Value                        |
-| ------- | ---------------------------- |
-| `count` | Number of users to retrieve  |
-| `users` | Array of Steam IDs to filter |
-
-**Response:**
-
-| Key                 | Data Type | Value                                                |
-| ------------------- | :-------: | ---------------------------------------------------- |
-| `time`              |  number   | Unix timestamp                                       |
-| `error_code`        |  number   | `0`                                                  |
-| `leaderboards`      |   Array   | 4 arrays: Bugs, Cyborgs, Illuminate, Global          |
-| `user_leaderboards` |   Array   | Filtered leaderboard data (only if `users` provided) |
-
-### Leaderboard entry
-
-| Key         | Data Type | Value                          |
-| ----------- | :-------: | ------------------------------ |
-| `online_id` |  string   | Steam ID (hex) or PSN username |
-| `playtime`  |  number   | Playtime in seconds            |
-| `planets`   |  number   | Liberated planets              |
-| `score`     |  number   | Community points               |
-| `player_xp` |  number   | Experience points              |
-
----
+Returns DLC availability. Request and response details are undocumented.
 
 ## Sample Responses
 
@@ -438,8 +324,6 @@ Same structure as `defend_event` / `attack_events` in `get_campaign_status`, but
 ```
 
 </details>
-
----
 
 ## Disclaimer
 

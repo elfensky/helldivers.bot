@@ -34,7 +34,7 @@ export const notificationFlowConfig = createFlowConfig({
                 {
                     type: 'text',
                     content:
-                        'Dedicated Worker Thread. Every replica runs it, and it calls POST /api/h1/update via HTTP to the main Next.js process every UPDATE_INTERVAL seconds. Only the poller lease holder polls the official Helldivers 1 API.',
+                        'Dedicated Worker Thread. Every replica runs it, and it calls GET /api/h1/update via HTTP to the main Next.js process every UPDATE_INTERVAL seconds. Only the poller lease holder polls the official Helldivers 1 API.',
                 },
                 {
                     type: 'table',

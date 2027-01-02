@@ -1,6 +1,4 @@
-import { buildMermaidDefinition } from '@/app/docs/_diagram.mjs';
-
-const BODY = `
+export const DEFINITION = `graph TD
     %% Server
     worker["<b>Worker Thread</b><br/>polls every ~20s"]
     update["<b>Update Route</b><br/>/api/h1/update"]
@@ -52,5 +50,3 @@ const BODY = `
     class hook,detect client
     class toast,webnoti,sw notification
 `;
-
-export const { DEFINITION_LR, DEFINITION_TD } = buildMermaidDefinition(BODY);

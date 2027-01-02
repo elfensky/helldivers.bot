@@ -5,6 +5,41 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
+## 0.109.0 - 2027-01-02
+
+- **New:** The API has an [OpenAPI file](https://helldivers.bot/api/openapi.json). Load it in Swagger, Postman or a code
+  generator to get all endpoints at once.
+- **Better:** The documentation names the new API endpoints on each page, not only on the API page.
+- **Better:** The documentation is shorter and easier to read. Each page starts with the answer, and the detailed
+  numbers of the predictions are in a section that you can open.
+- **Fixed:** Links to a section of a documentation page now go to that section.
+- **Fixed:** All diagrams in the documentation are drawn. Seven of them showed only their source code, and the text in
+  the wide ones was too small to read.
+- **Fixed:** The documentation fits on a phone, and its tables and descriptions have a color that is easier to read.
+
+<details>
+<summary>Technical notes</summary>
+
+### Added
+
+- `GET /api/openapi.json`, public, from the same `generateOpenApiSpec()` as `/docs/api`. The description now has
+  `servers`, and the key on each endpoint except `/api/h1/campaign`.
+
+### Changed
+
+- All pages under `/docs` and the README have a new, shorter text. The exact counts behind the predictions stay in the
+  `<details>` parts of the attack and defend pages.
+- `mdx-components.jsx` gives each `h2` and `h3` an `id` from its text (`headingId()`). `docsAnchors.test.mjs` checks that
+  each `#` link in the docs has its heading.
+- `mdx-components.jsx` draws a ```` ```mermaid ```` block with `MermaidDiagram`. Its `accTitle` line is the name for a
+  screen reader. `docsDiagrams.test.jsx` draws each block. All diagrams go from top to bottom, so `mobileDefinition` and
+  `buildMermaidDefinition()` are gone. A diagram never gets smaller than 80% of its size: it scrolls.
+- `SchemaTable` shows nested fields as rows with an indent, not as a table in a cell.
+- `/docs/api` has the name "API", because the rebroadcast is only one part of it. The overview diagram, the database,
+  architecture, authentication and utilities pages and the README name `/api/h1/wars`, `/api/h1/map` and `/api/h1/history`.
+
+</details>
+
 ## 0.108.0 - 2027-01-02
 
 - **New:** The API gives the map at any past moment since 2015, for example `/api/h1/map?at=2026-08-15T12:00:00Z`.

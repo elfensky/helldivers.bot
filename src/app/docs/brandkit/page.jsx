@@ -3,7 +3,7 @@ import Hijackable from '@/features/ministry/Hijackable';
 export const metadata = {
     title: 'Brand Kit | Helldivers Bot',
     description:
-        'Tactical Command Interface — design system reference for Helldivers Bot.',
+        'Design tokens, colors, typography, and UI components for helldivers.bot.',
     alternates: { canonical: '/docs/brandkit' },
     openGraph: { url: '/docs/brandkit' },
     robots: { index: false, follow: false },
@@ -32,8 +32,8 @@ function Hero() {
             </small>
             <Hijackable as="h1" category="heading" text="Brand Kit" />
             <p className="mb-4 max-w-[600px]">
-                Visual reference for the Tactical Command Interface. Tokens defined in{' '}
-                <code>src/app/layout.css</code>.
+                Colors, surfaces, typography, spacing, and components for helldivers.bot.
+                All tokens live in <code>src/app/layout.css</code>.
             </p>
             <div className="mt-4 flex flex-wrap gap-4">
                 <div className="flex min-w-[140px] flex-1 flex-col border border-ghost bg-surface-1 px-4 py-3">
@@ -165,7 +165,7 @@ function Surfaces() {
                 className="mb-4 border-b border-ghost pb-1 text-primary"
             />
             <p className="mb-4 text-small text-text-muted">
-                Tonal layering — depth via surface shifts, no shadows.
+                Five surface levels create depth without shadows.
             </p>
             <div
                 className="border border-ghost p-4"
@@ -361,7 +361,7 @@ function Components() {
 
             <h3 className="mt-6 mb-2">Data Cards</h3>
             <p className="mb-2 block text-small text-text-muted">
-                4px right-side accent. Grid layout for swappable variants.
+                6px right-side accent bar on a grid layout.
             </p>
             <div className="mb-4 grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2">
                 <DataCard

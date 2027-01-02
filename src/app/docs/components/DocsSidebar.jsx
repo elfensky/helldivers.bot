@@ -60,7 +60,7 @@ const sections = [
     {
         label: 'Reference',
         items: [
-            { href: '/docs/api', label: 'Rebroadcast', track: 'docs-api' },
+            { href: '/docs/api', label: 'API', track: 'docs-api' },
             { href: '/docs/utilities', label: 'Utilities', track: 'docs-utilities' },
             { href: '/docs/hd1-api', label: 'Official', track: 'docs-hd1-api' },
             { href: '/docs/brandkit', label: 'Brand Kit', track: 'docs-brandkit' },

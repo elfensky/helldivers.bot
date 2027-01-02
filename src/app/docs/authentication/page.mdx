@@ -8,17 +8,17 @@ export const metadata = {
 
 # Authentication
 
-**Library:** [BetterAuth](https://www.better-auth.com/) v1.5.6
-**Strategy:** OAuth-only (Discord, GitHub + Google), database-backed sessions via Prisma adapter
+This page explains how user sign-in, session guards, roles, and public API keys work. Authentication is optional: the live dashboard, archives, and stats all work without it.
 
----
+## Architecture
 
-## 1. Architecture
+User sign-in is OAuth-only using [BetterAuth](https://www.better-auth.com/) with Discord, GitHub, and Google. There are no passwords or magic links, and sessions live in PostgreSQL via the Prisma adapter.
 
 ```mermaid
-graph LR
+graph TD
+    accTitle: The sign-in flow and its guards
     subgraph Client["CLIENT"]
-        UI["Sign-in Page"] -->|"signIn('discord')"| AC["authClient"]
+        UI["Sign-in Page"] -->|"signIn(provider)"| AC["authClient"]
         AC -->|"OAuth redirect"| PROVIDER["Discord / GitHub / Google"]
     end
 
@@ -29,9 +29,9 @@ graph LR
     end
 
     subgraph Guards["AUTH GUARDS"]
-        LAYOUT["Page Guard<br/><small>/profile/*</small>"] -->|"redirect"| SIGNIN["/sign-in"]
-        ADMIN["Admin Guard<br/><small>Server Actions</small>"] -->|"check role"| DENY["403 Forbidden"]
-        OWNER["Ownership Guard<br/><small>API keys, account</small>"] -->|"check userId"| DENY
+        LAYOUT["<b>Page Guard</b><br/>/profile/*"] -->|"redirect"| SIGNIN["/sign-in"]
+        ADMIN["<b>Admin Guard</b><br/>Server Actions"] -->|"check role"| DENY["403 Forbidden"]
+        OWNER["<b>Ownership Guard</b><br/>API keys, account"] -->|"check userId"| DENY
     end
 
     PROVIDER -->|"OAuth callback"| CALLBACK
@@ -41,292 +41,55 @@ graph LR
     style Guards fill:#1c1917,stroke:#f59e0b,color:#fbbf24
 ```
 
-Authentication is split across three files:
+### Core files
 
-### Server Configuration
+Authentication is split across three files.
 
-`src/auth.js`
+- **Server config (`src/auth.js`).** Exports `auth` when `BETTER_AUTH_SECRET` is set, or `null` otherwise. Stored OAuth tokens are encrypted with the auth secret, and `storeProviderPicture` saves provider avatars on sign-in. Three custom `User` fields are registered: `role` (`input: false`), `banned` (`input: false`), and `gravatarOptIn` (`input: true`).
+- **Account linking.** Signing in with a second provider links automatically only when that provider verifies the email address. A signed-in user can still link another provider with a different email from `/profile` (`allowDifferentEmails: true`).
+- **Client helpers (`src/auth-client.js`).** Exports `authClient`, `useSession`, `signIn` (defaults to `/profile`), `signOut`, `linkSocial`, `unlinkAccount`, and `setGravatarOptIn`. `signOut()` clears service worker runtime caches before redirecting to `/`.
+- **Route handler (`src/app/api/auth/[...all]/route.js`).** Delegates all `/api/auth/*` requests to `toNextJsHandler(auth)`. When `auth` is `null`, it returns `503`.
 
-```js
-import { betterAuth } from 'better-auth';
-import { prismaAdapter } from 'better-auth/adapters/prisma';
+## Sessions and guards
 
-export const auth = betterAuth({
-    secret: process.env.BETTER_AUTH_SECRET,
-    baseURL: process.env.BETTER_AUTH_URL,
-    database: prismaAdapter(db, { provider: 'postgresql' }),
-    socialProviders: {
-        discord: { clientId: ..., clientSecret: ... },
-        github:  { clientId: ..., clientSecret: ... },
-        google:  { clientId: ..., clientSecret: ... },
-    },
-    user: {
-        additionalFields: {
-            role: { type: 'string', defaultValue: 'user', input: false },
-        },
-    },
-});
-```
+Sessions are stored in the `Session` table with an opaque `token` and an `expiresAt` timestamp. The poller's hourly cleanup (`src/update/sessionRetention.mjs`) deletes ended sessions 90 days after expiry. See [Auth and user models](/docs/database#auth-and-user-models) for the schema.
 
-Key points:
+Server code reads sessions with `await auth.api.getSession({ headers: await headers() })`. Client components use `useSession()`.
 
-- Prisma adapter connects to PostgreSQL (same `db` singleton used across the app)
-- `role` field added to `User` model as a custom BetterAuth field (not user-settable via input)
-- No email/password or magic link authentication configured
+| Helper | File | Used by | Behavior |
+| --- | --- | --- | --- |
+| `requireProfileUser()` | `src/features/account/requireProfileUser.mjs` | `/profile` layout and every subpage | Redirects to `/` if auth is disabled, or to `/sign-in` if logged out. Revokes sessions and redirects to `/` if `banned`. |
+| `requireProfileAdmin()` | `src/features/account/requireProfileUser.mjs` | `/profile/admin` | Calls `requireProfileUser()` and redirects non-admins to `/profile` before reading any data. |
+| `requireSession()` | `src/shared/utils/api/authGuards.mjs` | Server actions | Returns `{ user, error: null }` or `{ user: null, error }`. Rejects disabled auth, logged-out users, and banned users. |
+| `requireUser(userId)` | `src/shared/utils/api/authGuards.mjs` | Account and API key actions | Calls `requireSession()` and checks `user.id === userId`. |
+| `requireAdmin()` | `src/shared/utils/api/authGuards.mjs` | Admin actions | Calls `requireSession()` and checks `user.role === 'admin'`. |
 
-### Client Utilities
+Every page under `/profile` must call `requireProfileUser()`, not only the layout. Next.js does not re-run a layout when navigating between sibling pages. `requireProfileUser()` is wrapped in React `cache()` so the layout and page share one lookup per request.
 
-`src/auth-client.js`
+## Sign-in, sign-out, and roles
 
-| Export       | Type     | Purpose                                                                               |
-| ------------ | -------- | ------------------------------------------------------------------------------------- |
-| `authClient` | Object   | BetterAuth client instance from `createAuthClient()`                                  |
-| `signIn`     | Function | `signIn(provider, options?)` — triggers OAuth flow. Default `callbackURL: '/profile'` |
-| `signOut`    | Function | Signs out and redirects to `/`                                                        |
-| `useSession` | Hook     | React hook for accessing session in client components                                 |
+The sign-in page supports safe post-login redirects, and user roles separate standard accounts from site administrators.
 
-### Route Handler
+- **Allowlisted redirects.** `src/app/sign-in/page.jsx` reads an optional `?to=<key>` query parameter from a fixed allowlist rather than raw URLs. This prevents open redirects. Today `to=discord` maps to `/profile/discord?card=me` (used in Hellbot DMs; see [Discord direct messages](/docs/notifications#discord-direct-messages)).
+- **Header UI.** `UserSection` in `Navigation.jsx` shows the user's avatar and `<SignOut>` when signed in, or `<SignIn>` when signed out. On phones, the header shows only the avatar and `<SignOut>` moves to `/profile`.
+- **Roles.** `User.role` defaults to `"user"`, granting access to `/profile`, `/profile/discord`, and `/profile/api-keys`. `"admin"` adds `/profile/admin` (system overview, user roles, bans, key oversight, and debug tools). Admins cannot demote themselves.
 
-`src/app/api/auth/[...all]/route.js`
+## API key authentication
 
-```js
-import { toNextJsHandler } from 'better-auth/next-js';
-export const { GET, POST } = toNextJsHandler(auth);
-```
+Public API endpoints authenticate external callers independently of browser sessions. See [API Reference](/docs/api) for which routes require a key and their rate limits.
 
-Delegates all `/api/auth/*` requests to BetterAuth. Handles OAuth callbacks, session management, and sign-out.
+Callers pass `Authorization: Bearer <key>`. `validateApiKey()` (`src/shared/utils/api/validateApiKey.mjs`) checks each request in four steps:
 
----
+1. Extracts the Bearer token and computes its SHA-256 hex digest.
+2. Looks up the unique `hash` in `ApiKey`.
+3. Rejects missing, invalid, disabled, or database-error states with a `{ data: null, code }` result. Banning a user immediately disables all of their keys (`403`) until unbanned.
+4. Stamps `lastUsedAt` inside Next.js `after()`, throttled to at most once per minute per key.
 
-## 2. Session Handling
+Users can create up to 5 keys on `/profile/api-keys`, enforced inside a `Serializable` transaction. Each key is a random UUID shown once at creation; Postgres stores only the SHA-256 hash and the last four characters (`visible`).
 
-### Server-Side (Server Components & Server Actions)
+## Optional configuration
 
-```js
-import { auth } from '@/auth';
-import { headers } from 'next/headers';
+Authentication is all-or-none at startup (`src/shared/utils/initializeEnv.mjs`). See [Environment variables](/docs/infrastructure#environment-variables) for the full table.
 
-const session = await auth.api.getSession({ headers: await headers() });
-// Returns: { user: { id, name, email, image, role, banned, ... }, session: { id, token, expiresAt, ... } }
-// Or: null (not authenticated)
-```
-
-Sessions are stored in the `Session` table with an opaque `token` field and `expiresAt` timestamp. BetterAuth manages session cookies automatically.
-
-### Client-Side (Client Components)
-
-```js
-'use client';
-import { useSession } from '@/auth-client';
-
-function MyComponent() {
-    const { data: session, isPending } = useSession();
-    // session?.user.name, session?.user.role, etc.
-}
-```
-
-### Session Revocation
-
-```js
-await auth.api.revokeSessions({ headers: await headers() });
-```
-
-Used in `requireProfileUser()` to revoke the sessions of banned users.
-
----
-
-## 3. Auth Guard Patterns
-
-### Page Guard (Protected Routes)
-
-`src/features/account/requireProfileUser.mjs`
-
-```js
-export const requireProfileUser = cache(async () => {
-    if (!auth) redirect('/');
-
-    const session = await auth.api.getSession({ headers: await headers() });
-    if (!session?.user) redirect('/sign-in');
-
-    if (session.user.banned) {
-        await auth.api.revokeSessions({ headers: await headers() });
-        redirect('/');
-    }
-    return session.user;
-});
-```
-
-The layout of `/profile` and each page below it call this guard. The layout alone is not enough: Next.js does not run a layout again when a visitor moves between its pages. `cache()` lets the layout and the page share one session check for each request. Unauthenticated users are redirected to `/sign-in`. Banned users have their sessions revoked and are redirected to `/`.
-
-`requireProfileAdmin()` in the same file guards `/profile/admin`. It runs before the page reads any data, and it redirects a user without the admin role to `/profile`.
-
-### Admin Guard (Server Actions)
-
-`src/shared/utils/api/authGuards.mjs`
-
-```js
-async function requireAdmin() {
-    const { user, error } = await requireSession();
-    if (error) return { user: null, error };
-    if (user.role !== 'admin') return { user: null, error: 'Forbidden' };
-    return { user, error: null };
-}
-```
-
-Used by all admin server actions (`getAllUsers`, `updateUserRole`, `toggleUserBan`, etc.) in `src/features/admin/actions.mjs`. Returns `{ user, error: null }` on success or `{ user: null, error }` on failure (both keys always present).
-
-### Ownership Guard (Server Actions)
-
-`src/features/account/actions.mjs`
-
-```js
-const session = await auth.api.getSession({ headers: await headers() });
-if (!session || !session.user) return { errors: { auth: 'Not authenticated' } };
-if (session.user.id !== userId) return { errors: { auth: 'Not authorized' } };
-```
-
-Ensures users can only act on their own resources (API keys, account data).
-
----
-
-## 4. Sign-In / Sign-Out Flow
-
-### Sign-In
-
-`src/app/sign-in/page.jsx` — server component that reads `to` from the address. The Discord, GitHub and Google OAuth buttons are in the client component `src/app/sign-in/SignInButtons.jsx`.
-
-`/sign-in?to=<key>` continues on another page than `/profile`. `to` is a key in a fixed list and never an address, so a link cannot send a user to another site. An unknown key changes nothing.
-
-| Key       | Continues on               | Used by                                                                  |
-| --------- | -------------------------- | ------------------------------------------------------------------------ |
-| `discord` | `/profile/discord?card=me` | The link in each [Discord direct message](/docs/notifications) of Hellbot |
-
-A user who is signed in goes there directly. The others go there after the sign-in.
-
-**Flow:**
-
-1. User clicks "Sign in with Discord", "Sign in with GitHub" or "Sign in with Google"
-2. `signIn('discord')` from `@/auth-client` calls `authClient.signIn.social({ provider: 'discord', callbackURL: '/profile' })`. With a known `to`, the `callbackURL` is the page of that key
-3. BetterAuth redirects to the provider's OAuth consent page
-4. On approval, provider redirects to `/api/auth/callback/discord`
-5. BetterAuth creates/links the `Account`, creates a `Session`, sets the session cookie
-6. User is redirected to the `callbackURL` (defaults to `/profile`)
-
-### Sign-Out
-
-`src/shared/components/Auth/Auth.jsx` — `<SignIn>` and `<SignOut>` button components.
-
-**Flow:**
-
-1. User clicks "Sign out" in the header
-2. `signOut()` from `@/auth-client` calls `authClient.signOut()` with `onSuccess` redirect to `/`
-3. BetterAuth revokes the session and clears the cookie
-
-### Navigation Integration
-
-`src/shared/components/Navigation/Navigation.jsx` renders `UserSection`, a client component that reads the session with `useSession()`. A signed-in user sees the avatar, which links to `/profile`, and a `<SignOut>` button. A visitor sees a `<SignIn>` button. On a phone the header shows the avatar only: `<SignOut>` is on the profile page, and `<SignIn>` does not show.
-
----
-
-## 5. Role System
-
-| Role    | Access                                                            |
-| ------- | ----------------------------------------------------------------- |
-| `user`  | `/profile` (account), `/profile/discord`, `/profile/api-keys`, reviews |
-| `admin` | Everything above + the admin page (`/profile/admin`)              |
-
-Roles are stored in `User.role` (string, default `"user"`). Admins can change roles via `updateUserRole()` but cannot demote themselves. The link to the admin page shows only for admins, and `requireProfileAdmin()` checks the role on the server.
-
----
-
-## 6. API Key Authentication
-
-API keys provide a separate authentication mechanism for the `/api/h1/rebroadcast` endpoint. They are independent of BetterAuth sessions, but a ban of the owner stops them too (403). An unban makes them work again.
-
-`src/shared/utils/api/validateApiKey.mjs`
-
-```mermaid
-graph LR
-    REQ["API Request<br/><small>Authorization: Bearer key</small>"] --> EXTRACT["Extract key"]
-    EXTRACT --> HASH["SHA-256(key)"]
-    HASH --> LOOKUP["Query ApiKey table<br/><small>by hash</small>"]
-    LOOKUP -->|"Found + enabled"| OK["✓ Authenticated<br/><small>{userId, keyId}</small>"]
-    LOOKUP -->|"Not found"| FAIL["✗ Invalid"]
-    LOOKUP -->|"Disabled, or owner banned"| DISABLED["✗ Disabled"]
-
-    style REQ fill:#1e293b,stroke:#3b82f6,color:#60a5fa
-    style OK fill:#0f1a0f,stroke:#22c55e,color:#4ade80
-    style FAIL fill:#2d1b1b,stroke:#ef4444,color:#f87171
-    style DISABLED fill:#2d1b1b,stroke:#ef4444,color:#f87171
-```
-
-**Flow:**
-
-1. Client sends `Authorization: Bearer <key>` header
-2. `validateApiKey()` extracts the key, computes `SHA-256(key)`
-3. Looks up the hash in the `ApiKey` table
-4. Returns `{ userId, keyId }` on success, or error state (`'missing'`, `'invalid'`, `'disabled'`)
-5. A valid, enabled key gets `lastUsedAt` stamped in `after()`, at most once a minute, shown as "Last used" in the profile and admin key tables
-
-**Management:** Users can create (max 5) and delete API keys on `/profile/api-keys`. The plaintext key is shown once at creation and never stored.
-
-See [API Reference](/docs/api) section 4 for the rebroadcast endpoint's full authentication flow.
-
----
-
-## 7. Environment Variables
-
-Auth is **optional** — if `BETTER_AUTH_SECRET` is absent, all auth features are disabled (no sign-in UI, `/profile` redirects to home, auth API returns 503). If `BETTER_AUTH_SECRET` is present, all other auth vars except `AUTH_DISCORD_BOT_TOKEN` are required (partial config throws at startup). A missing bot token only logs a warning.
-
-| Variable              | Required         | Description                                                               |
-| --------------------- | ---------------- | ------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`  | No (all-or-none) | Session encryption secret (128+ chars). Controls whether auth is enabled. |
-| `BETTER_AUTH_URL`     | If auth enabled  | Base URL (e.g., `http://localhost:3000`)                                  |
-| `AUTH_DISCORD_ID`     | If auth enabled  | Discord OAuth app client ID                                               |
-| `AUTH_DISCORD_SECRET` | If auth enabled  | Discord OAuth app client secret                                           |
-| `AUTH_DISCORD_BOT_TOKEN` | No               | Discord bot token of the same application. Sends the Discord direct messages, and reads the role names for the ping of Discord announcements. Without it, the profile does not offer direct messages and no role can be selected |
-| `AUTH_GITHUB_ID`      | If auth enabled  | GitHub OAuth app client ID                                                |
-| `AUTH_GITHUB_SECRET`  | If auth enabled  | GitHub OAuth app client secret                                            |
-| `AUTH_GOOGLE_ID`      | If auth enabled  | Google OAuth app client ID                                                |
-| `AUTH_GOOGLE_SECRET`  | If auth enabled  | Google OAuth app client secret                                            |
-
-**When auth is disabled:**
-
-- `src/auth.js` exports `auth = null` (BetterAuth is never initialized)
-- `/api/auth/*` returns 503 `{ error: "Auth is not configured on this instance" }`
-- `/profile/*` routes redirect to `/`
-- `UserSection` is not rendered in the navigation (server component guard)
-- Query files (`admin.mjs`, `account.mjs`, `api.mjs`) return early with `{ error: 'Auth not configured' }`
-
-See [Infrastructure](/docs/infrastructure) section 5 for the complete environment variable reference.
-
----
-
-## 8. Migration Notes
-
-The project migrated from NextAuth.js v5 (beta) to BetterAuth in v0.25.0 (2026-04-04). Key changes:
-
-| Aspect               | NextAuth.js v5                   | BetterAuth                                          |
-| -------------------- | -------------------------------- | --------------------------------------------------- |
-| Route handler path   | `/api/auth/[...nextauth]`        | `/api/auth/[...all]`                                |
-| Server session       | `auth()` (direct call)           | `auth.api.getSession({ headers: await headers() })` |
-| Client auth          | Server actions                   | Client-side via `authClient.signIn.social()`        |
-| Env: secret          | `AUTH_SECRET`                    | `BETTER_AUTH_SECRET`                                |
-| Env: trust host      | `AUTH_TRUST_HOST` (required)     | Not needed                                          |
-| Env: base URL        | Not needed                       | `BETTER_AUTH_URL`                                   |
-| Account fields       | `provider` / `providerAccountId` | `providerId` / `accountId`                          |
-| Session token field  | `sessionToken`                   | `token`                                             |
-| Session expiry field | `expires`                        | `expiresAt`                                         |
-| Verification model   | `VerificationToken` (no PK)      | `Verification` (has `id` PK)                        |
-| WebAuthn             | `Authenticator` model            | Removed                                             |
-| Email auth           | Nodemailer (commented out)       | Removed entirely                                    |
-
-**Breaking:** The migration dropped and recreated all auth tables. Existing users, sessions, and API keys were lost.
-
----
-
-## Cross-References
-
-- [Database Schema](/docs/database) section 5 — auth model field definitions and constraints
-- [API Reference](/docs/api) section 9 — auth route endpoints
-- [Infrastructure](/docs/infrastructure) section 5 — environment variables
+- **Auth disabled.** When `BETTER_AUTH_SECRET` is unset, startup logs a warning and sets `auth = null`. `/api/auth/*` returns `503`, `/profile/*` redirects to `/`, `UserSection` does not render, and gated actions return `{ error: 'Auth not configured' }`.
+- **Auth enabled.** Setting `BETTER_AUTH_SECRET` requires `BETTER_AUTH_URL` and all six OAuth provider variables. Missing any of them crashes startup so partial configs never run silently. Only `AUTH_DISCORD_BOT_TOKEN` stays optional (warns and hides Discord DMs and role pings).

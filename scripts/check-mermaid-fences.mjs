@@ -2,10 +2,10 @@
  * check-mermaid-fences.mjs — offline syntax check for the ```mermaid fences
  * in the docs MDX pages.
  *
- * Those fences render as raw `<pre>` text (`mdx-components.jsx`), so a browser
- * never reports a broken one. `mermaid.parse` is the parser the browser
- * diagrams use, run here under jsdom (mermaid needs `window` and `document`
- * before it is imported).
+ * `mdx-components.jsx` draws those fences in the browser, where a broken one
+ * leaves an empty place and a console error. `mermaid.parse` is the same parser,
+ * run here under jsdom (mermaid needs `window` and `document` before it is
+ * imported).
  *
  * No try/catch (AGENTS.md): a parse error is turned into a value with the
  * promise form, and an unreadable file throws and crashes the script loudly.

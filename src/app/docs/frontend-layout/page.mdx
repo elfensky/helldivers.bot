@@ -8,33 +8,24 @@ export const metadata = {
 
 # Frontend Layout
 
-How the homepage and `/archives` galaxy map integrates with the
-scrollytelling event log across three breakpoint ranges, including the
-pinned-map state machine, the slide-in animation, the scroll-hiding
-header coupling, and the tablet background-mirroring pipeline.
+This page explains how the galaxy map and scrollytelling event log adapt across screen sizes. It also covers the mobile pin button, the scroll-hiding header, and key CSS workarounds.
 
-## At a glance
+## Breakpoints at a glance
 
-| Breakpoint          | Map behavior                                          | FAB     |
-| ------------------- | ----------------------------------------------------- | ------- |
-| Mobile (`<768px`)   | Normal flow by default; `position: sticky` on FAB pin | Visible |
-| Tablet (768–1023)   | Same as mobile, plus the scroll-hiding header         | Visible |
-| Phone on its side   | The desktop columns, with a smaller map               | Hidden  |
-| Desktop (`≥1024px`) | `position: sticky` in a real grid cell; no toggle     | Hidden  |
+The galaxy map switches between a single-column pinned overlay on narrow screens and a persistent right-hand grid column on wide or short landscape screens.
 
-"Phone on its side" is a landscape window from 640px wide and at most 500px
-high — see [Phone on its side](#phone-on-its-side).
+| Breakpoint | Map behavior | Pin FAB |
+| --- | --- | --- |
+| Mobile (`<768px`) | Normal flow above content; `position: sticky` when pinned | Visible |
+| Tablet (`768–1023px`) | Same as mobile, plus scroll-hiding header backdrop mirror | Visible |
+| Phone on its side | Desktop two-column grid, sized between header and bottom bar | Hidden |
+| Desktop (`≥1024px`) | Always `position: sticky` in the right grid column | Hidden |
 
-On `/` the FAB defaults to **unpinned** — the user has to tap to pin.
-On `/archives` the FAB defaults to **pinned** (`useState(true)`) — the
-map lives in sticky mode from first paint so it's already at rest when
-the user scrolls through the event log. A cascade link on `/archives`
-shows its own event until the user scrolls.
+On `/`, the map starts **unpinned**. On `/archives`, it starts **pinned** so the map is already in view when scrolling through the event log. Clicking a cascade link on `/archives` locks the map on that event until the user scrolls.
 
 ## Page margin
 
-Every page, the header and the footer take their side margin from one Tailwind
-utility, `gutters` in [`layout.css`](https://github.com/elfensky/helldivers.bot/blob/main/src/app/layout.css):
+Every page, the header, and the footer align to the same horizontal grid using one Tailwind utility (`gutters` in `src/app/layout.css`).
 
 ```css
 @utility gutters {
@@ -43,441 +34,89 @@ utility, `gutters` in [`layout.css`](https://github.com/elfensky/helldivers.bot/
 }
 ```
 
-A smaller window takes space from the margin first. The content stays at
-`84rem` (1344px) until the margin is at its minimum of `1.5rem`, and only then
-becomes narrower. Below 600px the minimum shrinks to `1rem`.
+When the window narrows, the outer margins shrink first. Content stays `84rem` (`1344px`) wide until the margin hits `1.5rem` (`1rem` below `600px`), and only then narrows.
 
-- The percentage resolves against the parent, so the class goes only on an
-  element whose parent spans the full page width.
-- The rule does not use `100vw`, because that includes the width of a classic
-  scrollbar and makes the content narrower than `84rem`.
-- `/legal` keeps its text at `max-w-3xl` (768px) inside the margin, so lines
-  stay readable on a wide screen.
+- **Full-width parent required.** Because `100%` resolves against the parent, apply `gutters` only to full-width children.
+- **No `100vw`.** Classic scrollbars count toward `100vw`, which would squeeze content narrower than `84rem`.
+- **Readable prose.** `/legal` adds `max-w-3xl` (`768px`) inside the gutters so text lines stay comfortable.
 
-`src/__tests__/visual/pageWidths.visual.test.jsx` measures the widths at nine
-window sizes — see [Testing](/docs/testing).
+## Pin state machine and slide animation
 
-## The pin state machine
+On phones and tablets, visitors tap a floating action button (FAB) to pin the galaxy map below the header while scrolling. Two React flags in `useMapPin` (`src/shared/hooks/useMapPin.mjs`) drive three CSS classes in `src/features/galaxy/PinnedMap.css`.
 
-Two pieces of React state drive two CSS modifier classes. The state is in
-[`useMapPin`](https://github.com/elfensky/helldivers.bot/blob/main/src/shared/hooks/useMapPin.mjs),
-the classes are in
-[`PinnedMap.css`](https://github.com/elfensky/helldivers.bot/blob/main/src/features/galaxy/PinnedMap.css),
-and `/` and `/archives` use both.
+### Three modifier classes
 
-```js
-const [isMapSticky, setIsMapSticky] = useState(false); // true on archives
-const [isAnimating, setIsAnimating] = useState(false);
-const animTimerRef = useRef(null);
+- **`.pinned-map` (base).** Sits last in the DOM for desktop placement. On mobile, `order: -1` moves it above the content column.
+- **`.pinned-map--sticky` (pinned state).** Pins the map at `top: 49px` on phones and `top: 79px` at `sm+`, overlapping the header by `1px`. Its `z-index: 50` paints over the header's `z-40` bottom border so both read as one panel.
+- **Full-bleed panel and height cap.** Negative horizontal margins (`calc(50% - 50vw)`) stretch the pinned background to the viewport edges. `#map > svg` caps height at `55dvh` and matches `max-width` to `--map-ratio` with `margin-inline: auto`. That stops portrait tablets from giving most of the screen to the SVG and centers it despite `preserveAspectRatio="xMaxYMid meet"`.
+- **`.pinned-map--pinning` (400 ms entrance).** Applied only when the user taps to pin, never on initial mount.
 
-const togglePin = () => {
-    setIsMapSticky((v) => {
-        const next = !v;
-        clearTimeout(animTimerRef.current);
-        if (next) {
-            setIsAnimating(true);
-            animTimerRef.current = setTimeout(() => setIsAnimating(false), 400);
-        } else {
-            setIsAnimating(false);
-        }
-        return next;
-    });
-};
-```
+### Slide-in animation
 
-The class name on the map element is composed from these two flags:
+When `togglePin()` flips from unpinned to pinned, `.pinned-map--pinning` stays on the element for 400 ms.
 
-```jsx
-className={[
-    'pinned-map',
-    isMapSticky && 'pinned-map--sticky',
-    isAnimating && 'pinned-map--pinning',
-].filter(Boolean).join(' ')}
-```
+1. It drops `z-index` to `10` (below the header's `z-40`) so the header masks the map as it slides in.
+2. It animates `transform` from `calc(var(--header-offset, 0px) - 100% - 80px)` to `var(--header-offset, 0px)` over `400ms ease-out`.
+3. After 400 ms, JS removes `.pinned-map--pinning`. `z-index` returns to `50` and the `1px` border overlap resumes.
 
-Three classes, three responsibilities:
+Splitting `--sticky` and `--pinning` matters because CSS replays animations whenever an element gains the `animation` property. Keeping the animation on a separate class lets `/archives` mount pinned without playing the entrance slide.
 
-### `.pinned-map` (base)
-
-Nothing but layout order. It is last in the DOM, so it takes the right
-column of the desktop grid. On mobile `order: -1` puts it above the rest
-of the flex column.
-
-### `.pinned-map--sticky` (persistent pinned state)
-
-Applied whenever `isMapSticky === true`. Owns everything that makes a
-pinned map look like a pinned map:
-
-- `position: sticky` with `top: 49px` (mobile, `50px` header − `1px`
-  border overlap) or `top: 79px` (sm+ with the 80px header)
-- `z-index: 50` so the map paints **above** the header's `z-40` at
-  their 1px overlap row, hiding the header's bottom border so the two
-  panels read as one continuous dark plane
-- Mobile background: `var(--color-surface-1)` + a ghost-colored
-  `border-bottom`
-- Tablet background: `var(--header-bg, transparent)` via a
-  `@media (min-width: 768px)` override — see
-  [Tablet background mirror](#tablet-background-mirror) below
-- Full-bleed `margin-inline: calc(50% - 50vw)` +
-  `padding-inline: calc(50vw - 50%)` so the background spans to the
-  viewport edges past the page gutters, matching the header's edge-to-
-  edge feel
-- `padding-bottom: 1rem` so the galaxy SVG doesn't touch the ghost
-  bottom border
-- `transform: translateY(var(--header-offset, 0px))` — the scroll-
-  hiding header sync described in
-  [Scroll-hiding header integration](#scroll-hiding-header-integration)
-- A descendant rule on `#map > svg` applies the
-  `max-height: 55dvh` cap and aspect-ratio `max-width` + `margin-inline: auto`
-  centering so the galaxy doesn't dominate tall narrow viewports like
-  iPad portrait
-
-### `.pinned-map--pinning` (transient 400ms animation)
-
-Added for exactly 400ms by `togglePin`'s `setTimeout` whenever
-`isMapSticky` flips from `false` → `true`. Two declarations:
-
-```css
-.pinned-map--pinning {
-    z-index: 10;
-    animation: pinned-map-in 400ms ease-out;
-}
-```
-
-Dropping `z-index` to `10` puts the map **below** the header's `z-40`
-for the duration of the slide, so the header actually occludes the map
-while it animates — which is why it looks like the map emerges from
-behind the header instead of sliding on top of it.
-
-After 400ms the `setTimeout` callback sets `isAnimating` back to
-`false`, the class is removed, `z-index` falls back to the `50` on
-`--sticky`, and the 1px border-overlap trick resumes.
-
-**Why the split matters:** CSS animations re-trigger whenever an
-element gains the `animation` property. If the animation lived on
-`--sticky`, it would play every time the class is applied — including
-on first mount when `/archives` initializes with `isMapSticky: true`.
-Putting the animation on a separate, React-gated class is what lets
-`/archives` default to pinned without an unwanted entrance animation.
-
-## The slide animation
-
-The keyframe translates the map from fully above the viewport to its
-resting position, composing with the live `--header-offset`:
-
-```css
-@keyframes pinned-map-in {
-    from {
-        transform: translateY(calc(var(--header-offset, 0px) - 100% - 80px));
-    }
-    to {
-        transform: translateY(var(--header-offset, 0px));
-    }
-}
-```
-
-Walking through `from`:
-
-- `-100%` shifts by the map's own height (so the map's bottom edge is
-  at its pinned top, i.e. completely hidden above the viewport)
-- `- 80px` adds one header-height buffer so even tall viewports where
-  the element might be shorter than `100% + 80px` are safely off-
-  screen at `t=0`
-- `+ var(--header-offset, 0px)` composes with the scroll-hiding
-  header's current offset so the slide's resting position matches
-  wherever the header happens to be parked
-
-The easing is `ease-out 400ms`. Paired with the z-index drop on
-`--pinning`, the net effect is:
-
-1. At `t=0`: map is fully above the viewport, z-index 10, hidden behind
-   the header.
-2. As `t` progresses: map slides downward, top edge crosses the
-   header's bottom, header occludes everything above.
-3. At `t=400ms`: map is at its final position, `--pinning` removed,
-   z-index snaps to 50, map's 1px overlap with the header's bottom
-   border row becomes visible.
-
-`@media (prefers-reduced-motion: reduce)` disables the animation on
-the `--pinning` class.
-
-The same media query in `src/app/layout.css` covers the rest of the site:
-every other CSS animation and transition jumps to its end state. An active
-map sector then keeps a steady red outline (`src/features/galaxy/Map.css`).
+Under `prefers-reduced-motion: reduce`, `--pinning` disables its animation and `layout.css` collapses all site transitions. Active map sectors then show a steady red outline.
 
 ## Scroll-hiding header integration
 
-At md+ (`≥768px`) the header uses
-[`public/scripts/headerGPU.js`](https://github.com/elfensky/helldivers.bot/blob/main/public/scripts/headerGPU.js)
-to scroll-hide itself. The script tracks scroll delta and shifts the
-header's `top` property between `0` (visible) and `-80px` (hidden). It
-publishes **three CSS custom properties** on `<html>` so downstream
-layout code can react declaratively:
+On tablets and desktops (`≥768px`), the header slides out of view when scrolling down and returns when scrolling up. The pinned map must move and change its backdrop in sync without layout jitter.
 
-| Variable                | Range                    | Direction    | Consumer                                          |
-| ----------------------- | ------------------------ | ------------ | ------------------------------------------------- |
-| `--header-offset`       | `0px` → `-80px`          | scroll-aware | Map `transform: translateY(var(...))`             |
-| `--header-bg`           | `rgba(19,19,19,0..0.85)` | **agnostic** | Map `background` at md+                           |
-| `--header-glass-filter` | `none` \| `blur(8.8px)`  | **agnostic** | Map `backdrop-filter` (via React hook, see below) |
+`public/scripts/headerGPU.js` shifts the header's `top` between `0` and `-80px` and publishes three CSS custom properties on `<html>`. All three are cleared in `resetHeader()` below `768px`.
 
-`--header-bg` and `--header-glass-filter` are **direction-agnostic** —
-they depend only on `scrollTop`, not on scroll direction or whether
-the header element is currently on-screen. The header element's own
-`backgroundColor` IS direction-aware (it paints transparent when the
-header slides away), but the map backdrop vars are not, so the pinned
-map never flickers transparent mid-page.
+| Variable | Value | Behavior | Consumer |
+| --- | --- | --- | --- |
+| `--header-offset` | `0px` to `-80px` | Scroll-direction aware | Map `transform: translateY(...)` |
+| `--header-bg` | `rgba(19,19,19,0..0.85)` | Depends on `scrollTop` only | Map `background` at `≥768px` |
+| `--header-glass-filter` | `none` or `blur(8.8px)` | Depends on `scrollTop` only | Map inline `backdropFilter` |
 
-All three are removed in `resetHeader()` when the breakpoint drops
-below md, so consumers using `var(--name, fallback)` get clean
-defaults.
+**Why `transform` instead of `top`.** Changing `top` on a `position: sticky` box moves its sticky engagement point every frame, causing unpin/re-pin jitter. Keeping `top` fixed and moving pixels with `transform` stays on the compositor and keeps scroll smooth.
 
-### Why `transform` and not `top`
+### Tablet background mirror
 
-`position: sticky` pins an element when its natural layout top would
-cross the configured top offset. If we changed `top` to follow the
-header (e.g. `top: calc(79px + var(--header-offset, 0px))`), we'd be
-changing the sticky threshold itself — the element would un-pin and
-re-pin as the offset varied, causing jittery layout recalculations
-every frame.
+At `≥768px`, the header is transparent at the top of the page and fades to dark glass between `80px` and `240px` of scroll. The header element hides its own background when scrolling down, while `--header-bg` and `--header-glass-filter` depend strictly on `scrollTop`. That keeps the pinned map from flickering transparent while scrolling down past the header.
 
-Using `transform: translateY(var(--header-offset, 0px))` instead
-leaves the sticky layout box at `top: 49/79px` intact. The browser's
-sticky engagement math uses the layout position; the transform only
-affects what gets painted. Layout is stable, the visual moves on the
-compositor, and scroll performance stays smooth.
+**Lightning CSS workaround.** Next.js 16's Lightning CSS strips `backdrop-filter` rules that reference CSS custom properties. `useHeaderGlassFilter` (`src/shared/hooks/useHeaderGlassFilter.mjs`) watches `<html>`'s `style` attribute with a `MutationObserver` and sets `backdropFilter` as an inline style. It calls `setState` only when the value flips between `none` and `blur(8.8px)`.
 
-## Tablet background mirror
+## Desktop and phone on its side
 
-On mobile (`<768px`) the header has a solid `var(--color-surface-1)`
-background with a `1px` ghost-colored `border-bottom`. The pinned
-map matches, giving the header+map combination the look of a single
-continuous panel.
+Wide screens and short landscape phones always place the map beside the content instead of pinning it overhead.
 
-At md+ the header becomes transparent by default and gains a glass
-effect when scroll-revealed mid-page — `background-color` interpolates
-to `rgba(19, 19, 19, 0.85)` and `backdrop-filter: blur(8.8px)` is
-applied via the `.header-glass` class. To keep the pinned map visually
-unified with the header at this breakpoint, the map **mirrors the
-header's current state live**:
+### Desktop grid (`≥1024px`)
 
-```css
-@media (min-width: 768px) {
-    .pinned-map--sticky {
-        background: var(--header-bg, transparent);
-        border-bottom: none;
-    }
-}
-```
+At `≥1024px`, `.pinned-map-toggle` hides and `.pinned-map` resets `order: 0` plus every mobile `--sticky` and `--pinning` override. Resizing from mobile to desktop therefore leaves no stale styles behind.
 
-The `background` line resolves live because `headerGPU.js` writes
-`--header-bg` on every `updateHeader` tick via `publishMapBackdrop`.
-Opacity is a pure function of `scrollTop` — 0 in the top zone
-(≤80px), linearly interpolated through 80–240 px, full `0.85` past
-240 px. Critically, it does **not** depend on scroll direction or on
-whether the header element is visible. Scroll down to the fade zone
-and the map already has its backdrop. Scroll back up, the backdrop
-stays. Scroll far enough that the header slides off-screen entirely,
-and the map keeps its glass tint because the pinned map is still on
-screen and still needs a backdrop.
+- **Left column.** `minmax(24rem, 1fr)` ensures the sidebar never shrinks below the `382px` longest card title.
+- **Right column.** `minmax(0, calc((100dvh - 80px - 2rem) * var(--map-ratio)))` sizes the sticky flex column to the galaxy's aspect ratio (`806.93 / 868.81`) with no overflow.
+- **Column gap.** `clamp(1.5rem, 100% - 78rem, 6rem)` shrinks before the columns do.
 
-The `<header>` element itself takes a different code path
-(`setHeaderElementBg`) that IS direction-aware: it paints transparent
-when scrolling down past the fade zone and glass when scrolling up,
-so the hide/reveal animation feels responsive. The two paths were
-originally funneled through one `setHeaderBg` function, which caused
-the map to inherit the header element's direction-aware logic and go
-transparent on scroll-down; splitting them decoupled the concerns.
+### Phone on its side
 
-### The Lightning CSS backdrop-filter snag
+A landscape phone is too short for a pinned map above the event log (at `667 × 375`, only `9px` remained for the log). The desktop grid therefore activates for `(min-width: 640px) and (orientation: landscape) and (max-height: 500px)`.
 
-The `backdrop-filter: blur(8.8px)` part was supposed to follow the
-same var pattern:
+In that range, the map height shrinks to fit between the `80px` header and the `48px` bottom bar (`100dvh - 80px - 48px - 1rem`). Requiring `orientation: landscape` keeps small upright phones on the mobile layout.
 
-```css
-.pinned-map--sticky {
-    backdrop-filter: var(--header-glass-filter, none); /* STRIPPED */
-}
-```
+## Links from the map to cards
 
-…but **Lightning CSS** (Turbopack's CSS optimizer, used by Next.js 16) silently strips `backdrop-filter` declarations that reference
-custom properties from the built stylesheet. This is the same issue
-that bit v0.39.7 when the sticky map first used a radial-gradient
-glass effect.
+On the homepage, clicking a faction's territory scrolls smoothly to that faction's status card. Super Earth is clickable only while under attack, and links always reflect live data even when rewinding a past log event.
 
-The workaround is a small hook,
-[`useHeaderGlassFilter`](https://github.com/elfensky/helldivers.bot/blob/main/src/shared/hooks/useHeaderGlassFilter.mjs),
-that reads `--header-glass-filter` via `MutationObserver` on `<html>`'s
-style attribute and returns its current value as React state:
+`mapLinks` (`factionCards.mjs`) builds the targets and labels, and `goToCard` (`src/features/galaxy/sectorLink.mjs`) handles scrolling and keyboard focus. It measures the header, pinned map, bottom bar, and FAB so the target card lands in visible space. Cards already in view do not scroll, and reduced motion jumps without smooth scrolling.
 
-```jsx
-const glassFilter = useHeaderGlassFilter();
-// …
-<div
-    className="pinned-map pinned-map--sticky"
-    style={{
-        backdropFilter: glassFilter,
-        WebkitBackdropFilter: glassFilter,
-    }}
->
-```
+On `/archives`, there are no faction cards, so the map renders as one image with screen-reader text.
 
-Inline styles bypass Lightning CSS entirely. The hook compares old and
-new values before calling `setState`, so even though `headerGPU.js`
-writes `--header-bg` at ~60 fps during scroll transitions, React only
-re-renders when the glass state actually flips between `none` and
-`blur(8.8px)` — a handful of times per session at most.
+## Key source files
 
-## Desktop (lg+) layout
-
-At `≥1024px` the FAB is hidden via
-`.pinned-map-toggle { display: none }` and the entire pin state
-machine becomes irrelevant. The grid is a simple two-column layout:
-the sidebar column stacks the dashboard (season, regions, stats) and
-the event log; the map column is a single sticky cell. `/archives` uses the
-same grid, with only the event log on the left. Defined in
-[`PinnedMap.css`](https://github.com/elfensky/helldivers.bot/blob/main/src/features/galaxy/PinnedMap.css):
-
-```css
-.map-split {
-    --map-ratio: 806.93 / 868.81; /* declared once, for every width */
-    display: grid;
-    grid-template-columns: minmax(24rem, 1fr) minmax(
-            0,
-            calc((100dvh - 80px - 2rem) * var(--map-ratio))
-        );
-    column-gap: clamp(1.5rem, 100% - 78rem, 6rem);
-    row-gap: 0;
-}
-
-.pinned-map {
-    order: 0; /* reset mobile order so grid auto-places in DOM order */
-    position: sticky;
-    top: 80px;
-    /* flex chain so the inner map SVG has a concrete sizing context */
-    display: flex;
-    flex-direction: column;
-    max-height: calc(100dvh - 80px - 2rem);
-    min-width: 0;
-    min-height: 0;
-}
-```
-
-The right column's width is computed from the map's `max-height` and the
-galaxy's intrinsic aspect ratio (`--map-ratio`, about `0.928`), so the
-SVG fills the cell exactly without any overflow. A `minmax(0, …)`
-wrapper prevents grid blowout. The sidebar gets at least `24rem`, because
-the longest card title needs 382px. The column gap follows the page margin
-rule: it shrinks from `6rem` to `1.5rem` before the columns do.
-
-The mobile `order: -1` (the map renders first in the flex column) is
-reset to `0` at lg+. Otherwise the map takes the left column.
-
-Stale mobile modifier classes (from a viewport resize between
-breakpoints) are explicitly reset inside the lg+ media block:
-
-```css
-@media (min-width: 1024px) {
-    .pinned-map--sticky {
-        top: 80px;
-        z-index: auto;
-        background: transparent;
-        border-bottom: none;
-        margin-inline: 0;
-        padding-inline: 0;
-        padding-bottom: 0;
-        transform: none;
-    }
-    .pinned-map--pinning {
-        z-index: auto;
-        animation: none;
-    }
-}
-```
-
-So even if the user pins on mobile and then resizes to desktop, the
-grid cell behaves exactly as if the modifier classes weren't there.
-
-## Phone on its side
-
-A landscape phone is too low for a pinned map above the event log: at
-667 × 375 the log kept 9px. So the desktop grid also applies to a low
-landscape window. The second half of this media query is the only difference
-from the lg+ block above:
-
-```css
-@media (min-width: 1024px),
-    (min-width: 640px) and (orientation: landscape) and (max-height: 500px) {
-    /* the lg+ rules */
-}
-```
-
-A second block, for the low window only, sizes the map to fit between the
-80px header and the 48px bottom bar, and gives the log the rest:
-
-```css
-.map-split {
-    grid-template-columns: minmax(0, 1fr) calc(
-            (100dvh - 80px - 48px - 1rem) * var(--map-ratio)
-        );
-}
-.pinned-map {
-    max-height: calc(100dvh - 80px - 48px - 1rem);
-}
-```
-
-`orientation: landscape` keeps a small upright phone on the mobile layout
-when its browser bars make the window low. `pageWidths.visual.test.jsx`
-checks that the log keeps at least 200px of height on three phone sizes.
-
-## Links from the map to the cards
-
-On the homepage, each enemy territory is a link to the card of that enemy.
-Super Earth is a link only while it is under attack. `mapLinks` in
-`factionCards.mjs` gives the target and the text of each link, for example
-"Cyborgs: 4 of 10 sectors captured". An enemy without a card has no link.
-
-The links follow the live data, as the cards do. They do not change when
-the map shows a past event of the log.
-
-`goToCard` in `sectorLink.mjs` moves the page and the keyboard focus to the
-card. It measures the header, the pinned map, the bottom bar and the pin
-button, and stops the card in the free space between them. A card that is
-larger than that space starts at its top. A card that is already fully
-visible does not move the page. With reduced motion the page jumps and does
-not slide.
-
-The map on `/archives` has no cards to link to. It is one picture with a
-text for screen readers.
-
-## Reference: source files
-
-| File                                        | Role                                                                      |
-| ------------------------------------------- | ------------------------------------------------------------------------- |
-| `src/features/galaxy/PinnedMap.css`         | The grid, the map column, the pin states and the pin button of both pages |
-| `src/shared/hooks/useMapPin.mjs`            | Pin state machine                                                         |
-| `src/features/dashboard/HomeClient.jsx`     | Homepage grid + FAB toggle                                                |
-| `src/features/archives/ArchivesClient.jsx`  | Archives version (default-pinned, otherwise identical)                    |
-| `src/features/galaxy/Map.jsx`               | `<svg>` element with `preserveAspectRatio="xMaxYMid meet"`                |
-| `src/features/galaxy/sectorLink.mjs`        | Highlight between map and cards, and the move to a card                   |
-| `public/scripts/headerGPU.js`               | Scroll-hiding header + publishes the three CSS vars                       |
-| `src/shared/components/Header/Header.jsx`   | Header JSX (`z-40` at md+)                                                |
-| `src/shared/hooks/useHeaderGlassFilter.mjs` | React hook that mirrors `--header-glass-filter` into inline `style={{}}`  |
-| `src/app/layout.css`                        | `header { }` base rules, `gutters` utility (page margin)                  |
-
-## Related changelog entries
-
-`CHANGELOG.md` tracks the iterative evolution of this system:
-
-- **0.39.5** — Initial homepage FAB pin/unpin pattern
-- **0.39.6** — Ported to `/archives`
-- **0.39.7** — Frosted-glass attempt, first hit Lightning CSS's
-  backdrop-filter stripping
-- **0.39.8** — Switched to `filter: drop-shadow()` halo
-- **0.39.9** — Mobile scroll-sync anchor moved from 38% to 75% so
-  selected events aren't hidden behind the pinned map
-- **0.39.10** — Header-matching background + `clip-path` reveal
-- **0.39.11** — 1px border overlap + breathing room below the galaxy
-- **0.39.12** — `max-height: 55dvh` cap + horizontal centering
-- **0.39.13** — Map follows scroll-hiding header via `--header-offset`
-- **0.39.14** — Slide-in animation, tablet bg mirror, archives
-  defaults to pinned, class-layering split, backdrop-filter workaround
+| File | Role |
+| --- | --- |
+| `src/features/galaxy/PinnedMap.css` | Grid, sticky and pinning classes, landscape-phone rules, FAB |
+| `src/shared/hooks/useMapPin.mjs` | Sticky flag and 400 ms animation timer |
+| `src/shared/hooks/useHeaderGlassFilter.mjs` | `MutationObserver` workaround for Lightning CSS `backdrop-filter` |
+| `public/scripts/headerGPU.js` | Scroll-hiding header and the three `<html>` CSS variables |
+| `src/features/galaxy/sectorLink.mjs` | Map-to-card highlight and unobstructed scroll math |
+| `src/app/layout.css` | `gutters` utility, base header rules, reduced-motion override |
+| `src/__tests__/visual/{pageWidths,mapLinks}.visual.test.jsx` | Automated viewport width, landscape height, and link-clearance checks |

@@ -71,6 +71,17 @@ export const overviewConfig = createFlowConfig({
                 },
             ],
         },
+        api_data: {
+            title: 'War Archive API',
+            subtitle: 'src/app/api/h1/{wars,map,history}/',
+            sections: [
+                {
+                    type: 'text',
+                    content:
+                        'Keyed GET endpoints for other programs: all wars, one war with its battles and timeline, the map at any past moment, and the numbers per day, hour or 15 minutes. Each one is a publicGet() (src/shared/utils/api/publicApi.mjs).',
+                },
+            ],
+        },
         api_rb: {
             title: 'Rebroadcast API',
             subtitle: 'src/app/api/h1/rebroadcast/',
