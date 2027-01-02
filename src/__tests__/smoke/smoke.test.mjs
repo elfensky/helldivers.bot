@@ -315,10 +315,10 @@ describe.runIf(serverAvailable && apiKey !== '')('Keyed API smoke tests', () => 
         const war = await closed.json();
         expect(war.data).toHaveLength(59);
         expect(war.nextCursor).toBeNull();
-        expect(war.data[0].factions.bugs).toMatchObject({
-            status: 'active',
-            players: null,
-        });
+
+        // War 1 has no statistics in any database.
+        const old = await (await get('/api/h1/history?war=1&limit=1')).json();
+        expect(old.data[0].factions.bugs.players).toBeNull();
 
         // War 161 ended on the day that war 162 began.
         const day = '/api/h1/history?from=2026-11-04&to=2026-11-05&limit=1';
