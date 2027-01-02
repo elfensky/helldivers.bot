@@ -5,7 +5,7 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
-## Unreleased
+## 0.109.0 - 2027-01-02
 
 - **New:** The API has an [OpenAPI file](https://helldivers.bot/api/openapi.json). Load it in Swagger, Postman or a code
   generator to get all endpoints at once.
