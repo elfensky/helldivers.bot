@@ -4,7 +4,7 @@ import EndpointCard from './EndpointCard';
 export const metadata = {
     title: 'API | Helldivers Bot',
     description:
-        'API documentation for the Helldivers Bot API — endpoints, request/response schemas, and authentication.',
+        'Public JSON API for Helldivers 1 war history, galaxy maps, statistics, and official-API rebroadcast.',
     alternates: { canonical: '/docs/api' },
     openGraph: { url: '/docs/api' },
 };
@@ -40,70 +40,121 @@ export default function ApiReferencePage() {
         <>
             <h1 className="font-display text-primary">API</h1>
             <p className="mt-2 mb-6 leading-[1.7] text-text-muted">
-                Get the full record of each Helldivers 1 war as JSON. You need an API key.
-                It is free: sign in and create one on your profile page. Load the{' '}
+                Read Helldivers 1 war history, galaxy maps, and statistics as JSON. Sign
+                in and create a free API key at <Code>/profile/api-keys</Code> (up to 5
+                per account), then send it as{' '}
+                <Code>Authorization: Bearer &lt;key&gt;</Code>. Import the{' '}
                 <a
                     href="/api/openapi.json"
                     className="text-primary underline"
                     data-umami-event="docs-open-openapi"
                 >
-                    OpenAPI file
+                    OpenAPI spec
                 </a>{' '}
-                in Swagger, Postman or a code generator to get all endpoints at once.
+                into Swagger, Postman, or a client generator.
             </p>
 
             <div className="mb-8 border border-ghost bg-surface-1 p-4">
-                <h2 className="mb-3 font-display text-h3 text-primary">War archive</h2>
-                <p className="mb-2 text-body leading-[1.7] text-text-muted">
-                    <Code>GET /api/h1/wars</Code> lists all wars.{' '}
-                    <Code>GET /api/h1/wars/&#123;war&#125;</Code> gives one war: the
-                    result, the last state of each faction, each battle, and a timeline of
-                    all that happened. <Code>GET /api/h1/map</Code> gives the map now, and{' '}
-                    <Code>/api/h1/map?at=2026-08-15T12:00:00Z</Code> gives the map at that
-                    moment. <Code>GET /api/h1/history</Code> gives the numbers over time:{' '}
-                    <Code>/api/h1/history?war=160&amp;interval=1h</Code> is one war per
-                    hour, and without parameters it is all wars per day.
-                </p>
+                <h2 className="mb-3 font-display text-h3 text-primary">Quick start</h2>
+                <dl className="mb-4 flex flex-col gap-2">
+                    <div>
+                        <dt className="font-mono text-small text-text">
+                            GET /api/h1/wars
+                        </dt>
+                        <dd className="text-body leading-[1.7] text-text-muted">
+                            List every war since 2015, newest first, with dates, outcomes,
+                            and battle counts.
+                        </dd>
+                    </div>
+                    <div>
+                        <dt className="font-mono text-small text-text">
+                            GET /api/h1/wars/&#123;war&#125;
+                        </dt>
+                        <dd className="text-body leading-[1.7] text-text-muted">
+                            Full record for one war: outcome, final faction state, every
+                            battle, and a timeline.
+                        </dd>
+                    </div>
+                    <div>
+                        <dt className="font-mono text-small text-text">
+                            GET /api/h1/map
+                        </dt>
+                        <dd className="text-body leading-[1.7] text-text-muted">
+                            Current galaxy map, or pass{' '}
+                            <Code>?at=2026-08-15T12:00:00Z</Code> for any past moment.
+                        </dd>
+                    </div>
+                    <div>
+                        <dt className="font-mono text-small text-text">
+                            GET /api/h1/history
+                        </dt>
+                        <dd className="text-body leading-[1.7] text-text-muted">
+                            Metrics over time. Pass <Code>?war=160&amp;interval=1h</Code>{' '}
+                            for one war per hour, or omit parameters for all wars per day.
+                        </dd>
+                    </div>
+                    <div>
+                        <dt className="font-mono text-small text-text">
+                            POST /api/h1/rebroadcast
+                        </dt>
+                        <dd className="text-body leading-[1.7] text-text-muted">
+                            A copy of the official HD1 API, for tools built against it.
+                            Stays supported.
+                        </dd>
+                    </div>
+                </dl>
+
                 <pre className="mb-4 overflow-x-auto bg-surface-2 p-3 font-mono text-small text-text">
                     {EXAMPLE}
                 </pre>
+
+                <h3 className="mb-2 font-mono text-body text-text">
+                    Limits, caching, and data notes
+                </h3>
                 <ul className="mb-4 flex list-disc flex-col gap-1 pl-5 text-body leading-[1.7] text-text-muted">
-                    <li>Times are ISO 8601 in UTC. Durations are in seconds.</li>
                     <li>
-                        A value that is not known is <Code>null</Code>, never 0. Players,
-                        kills and missions are stored from 2026-05-13 on.
+                        <strong>Rate limits:</strong> 120 requests/min per key (30/min on{' '}
+                        <Code>/api/h1/history</Code>, 60/min on{' '}
+                        <Code>/api/h1/rebroadcast</Code>). Read <Code>RateLimit-*</Code>{' '}
+                        and <Code>Retry-After</Code> headers.
                     </li>
                     <li>
-                        Wars 1 to 156 have one stored moment per day. War 157 has both
-                        kinds, and later wars have one per 15 minutes. So a sector that
-                        changed twice on one day can be absent from an old timeline.{' '}
-                        <Code>accuracySeconds</Code> says how exact a time is.
+                        <strong>Caching:</strong> send the previous <Code>ETag</Code> in{' '}
+                        <Code>If-None-Match</Code> to receive an empty <Code>304</Code>{' '}
+                        when nothing changed.
                     </li>
                     <li>
-                        Between two stored moments, the map is calculated.{' '}
-                        <Code>basedOn</Code> gives the two moments. In a test on wars 158
-                        to 162, 99.8 % or more of the fronts were equal to the stored
-                        state with one moment per 15 minutes. With one moment per day,
-                        97.8 % or more were equal to that result.
+                        <strong>Pagination:</strong> <Code>/api/h1/history</Code> returns
+                        at most 6,000 entries per page. Pass a non-null{' '}
+                        <Code>nextCursor</Code> as <Code>cursor</Code> for the next page.
                     </li>
                     <li>
-                        The history has at most 6,000 entries per answer. If{' '}
-                        <Code>nextCursor</Code> is not <Code>null</Code>, send it as{' '}
-                        <Code>cursor</Code> to get the next ones.
+                        <strong>Formats:</strong> timestamps are UTC ISO 8601; durations
+                        are in seconds; unknown values are <Code>null</Code>, never 0.
+                        Player, kill, and mission stats begin on 2026-05-13.
                     </li>
                     <li>
-                        Each key can send 120 requests per minute, and 30 for the history.
-                        The <Code>RateLimit-*</Code> headers say how many are left.
+                        <strong>Snapshot density:</strong> wars 1–156 have one snapshot
+                        per day, war 157 is mixed, and war 158+ has one every 15 minutes.
+                        Old timelines can miss sectors that flipped twice in one day;{' '}
+                        <Code>accuracySeconds</Code> gives the margin.
                     </li>
                     <li>
-                        Send the <Code>ETag</Code> of the last answer as{' '}
-                        <Code>If-None-Match</Code>. You get an empty 304 if nothing
-                        changed.
+                        <strong>Past map accuracy:</strong> between snapshots,{' '}
+                        <Code>/api/h1/map</Code> interpolates using the two times in{' '}
+                        <Code>basedOn</Code>. Tested on wars 158–162: at least 99.8% of
+                        fronts match at 15-minute density, and at least 97.8% at daily
+                        density.
                     </li>
                 </ul>
+
+                <h3 className="mb-2 font-mono text-body text-text">Errors</h3>
                 <p className="mb-2 text-body leading-[1.7] text-text-muted">
-                    Each error has a code for your program and a message for you. An
-                    unknown parameter is an error too.
+                    An error from <Code>wars</Code>, <Code>map</Code> or{' '}
+                    <Code>history</Code> returns a machine-readable <Code>code</Code>, the
+                    bad <Code>parameter</Code> (or <Code>null</Code>), and a{' '}
+                    <Code>message</Code>. Unknown or repeated parameters return{' '}
+                    <Code>400</Code>.
                 </p>
                 <pre className="overflow-x-auto bg-surface-2 p-3 font-mono text-small text-text">
                     {ERROR_EXAMPLE}
@@ -112,19 +163,17 @@ export default function ApiReferencePage() {
 
             <div className="mb-8 border border-ghost bg-surface-1 p-4">
                 <h2 className="mb-3 font-display text-h3 text-primary">
-                    Older endpoints and rebroadcast
+                    Rebroadcast, deprecated, and internal routes
                 </h2>
                 <div className="mb-4">
                     <h3 className="mb-1 font-mono text-body text-text">
-                        Standard Envelope
+                        Envelope for rebroadcast and legacy routes
                     </h3>
                     <p className="mb-2 text-body leading-[1.7] text-text-muted">
-                        Used by <Code>/api/v1/h1/*</Code>, <Code>/api/h1/campaign</Code>{' '}
-                        and <Code>/api/h1/rebroadcast</Code>. The{' '}
-                        <code className="font-mono text-small text-text">time</code> field
-                        is elapsed milliseconds (floating-point). The{' '}
-                        <code className="font-mono text-small text-text">message</code>{' '}
-                        field is derived from the HTTP status code.
+                        <Code>/api/h1/rebroadcast</Code>, <Code>/api/v1/h1/*</Code>, and{' '}
+                        <Code>/api/h1/campaign</Code> wrap responses in an older envelope
+                        where <Code>time</Code> is elapsed milliseconds and{' '}
+                        <Code>message</Code> is the HTTP status text.
                     </p>
                     <pre className="overflow-x-auto bg-surface-2 p-3 font-mono text-small text-text">
                         {`// Success
@@ -134,88 +183,31 @@ export default function ApiReferencePage() {
 { "time": 42.5, "code": 400, "message": "Bad Request", "error": "details" }`}
                     </pre>
                 </div>
-                <div className="mb-4">
-                    <h3 className="mb-1 font-mono text-body text-text">Rebroadcast</h3>
-                    <p className="text-body leading-[1.7] text-text-muted">
-                        The answer of the official API is in the <Code>data</Code> field.
-                        The four event counters of <Code>statistics</Code> are absent (
-                        <Code>defend_events</Code>, <Code>successful_defend_events</Code>,{' '}
-                        <Code>attack_events</Code> and{' '}
-                        <Code>successful_attack_events</Code>). So are{' '}
-                        <Code>max_event_id</Code> and the <Code>season</Code> of each
-                        faction.
-                    </p>
-                </div>
-                <div>
-                    <h3 className="mb-1 font-mono text-body text-text">Authentication</h3>
-                    <p className="text-body leading-[1.7] text-text-muted">
-                        The war archive,{' '}
-                        <code className="font-mono text-small text-text">
-                            /api/v1/h1/*
-                        </code>{' '}
-                        and{' '}
-                        <code className="font-mono text-small text-text">
-                            /api/h1/rebroadcast
-                        </code>{' '}
-                        require a user API key via{' '}
-                        <code className="font-mono text-small text-text">
-                            Authorization: Bearer &lt;key&gt;
-                        </code>
-                        . Keys are created and managed from the user dashboard.{' '}
-                        <code className="font-mono text-small text-text">
-                            /api/h1/update
-                        </code>{' '}
-                        is internal (worker-only, Bearer token must match{' '}
-                        <code className="font-mono text-small text-text">UPDATE_KEY</code>
-                        ).{' '}
-                        <code className="font-mono text-small text-text">
-                            /api/h1/live
-                        </code>{' '}
-                        is the dashboard&apos;s own feed — internal, not part of the
-                        public contract.{' '}
-                        <code className="font-mono text-small text-text">
-                            /api/h1/campaign
-                        </code>{' '}
-                        is public but deprecated.
-                    </p>
-                </div>
-            </div>
-
-            <div className="mb-8 border border-ghost bg-surface-1 p-4">
-                <h2 className="mb-3 font-display text-h3 text-primary">
-                    Which endpoints to use
-                </h2>
-                <p className="mb-4 text-body leading-[1.7] text-text-muted">
-                    The API has no version numbers. <Code>/api/v1/h1/*</Code> and{' '}
-                    <Code>/api/h1/campaign</Code> still work, but they go away when the
-                    new endpoints under <Code>/api/h1</Code> are complete. Use the new
-                    ones for a new program. The reference below lists the{' '}
-                    <strong className="text-text">public endpoints only</strong>.
-                </p>
                 <dl className="flex flex-col gap-3">
                     <div>
                         <dt className="font-mono text-small text-text">
-                            /api/h1/wars · /api/h1/map · /api/h1/history
+                            POST /api/h1/rebroadcast
                         </dt>
                         <dd className="text-body leading-[1.7] text-text-muted">
-                            The war archive, the map at any moment, and the numbers over
-                            time. Needs an API key.
-                        </dd>
-                    </div>
-                    <div>
-                        <dt className="font-mono text-small text-text">/api/v1/h1/*</dt>
-                        <dd className="text-body leading-[1.7] text-text-muted">
-                            <strong className="text-text">Going away.</strong> Needs an
-                            API key.
+                            Returns the official response format inside <Code>data</Code>.
+                            Missing: <Code>max_event_id</Code>, the <Code>season</Code> of
+                            each faction, and four counters in <Code>statistics</Code> (
+                            <Code>defend_events</Code>,{' '}
+                            <Code>successful_defend_events</Code>,{' '}
+                            <Code>attack_events</Code>,{' '}
+                            <Code>successful_attack_events</Code>). Requires an API key.
                         </dd>
                     </div>
                     <div>
                         <dt className="font-mono text-small text-text">
-                            /api/h1/rebroadcast
+                            /api/v1/h1/* · /api/h1/campaign
                         </dt>
                         <dd className="text-body leading-[1.7] text-text-muted">
-                            A copy of the official HD1 API, for programs that were made
-                            for it. It stays. Needs an API key.
+                            <strong className="text-text">Deprecated.</strong> Do not use
+                            in new integrations; they will be removed once all{' '}
+                            <Code>/api/h1</Code> replacements are complete.{' '}
+                            <Code>/api/v1/h1/*</Code> requires a key and is rate-limited
+                            per IP; <Code>/api/h1/campaign</Code> requires no key.
                         </dd>
                     </div>
                     <div>
@@ -223,22 +215,10 @@ export default function ApiReferencePage() {
                             /api/h1/live · /api/h1/update
                         </dt>
                         <dd className="text-body leading-[1.7] text-text-muted">
-                            <strong className="text-text">Internal</strong> — the
-                            dashboard&apos;s rich live feed and the worker&apos;s update
-                            trigger (
-                            <code className="font-mono text-small text-text">
-                                UPDATE_KEY
-                            </code>
-                            -gated). Not part of the public contract and excluded from the
-                            spec below; they can change without notice.
-                        </dd>
-                    </div>
-                    <div>
-                        <dt className="font-mono text-small text-text">
-                            /api/h1/campaign
-                        </dt>
-                        <dd className="text-body leading-[1.7] text-text-muted">
-                            <strong className="text-text">Going away.</strong>
+                            <strong className="text-text">Internal only.</strong> The
+                            dashboard feed and worker trigger (<Code>UPDATE_KEY</Code>
+                            -gated). Excluded from the public spec below and subject to
+                            change without notice.
                         </dd>
                     </div>
                 </dl>

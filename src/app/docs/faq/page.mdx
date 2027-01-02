@@ -10,47 +10,52 @@ export const metadata = {
 
 # FAQ
 
+Answers to common questions about notifications, event progress, updates, and the API.
+
 ## How do I enable notifications?
 
-Click **"Enable notifications"** on the dashboard (next to the Live indicator). This enables both in-tab toast notifications and background push notifications in one step.
+Click **"Enable notifications"** on the dashboard, next to the Live indicator. This turns on in-tab alerts and background push notifications in one step.
 
-If you see **"Notifications blocked"**, your browser has denied notification permission for this site. To fix it:
+On an **iPhone or iPad**, notifications only work from an app on your Home Screen, not in a browser tab. Tap **"Get notifications"** on the dashboard for the steps:
 
-- **Chrome:** Click the lock/tune icon in the address bar → Site settings → Notifications → Allow
-- **Firefox:** Click the lock icon → Connection secure → More information → Permissions → Notifications → Allow
-- **Safari:** Safari → Settings → Websites → Notifications → find helldivers.bot → Allow
-- **Edge:** Click the lock icon → Site permissions → Notifications → Allow
+1. In Safari on an iPhone, tap the menu icon left of the address bar, tap **Share**, then tap **Add to Home Screen** (tap **View More** first if it is hidden).
+2. Open the installed app and tap **"Enable notifications"**.
 
-After changing the permission, refresh the page. The button should now show "Enable notifications".
+A Focus mode such as Do Not Disturb hides banners and sends alerts to Notification Center.
 
-On an **iPhone or iPad**, notifications only work in the app on your Home Screen, not in a browser tab. Press **"Get notifications"** on the dashboard to see the steps. In Safari on an iPhone, tap the menu icon left of the address, tap Share, then tap Add to Home Screen (tap View More first if it is not in the list). Open the app and press "Enable notifications". A Focus mode such as Do Not Disturb hides the banner, and the message goes to Notification Center.
+If the button says **"Notifications blocked"**, allow notifications in your browser and refresh the page:
 
-If you see **"Notifications unavailable"**, your browser does not support the Notification API (e.g., some in-app browsers or older mobile browsers).
+- **Chrome:** Lock/tune icon in the address bar → Site settings → Notifications → Allow
+- **Firefox:** Lock icon → Connection secure → More information → Permissions → Notifications → Allow
+- **Safari:** Safari → Settings → Websites → Notifications → helldivers.bot → Allow
+- **Edge:** Lock icon → Site permissions → Notifications → Allow
+
+If it says **"Notifications unavailable"**, your browser does not support web notifications (common in in-app or older mobile browsers).
 
 ## How does progress tracking work?
 
-The `evaluateProgress()` function determines whether the community is ahead, behind, or on track during a campaign event. It compares actual progress against a linear expected pace, with a 10% buffer on the upside only.
+During a live event, the dashboard compares actual points against a steady linear pace from start to deadline, with a 10% buffer above that pace:
 
-- **Ahead** — actual points exceed the expected pace plus the buffer
-- **On Track** — actual points are between the expected pace and the buffer
-- **Behind** — actual points fall below the expected pace (no buffer on the downside — any shortfall reports)
+- **Ahead** — points are more than 10% above the expected pace
+- **On Track** — points are between the expected pace and 10% above it
+- **Behind** — points are below the expected pace (any shortfall counts)
 
-Drag the sliders below to explore how different scenarios affect the evaluation:
+Drag the sliders to test different scenarios:
 
 <ProgressExplainerLoader />
 
 ## What data does this site track?
 
-The site caches the official Helldivers 1 API and stores historic game data. This includes campaign status, defend events, attack events, player counts, and season statistics. See the [Architecture](/docs/architecture) page for details on how data flows through the system.
+The site caches the official Helldivers 1 API and archives every war. It tracks campaign status, defend and attack events, player counts, and season statistics. See [Architecture](/docs/architecture) for how the pipeline works.
 
 ## How often is the data updated?
 
-A dedicated worker thread polls the official API every 5-15 seconds. Data is validated with Zod schemas before being written to the database.
+The server polls the official Helldivers 1 API every 20 seconds. The live dashboard refreshes every 10 seconds. See [Update Flow](/docs/data-flow) for technical details.
 
 ## Can I use the API?
 
-Yes! Log in to create an API key. The API provides access to all campaign data and historic statistics. See the [API Reference](/docs/api) for interactive documentation.
+Yes. Sign in and create a free API key on [your profile](/profile/api-keys). See the [API Reference](/docs/api) for endpoints, limits, and examples.
 
 ## Is this project open source?
 
-Yes, the project is open source and hosted on [GitHub](https://github.com/elfensky/helldivers.bot).
+Yes. The code is on [GitHub](https://github.com/elfensky/helldivers.bot).

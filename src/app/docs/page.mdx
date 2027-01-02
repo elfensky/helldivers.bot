@@ -5,14 +5,14 @@ import { overviewConfig } from './overviewConfig';
 export const metadata = {
     title: 'Docs | Helldivers Bot',
     description:
-        'Documentation for helldivers.bot — a community project tracking the Helldivers 1 galactic campaign.',
+        'Guides, predictions, API reference, and technical documentation for helldivers.bot.',
     alternates: { canonical: '/docs' },
     openGraph: { url: '/docs' },
 };
 
 # Documentation
 
-Welcome to the helldivers.bot documentation. This site caches the official Helldivers 1 API, stores historic game data, and provides API access along with frontend visualizations.
+Guides for players, API docs for developers, and technical references for how helldivers.bot tracks the Helldivers 1 galactic campaign.
 
 <MermaidDiagram
     id="docs-overview"
@@ -21,27 +21,34 @@ Welcome to the helldivers.bot documentation. This site caches the official Helld
     config={overviewConfig}
 />
 
-## Getting Started
+## General
 
-- [About](/docs/about) — learn about the project and its creator
-- [FAQ](/docs/faq) — frequently asked questions about the war and how progress is tracked
+- [About](/docs/about) — the project, creator, and Discord bot
+- [FAQ](/docs/faq) — notifications, progress tracking, updates, and API access
+
+## Predictions
+
+- [Summary](/docs/predict) — how the dashboard forecasts attacks, defends, and live outcomes
+- [Attacks](/docs/predict/attack) — homeworld assault trigger, pace window, and sector ETA
+- [Defends](/docs/predict/defend) — defend rules, counterattack clock, and wave window
 
 ## Architecture
 
-- [Data Pipeline](/docs/architecture) — interactive data flow diagram and key technical concepts
+- [Data Pipeline](/docs/architecture) — interactive data flow diagram and core concepts
 - [Update Flow](/docs/data-flow) — worker pipeline, poller lease, and bucketed upserts
 - [Database Schema](/docs/database) — Prisma 7 models, relationships, indexes, and ERD
-- [Notifications](/docs/notifications) — live polling, toasts, Web Notifications, and push
+- [Frontend Layout](/docs/frontend-layout) — galaxy map, event log, and responsive pinning
+- [Notifications](/docs/notifications) — live polling, toasts, Web Notifications, push, and Discord
 - [Authentication](/docs/authentication) — BetterAuth OAuth, sessions, roles, and API keys
 
 ## Reference
 
-- [API](/docs/api) — the war archive, the map at any moment, the numbers over time, and the rebroadcast, with an OpenAPI file
+- [API](/docs/api) — war archive, galaxy map, history, rebroadcast, and OpenAPI spec
 - [Utilities](/docs/utilities) — shared helpers, Zod validators, formatting, and analytics
-- [Official](/docs/hd1-api) — unofficial documentation of the official Helldivers 1 API
-- [Brand Kit](/docs/brandkit) — design tokens, colors, typography, and component reference
+- [Official](/docs/hd1-api) — unofficial reference for the official Helldivers 1 API
+- [Brand Kit](/docs/brandkit) — design tokens, colors, typography, and components
 
 ## Development
 
-- [Infrastructure](/docs/infrastructure) — Docker, CI/CD, initialization flow, and environment variables
-- [Testing](/docs/testing) — Vitest unit tests, smoke tests, and testing conventions
+- [Infrastructure](/docs/infrastructure) — Docker, CI/CD, startup flow, and environment variables
+- [Testing](/docs/testing) — Vitest unit tests, smoke tests, and visual baselines
