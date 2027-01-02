@@ -45,7 +45,8 @@ has no tag.
 - iOS start screens: the page now has `apple-mobile-web-app-capable`, without which iOS ignored the images. They are on
   `#1c1b1b` like the header (before: `#282828`), and the iPad Pro (M4 and M5) and iPhone Duo sizes are new.
   `scripts/app-icons.mjs` makes them and the icons; `src/app/splashScreens.mjs` has the sizes.
-- The two manifest icons and `apple-icon.png` have the logo on `#1c1b1b`, inside the safe zone of maskable icons.
+- The two manifest icons and `apple-icon.png` have the logo on `#1c1b1b`, inside the safe zone of maskable icons. Their
+  address in the manifest ends in `?v=2`, because browsers and Cloudflare keep the old files for a day.
 
 ### Fixed
 
