@@ -134,9 +134,15 @@ tunnels).
     - Current campaign state in a lightweight shape, polled every
       10 seconds by the `useLiveData` client hook. Powers the live
       dashboard, event-transition toasts, and push notifications.
-- `GET /api/h1/stats` _(not implemented)_
-    - Future endpoint for aggregate game stats (wins/losses/kills/
-      etc.) calculated by the worker.
+- `GET /api/h1/wars`, `GET /api/h1/wars/{war}`, `GET /api/h1/map` and
+  `GET /api/h1/history`
+    - The war archive for other programs: all wars, one war with its
+      battles and timeline, the map now or at any past moment (`at`),
+      and the numbers per day, hour or 15 minutes.
+    - Need an API key from the profile page.
+- `GET /api/openapi.json`
+    - The OpenAPI description of the public endpoints, for Swagger,
+      Postman and code generators. The same content is on `/docs/api`.
 
 Internal routes not listed above:
 

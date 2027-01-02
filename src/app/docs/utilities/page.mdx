@@ -903,9 +903,9 @@ Only events with `status === 'active'` are drawn. A finished event changes nothi
 **For a past event** (war archive, event log): call `computeMapStateAtEvent(event, data)` from `src/shared/utils/game/computeMapStateAtEvent.mjs`. It moves the campaign score of each faction from the last snapshot to the start of the event, then calls `computeMapState` with that score and the events that ran at that moment. The replay follows the rules of the game:
 
 - a failed defend or a failed homeworld assault costs one sector
-- an assault starts at ten sectors, and a won assault defeats the faction
-- the sector under attack is the front
-- a faction joins 24 or 48 hours after the war start; before that, all its regions are `absent`
+- an assault starts at ten sectors, and a won assault defeats the faction; an assault without a result changes nothing
+- the sector under attack is the front, and it keeps its gain of points during the battle
+- a faction joins 24 or 48 hours after the war start; before that, or while the snapshot hides it, all its regions are `absent`
 
 The live map has no `absent` status: it draws a faction that has not joined as `lost`.
 
@@ -927,6 +927,7 @@ Between two snapshots the score is an estimate (a straight line). A faction that
 | `computeLiveMap` (`/api/h1/live`, `/api/v1/h1/map`)                         | Live       |
 | `computeLiveMapState` (`src/app/layout.jsx`, `src/app/opengraph-image.jsx`) | Live       |
 | `computeMapStateAtEvent` (`ArchiveMap`, `HomeClient`)                       | Past event |
+| `computeMapStateAtEvent` (`/api/h1/map`)                                    | Any moment |
 
 ---
 
