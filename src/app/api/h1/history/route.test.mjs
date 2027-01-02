@@ -77,8 +77,13 @@ test('a range before the first war asks for no war', async () => {
     expect(getWarVersion).toHaveBeenLastCalledWith(null, 0);
 });
 
-test('one limit alone is never an error', async () => {
-    expect(await (await find({ from: '2099-01-01' })).read()).toMatchObject({ data: [] });
+test.each([
+    [{ from: '2099-01-01' }, MAX, MAX],
+    [{ from: '2099-01-01', to: '2100-01-01' }, MAX, MAX],
+    [{ from: '1900-01-01', to: '2026-08-01' }, 0, AUGUST],
+])('%j stays in the range of the time columns', async (query, from, to) => {
+    await (await find(query)).read();
+    expect(getHistory.mock.lastCall[0]).toMatchObject({ from, to });
 });
 
 test('a war that is not stored is a 404', async () => {
