@@ -5,7 +5,7 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
-## Unreleased
+## 0.108.0 - 2027-01-02
 
 - **New:** The API gives the map at any past moment since 2015, for example `/api/h1/map?at=2026-08-15T12:00:00Z`.
 - **New:** The API gives the numbers of each war over time, per day, hour or 15 minutes, for example
