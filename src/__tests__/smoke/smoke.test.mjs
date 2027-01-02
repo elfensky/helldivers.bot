@@ -339,7 +339,7 @@ describe.runIf(serverAvailable && apiKey !== '')('Keyed API smoke tests', () => 
             ['/api/h1/map?at=2999-01-01', 400, 'invalid_parameter', 'at'],
             ['/api/h1/map?at=yesterday', 400, 'invalid_parameter', 'at'],
             ['/api/h1/history?war=99999', 404, 'not_found', null],
-            ['/api/h1/history?to=2015-01-01', 404, 'not_found', null],
+            ['/api/h1/history?from=1900-01-01&to=1950-01-01', 404, 'not_found', null],
             ['/api/h1/history?interval=5m', 400, 'invalid_parameter', 'interval'],
             [
                 '/api/h1/history?cursor=9999999999-1&from=x',

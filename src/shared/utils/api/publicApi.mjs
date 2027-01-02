@@ -29,15 +29,15 @@ const ERROR_STATUS = Object.freeze({
 export const MAX_INT4 = 2_147_483_647;
 
 /**
- * A time parameter, as unix seconds in the range of the time columns. It keeps a fraction, so the
- * caller chooses how to round. Only UTC: the `+` of an offset is a space in a URL.
+ * A time parameter, as unix seconds. The caller rounds it and limits it to the range of the time
+ * columns. Only UTC: the `+` of an offset is a space in a URL.
  */
 export const timeParameter = z
     .union(
         [z.iso.date(), z.iso.datetime()],
         'Use a time in UTC, such as 2026-08-15 or 2026-08-15T12:00:00Z.',
     )
-    .transform((time) => Math.min(MAX_INT4, Math.max(0, Date.parse(time) / 1000)));
+    .transform((time) => Date.parse(time) / 1000);
 
 export const warParameter = z
     .string()

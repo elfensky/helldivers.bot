@@ -514,7 +514,7 @@ registry.registerPath({
         ),
         ...publicErrors,
         404: publicErrorOf(
-            'This war is not stored, or the range is before the first war.',
+            'This war is not stored. Without `war`: the range is before the first war.',
         ),
     },
 });

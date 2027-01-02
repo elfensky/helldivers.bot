@@ -49,7 +49,8 @@ export const GET = publicGet({
     find: async ({ war = null, from = 0, to, interval, limit, cursor = null }) => {
         // An entry is in the range if its own time is, so both limits move up to an interval.
         /** @param {number} time - Unix seconds. */
-        const up = (time) => Math.min(MAX_INT4, Math.ceil(time / interval) * interval);
+        const up = (time) =>
+            Math.min(MAX_INT4, Math.max(0, Math.ceil(time / interval) * interval));
         const end = up(to ?? MAX_INT4);
         // The version of a past range does not change with the running war. War 0 does not exist,
         // so a range before the first war is a 404, as on the map.
