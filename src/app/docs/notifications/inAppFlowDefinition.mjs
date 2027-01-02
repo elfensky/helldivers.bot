@@ -1,10 +1,8 @@
-import { buildMermaidDefinition } from '@/app/docs/_diagram.mjs';
-
-const BODY = `
+export const DEFINITION = `graph TD
     %% Server write path
     hd1_api["<b>Official HD1 API</b><br/>~1s updates"]
     worker["<b>Worker Thread</b><br/>polls every ~20s"]
-    post_update["POST /api/h1/update"]
+    post_update["GET /api/h1/update"]
     update_status["<b>updateStatus()</b><br/>DB writes: h1_status, h1_event, h1_statistic"]
 
     %% Client poll path
@@ -47,5 +45,3 @@ const BODY = `
     class hook,rerender,detect_changes client
     class sonner_toast,web_noti notification
 `;
-
-export const { DEFINITION_LR, DEFINITION_TD } = buildMermaidDefinition(BODY);

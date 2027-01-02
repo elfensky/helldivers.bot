@@ -1,7 +1,5 @@
-import { buildMermaidDefinition } from '@/app/docs/_diagram.mjs';
-
-const BODY = `
-    post_update["POST /api/h1/update"]
+export const DEFINITION = `graph TD
+    post_update["GET /api/h1/update"]
     detect_changes["<b>detectWarChanges()</b><br/>wars vs baselines"]
     notify_push["<b>notifyPush()</b><br/>filter"]
     query_subs["<b>Query push_subscription</b><br/>table"]
@@ -27,5 +25,3 @@ const BODY = `
     class web_push transport
     class sw_push,show_noti notification
 `;
-
-export const { DEFINITION_LR, DEFINITION_TD } = buildMermaidDefinition(BODY);

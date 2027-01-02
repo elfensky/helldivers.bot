@@ -6,6 +6,9 @@ import { useMermaidRender } from './useMermaidRender.mjs';
 import DetailPanel from './DetailPanel';
 import './MermaidDiagram.css';
 
+/** The smallest size of a diagram: its text of 13px is then 10px. */
+const MIN_SCALE = 0.8;
+
 /** The ID of the node in the definition. Mermaid 13 writes it as `data-id`. */
 const extractNodeId = (nodeElement) => nodeElement.getAttribute('data-id') ?? '';
 
@@ -100,7 +103,15 @@ function injectSvg(container, svgContent) {
     const doc = parser.parseFromString(svgContent, 'image/svg+xml');
     const svgElement = doc.documentElement;
     if (svgElement && svgElement.tagName === 'svg') {
-        container.appendChild(container.ownerDocument.importNode(svgElement, true));
+        const svg = container.ownerDocument.importNode(svgElement, true);
+        // A wide diagram scrolls. Without this limit its text becomes too small to read.
+        const width = Number(svg.getAttribute('viewBox')?.split(' ')[2]);
+        if (width) svg.style.minWidth = `${Math.round(width * MIN_SCALE)}px`;
+        container.appendChild(svg);
+        container.toggleAttribute(
+            'data-scrolls',
+            container.scrollWidth > container.clientWidth,
+        );
     }
 }
 
@@ -111,35 +122,16 @@ function injectSvg(container, svgContent) {
  * @param {string} props.id - Unique diagram ID
  * @param {string} props.definition - Mermaid syntax string
  * @param {object} props.config - Diagram configuration (views, flows, details, legend)
- * @param {string} [props.mobileDefinition] - Optional Mermaid definition for mobile (e.g., TD layout)
  * @param {string} [props.className] - Optional CSS class for the wrapper
  */
-export default function MermaidDiagram({
-    id,
-    definition,
-    mobileDefinition,
-    config,
-    className,
-}) {
+export default function MermaidDiagram({ id, definition, config, className }) {
     const [activeView, setActiveView] = useState('all');
     const [selectedNode, setSelectedNode] = useState(null);
     /** @type {import('react').RefObject<HTMLDivElement | null>} */
     const containerRef = useRef(null);
     const track = useTrack();
 
-    // Pick definition based on viewport width (mobile = vertical, desktop = horizontal)
-    const [isMobile, setIsMobile] = useState(false);
-    useEffect(() => {
-        if (!mobileDefinition) return;
-        const mql = window.matchMedia('(max-width: 768px)');
-        setIsMobile(mql.matches);
-        const handler = (e) => setIsMobile(e.matches);
-        mql.addEventListener('change', handler);
-        return () => mql.removeEventListener('change', handler);
-    }, [mobileDefinition]);
-
-    const activeDefinition = mobileDefinition && isMobile ? mobileDefinition : definition;
-    const svgHtml = useMermaidRender(id, activeDefinition);
+    const svgHtml = useMermaidRender(id, definition);
 
     // Track whether SVG has been injected into the DOM
     const svgInjectedRef = useRef('');
@@ -251,23 +243,25 @@ export default function MermaidDiagram({
             />
 
             {/* Legend */}
-            <div className="diagram-legend">
-                {config.legend.map((item) => (
-                    <div key={item.label} className="diagram-legend-item">
-                        <div
-                            className="diagram-legend-dot"
-                            style={{ background: item.color }}
-                        />
-                        <span>{item.label}</span>
+            {Object.keys(config.details).length > 0 && (
+                <div className="diagram-legend">
+                    {config.legend.map((item) => (
+                        <div key={item.label} className="diagram-legend-item">
+                            <div
+                                className="diagram-legend-dot"
+                                style={{ background: item.color }}
+                            />
+                            <span>{item.label}</span>
+                        </div>
+                    ))}
+                    <div
+                        className="diagram-legend-item"
+                        style={{ color: 'var(--color-text-muted)', fontSize: 10 }}
+                    >
+                        Click any node for details
                     </div>
-                ))}
-                <div
-                    className="diagram-legend-item"
-                    style={{ color: 'var(--color-text-muted)', fontSize: 10 }}
-                >
-                    Click any node for details
                 </div>
-            </div>
+            )}
 
             {/* Detail panel */}
             <DetailPanel

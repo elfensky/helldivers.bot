@@ -21,7 +21,7 @@ This page explains what the Predicted Wave card means, which rules are exact, an
 
 ## What the card tells you
 
-The <a href="/" data-umami-event="docs-predict-dashboard">Predicted Wave card</a> has two modes, depending on whether a homeworld assault is running. It hides whenever a defend wave is already active.
+The <DocsLink href="/" data-umami-event="docs-predict-dashboard">Predicted Wave card</DocsLink> has two modes, depending on whether a homeworld assault is running. It hides whenever a defend wave is already active.
 
 **When no assault is running**, the card shows a likely time window based on past wars. For example, it might read `~20h (14–32h) · 63% within 24h`. Badges show **IMMINENT** when the 24-hour chance is high, and **RUNNING LONG** when a faction sits at 9 sectors.
 
@@ -35,7 +35,7 @@ Outside assaults, the time window is typically off by about 8 hours on a 44-hour
 
 ## The rules of the game
 
-These eight rules hold across 160 recorded wars. Several were first spotted in a community <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3764548664" data-umami-event="docs-predict-steam-guide" rel="noopener noreferrer" target="_blank">Steam guide</a> and confirmed against the event log.
+These eight rules hold across 160 recorded wars. Several were first spotted in a community <DocsLink href="https://steamcommunity.com/sharedfiles/filedetails/?id=3764548664" data-umami-event="docs-predict-steam-guide" rel="noopener noreferrer" target="_blank">Steam guide</DocsLink> and confirmed against the event log.
 
 1. **Only one defend runs at a time.** The game has a single slot for defends, shared by all three factions.
 2. **A faction never defends while you assault its homeworld.** Pushing a homeworld locks that faction out of launching defends.
@@ -48,9 +48,10 @@ These eight rules hold across 160 recorded wars. Several were first spotted in a
 
 ```mermaid
 flowchart LR
+    accTitle: How defend waves follow each other
     A([Faction active]) --> B[Defend starts]
     B -- "LOST — 97.1%" --> B
-    B -- WON --> C[Quiet time<br/><small>28h-46h typical</small>]
+    B -- WON --> C[<b>Quiet time</b><br/>28h-46h typical]
     C --> D[Next train's<br/>first defend]
     D -- "LOST — 97.1%" --> D
     D -- WON --> C
@@ -86,7 +87,7 @@ The bars below show the quiet time between waves from the live database. Drag `k
 
 <GammaExplorerSection />
 
-<a href="/docs/predict/attack" data-umami-event="docs-predict-attack">Compare with attacks (the solved half) →</a>
+<DocsLink href="/docs/predict/attack" data-umami-event="docs-predict-attack">Compare with attacks (the solved half) →</DocsLink>
 
 <details>
 <summary>In depth: exact counts, five attempts, rejected clues, scheduler check, and scripts</summary>
@@ -151,7 +152,7 @@ Look at the bars below: whether the last chain was 1 defend or 6+, the quiet wai
 | **Situation-aware (shipped window)** | **Yes** | **7.8h** | **Yes** | **No — below ~40% bar** |
 
 4. **Separating counterattacks:** 487 of 1,979 train starts (24.6%) are counterattacks, leaving 1,492 free waves. Free waves pause across assaults and counterattack trains, creating a long tail that failed calibration and width checks. Chaining the [attack ETA](/docs/predict/attack) into the 48h timeout before an assault starts also failed because pace noise swamps the clock.
-5. **Combining assault outcomes:** Counterattack trains take ~7h (first-defend win rate 23% vs 47% on normal waves), and a won assault releases the paused timer right away. Combining these pieces still tied the lookup table because win vs fail splits the timeline by ~60h, and a ~59% base fail rate cannot pick a side. Adding live assault pace verdicts waits on ~30 detailed assaults (8 recorded so far — see the <a href="/docs/predict/attack" data-umami-event="docs-predict-attack">Attacks page</a>).
+5. **Combining assault outcomes:** Counterattack trains take ~7h (first-defend win rate 23% vs 47% on normal waves), and a won assault releases the paused timer right away. Combining these pieces still tied the lookup table because win vs fail splits the timeline by ~60h, and a ~59% base fail rate cannot pick a side. Adding live assault pace verdicts waits on ~30 detailed assaults (8 recorded so far — see the <DocsLink href="/docs/predict/attack" data-umami-event="docs-predict-attack">Attacks page</DocsLink>).
 
 ### Rejected clues and same-war checks
 

@@ -16,25 +16,26 @@ Every write to the game tables follows the same path. The app fetches from the o
 
 ```mermaid
 graph TD
+    accTitle: From the official API to the normalized tables
     subgraph Sources["DATA SOURCES"]
-        API_STATUS["get_campaign_status<br/><small>Live war state + stats</small>"]
-        API_SNAP["get_snapshots<br/><small>Historical time-series</small>"]
-        SEED["prisma/seed/seasons/*.json<br/><small>Applied on start when changed</small>"]
+        API_STATUS["<b>get_campaign_status</b><br/>Live war state + stats"]
+        API_SNAP["<b>get_snapshots</b><br/>Historical time-series"]
+        SEED["<b>prisma/seed/seasons/*.json</b><br/>Applied on start when changed"]
     end
 
     subgraph Processing["PROCESSING"]
-        LEASE["claimLease()<br/><small>worker_heartbeat; standby stops here</small>"]
-        FETCH["fetch.mjs<br/><small>Axios POST, SSL bypass, 30 s timeout</small>"]
+        LEASE["<b>claimLease()</b><br/>worker_heartbeat; standby stops here"]
+        FETCH["<b>fetch.mjs</b><br/>Axios POST, SSL bypass, 30 s timeout"]
         ZOD["Zod safeParse validation"]
     end
 
     subgraph Normalized["NORMALIZED TABLES"]
-        SEASON_U["h1_season<br/><small>unconfirmed, last_updated = null</small>"]
+        SEASON_U["<b>h1_season</b><br/>unconfirmed, last_updated = null"]
         EVENT["h1_event"]
-        EVENT_PROG["h1_event_progress<br/><small>bucket-upsert</small>"]
-        STATUS["h1_status<br/><small>bucket-upsert per faction</small>"]
-        STATISTIC["h1_statistic<br/><small>bucket-upsert per faction</small>"]
-        SEASON_C["h1_season<br/><small>confirmed, last_updated set</small>"]
+        EVENT_PROG["<b>h1_event_progress</b><br/>bucket-upsert"]
+        STATUS["<b>h1_status</b><br/>bucket-upsert per faction"]
+        STATISTIC["<b>h1_statistic</b><br/>bucket-upsert per faction"]
+        SEASON_C["<b>h1_season</b><br/>confirmed, last_updated set"]
     end
 
     LEASE --> FETCH

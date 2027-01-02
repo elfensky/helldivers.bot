@@ -102,11 +102,13 @@ describe('SchemaTable', () => {
             },
         };
 
-        render(<SchemaTable schema={schema} schemas={{}} />);
+        const { container } = render(<SchemaTable schema={schema} schemas={{}} />);
 
         expect(screen.getByText('data')).toBeInTheDocument();
         expect(screen.getByText('nested_field')).toBeInTheDocument();
         expect(screen.getByText('Inside nested')).toBeInTheDocument();
+        // One table: a table in a cell makes the page too wide.
+        expect(container.querySelectorAll('table')).toHaveLength(1);
     });
 
     test('shows the fields of the items of a list', () => {

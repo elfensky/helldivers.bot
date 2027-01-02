@@ -1,12 +1,9 @@
 import MermaidDiagram from '@/shared/components/MermaidDiagram/MermaidDiagram';
-import { DEFINITION_LR, DEFINITION_TD } from './notificationFlowDefinition';
+import { DEFINITION } from './notificationFlowDefinition';
 import { notificationFlowConfig } from './notificationFlowConfig';
-import {
-    DEFINITION_LR as INAPP_LR,
-    DEFINITION_TD as INAPP_TD,
-} from './inAppFlowDefinition';
+import { DEFINITION as INAPP } from './inAppFlowDefinition';
 import { inAppFlowConfig } from './inAppFlowConfig';
-import { DEFINITION_LR as PUSH_LR, DEFINITION_TD as PUSH_TD } from './pushFlowDefinition';
+import { DEFINITION as PUSH } from './pushFlowDefinition';
 import { pushFlowConfig } from './pushFlowConfig';
 
 export const metadata = {
@@ -39,8 +36,7 @@ These diagrams trace how a campaign change travels from the official API to each
 
 <MermaidDiagram
     id="notification-flow"
-    definition={DEFINITION_LR}
-    mobileDefinition={DEFINITION_TD}
+    definition={DEFINITION}
     config={notificationFlowConfig}
 />
 
@@ -48,8 +44,7 @@ These diagrams trace how a campaign change travels from the official API to each
 
 <MermaidDiagram
     id="inapp-flow"
-    definition={INAPP_LR}
-    mobileDefinition={INAPP_TD}
+    definition={INAPP}
     config={inAppFlowConfig}
 />
 
@@ -57,8 +52,7 @@ These diagrams trace how a campaign change travels from the official API to each
 
 <MermaidDiagram
     id="push-flow"
-    definition={PUSH_LR}
-    mobileDefinition={PUSH_TD}
+    definition={PUSH}
     config={pushFlowConfig}
 />
 

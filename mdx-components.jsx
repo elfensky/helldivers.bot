@@ -1,3 +1,5 @@
+import MermaidDiagram from '@/shared/components/MermaidDiagram/MermaidDiagram';
+
 /**
  * The id of a heading, so that a link such as `/docs/data-flow#poller-lease` goes to it.
  * @param {import('react').ReactNode} node - The heading: text, or text with code in it.
@@ -14,6 +16,32 @@ export function headingId(node) {
         .replace(/[^\w\s-]/g, '')
         .trim()
         .replace(/\s/g, '-');
+}
+
+/** @param {import('react').ComponentProps<'a'>} props */
+function DocsLink(props) {
+    return (
+        <a
+            {...props}
+            className="text-primary underline decoration-primary/30 hover:decoration-primary"
+        />
+    );
+}
+
+/**
+ * Draws a ```mermaid block. Its `accTitle` line is the name for a screen reader.
+ * @param {{ definition: string }} props
+ */
+function MermaidFence({ definition }) {
+    const title = definition.match(/accTitle: *(.+)/)?.[1] ?? 'Diagram';
+    return (
+        <MermaidDiagram
+            id={headingId(title)}
+            definition={definition}
+            config={{ description: title, views: [], flows: {}, details: {}, legend: [] }}
+            className="mb-4"
+        />
+    );
 }
 
 export function useMDXComponents(components) {
@@ -38,38 +66,32 @@ export function useMDXComponents(components) {
             </h3>
         ),
         p: ({ children }) => <p className="mb-4 leading-[1.7] text-text">{children}</p>,
-        a: ({ children, href }) => (
-            <a
-                href={href}
-                className="text-primary underline decoration-primary/30 hover:decoration-primary"
-            >
-                {children}
-            </a>
-        ),
+        a: DocsLink,
+        // For a link with attributes, such as `data-umami-event`: MDX gives no style to a plain `<a>`.
+        DocsLink,
         code: ({ children }) => (
-            <code className="bg-surface-2 px-1.5 py-0.5 font-mono text-sm text-text">
+            <code className="bg-surface-2 px-1.5 py-0.5 font-mono text-sm wrap-break-word text-text">
                 {children}
             </code>
         ),
-        pre: ({ children }) => (
-            <pre className="mb-4 overflow-x-auto bg-surface-1 p-4 font-mono text-sm leading-relaxed text-text">
-                {children}
-            </pre>
-        ),
+        pre: ({ children }) =>
+            children?.props?.className === 'language-mermaid' ?
+                <MermaidFence definition={children.props.children} />
+            :   <pre className="mb-4 overflow-x-auto bg-surface-1 p-4 font-mono text-sm leading-relaxed text-text">
+                    {children}
+                </pre>,
         table: ({ children }) => (
             <div className="mb-4 overflow-x-auto">
                 <table className="w-full border-collapse text-sm">{children}</table>
             </div>
         ),
         th: ({ children }) => (
-            <th className="border-outline-variant border bg-surface-1 px-3 py-2 text-left font-semibold text-text">
+            <th className="border border-ghost bg-surface-1 px-3 py-2 text-left font-semibold text-text">
                 {children}
             </th>
         ),
         td: ({ children }) => (
-            <td className="border-outline-variant border px-3 py-2 text-text-muted">
-                {children}
-            </td>
+            <td className="border border-ghost px-3 py-2 text-text">{children}</td>
         ),
         ul: ({ children }) => (
             <ul className="mb-4 list-disc pl-6 text-text">{children}</ul>
@@ -83,7 +105,7 @@ export function useMDXComponents(components) {
                 {children}
             </blockquote>
         ),
-        hr: () => <hr className="border-outline-variant my-8" />,
+        hr: () => <hr className="my-8 border-ghost" />,
         ...components,
     };
 }

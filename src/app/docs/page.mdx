@@ -1,5 +1,5 @@
 import MermaidDiagram from '@/shared/components/MermaidDiagram/MermaidDiagram';
-import { DEFINITION_LR, DEFINITION_TD } from './overviewDefinition';
+import { DEFINITION } from './overviewDefinition';
 import { overviewConfig } from './overviewConfig';
 
 export const metadata = {
@@ -16,8 +16,7 @@ Guides for players, API docs for developers, and technical references for how he
 
 <MermaidDiagram
     id="docs-overview"
-    definition={DEFINITION_LR}
-    mobileDefinition={DEFINITION_TD}
+    definition={DEFINITION}
     config={overviewConfig}
 />
 
