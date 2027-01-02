@@ -5,13 +5,32 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
+## Unreleased
+
+- **New:** The API gives the map at any past moment since 2015, for example `/api/h1/map?at=2026-08-15T12:00:00Z`.
+
+<details>
+<summary>Technical notes</summary>
+
+### Added
+
+- `GET /api/h1/map`, the second step of the API redesign. It reads the two snapshots around the moment, and
+  `computeMapStateAtEvent` replays the battles between them. `percent` is null for a past attack on a homeworld, because
+  only its last points are stored.
+
+### Fixed
+
+- `computeMapStateAtEvent`: an attack without a result no longer defeats a faction, a faction that the first snapshot
+  hides is absent at that moment, and an attacked sector keeps its gain of points during the battle.
+
+</details>
+
 ## 0.107.0 - 2027-01-02
 
 - **New:** On a phone, you can sign in from the header. Tap the person icon.
 - **New:** The API has a war archive. `/api/h1/wars` lists all wars, and `/api/h1/wars/162` gives one war: the result,
   each battle, and a timeline of each sector that was captured or lost. The [API page](https://helldivers.bot/docs/api)
   shows how to use it with a free key.
-- **New:** The API gives the map at any past moment since 2015, for example `/api/h1/map?at=2026-08-15T12:00:00Z`.
 - **Better:** The bar at the bottom of a phone has a clear icon for each page.
 - **Better:** The API page says which endpoints go away, and what the rebroadcast leaves out of the official data.
 - **Better:** The installed app is now called "Hellbot", and its icon has a solid background. An app that you installed
@@ -34,8 +53,6 @@ has no tag.
   small query, and the `{ data }` and `{ error }` shapes.
 - `warTimeline.mjs` replays the snapshots through `detectWarChanges`, and gives each sector loss the time of the battle
   that caused it. No migration and no request to the official API.
-- `GET /api/h1/map`, the second step. It reads the two snapshots around the moment, and `computeMapStateAtEvent` replays
-  the battles between them. `percent` is null for a past attack on a homeworld, because only its last points are stored.
 
 ### Changed
 
@@ -53,8 +70,6 @@ has no tag.
 
 ### Fixed
 
-- `computeMapStateAtEvent`: an attack without a result no longer defeats a faction, a faction that the first snapshot
-  hides is absent at that moment, and an attacked sector keeps its gain of points during the battle.
 - `Avatar`: the initials are SVG text. As HTML text, they were 1 to 1.5px too high at 24px.
 - `badge-96x96.png` replaces `favicon-96x96.png` as the badge of a push. Android uses only the alpha channel, so the black
   outlines of the logo are transparent in it.
