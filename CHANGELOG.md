@@ -5,6 +5,27 @@ Each version starts with plain notes for visitors: **New**, **Better** or **Fixe
 under "Technical notes". A date is the day of the release tag, or the day the version was made when it
 has no tag.
 
+## Unreleased
+
+- **New:** The API has an [OpenAPI file](https://helldivers.bot/api/openapi.json). Load it in Swagger, Postman or a code
+  generator to get all endpoints at once.
+- **Better:** The documentation names the new API endpoints on each page, not only on the API page.
+
+<details>
+<summary>Technical notes</summary>
+
+### Added
+
+- `GET /api/openapi.json`, public, from the same `generateOpenApiSpec()` as `/docs/api`. The description now has
+  `servers`, and the key on each endpoint except `/api/h1/campaign`.
+
+### Changed
+
+- `/docs/api` has the name "API", because the rebroadcast is only one part of it. The overview diagram, the database,
+  architecture, authentication and utilities pages and the README name `/api/h1/wars`, `/api/h1/map` and `/api/h1/history`.
+
+</details>
+
 ## 0.108.0 - 2027-01-02
 
 - **New:** The API gives the map at any past moment since 2015, for example `/api/h1/map?at=2026-08-15T12:00:00Z`.

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SITE_URL } from '@/config/site.mjs';
 import {
     extendZodWithOpenApi,
     OpenAPIRegistry,
@@ -524,9 +525,10 @@ registry.registerPath({
     method: 'get',
     path: '/api/h1/campaign',
     deprecated: true,
+    security: [],
     summary: 'Get campaign data for a specific season or the latest. (Deprecated)',
     description:
-        '**Deprecated** — superseded by `GET /api/v1/h1/status` (campaign progress) and `GET /api/v1/h1/stats` (statistics). Returns campaign data for a given season if the `season` query parameter is provided and valid. If no season is provided, returns the latest campaign data. If data is not found locally, attempts to fetch and update from a remote source.',
+        '**Deprecated** — use `GET /api/h1/wars/{war}` (one war) or `GET /api/h1/history` (the numbers over time). Returns campaign data for a given season if the `season` query parameter is provided and valid. If no season is provided, returns the latest campaign data. If data is not found locally, attempts to fetch and update from a remote source.',
     request: {
         query: z.object({
             season: z.string().optional().openapi({
@@ -850,5 +852,7 @@ export function generateOpenApiSpec() {
             description:
                 'Public API for Helldivers 1 historic game data: keyed GET endpoints under `/api/h1`, and `/api/h1/rebroadcast` for programs of the official HD1 API. The `/api/v1/h1/*` endpoints go away when their replacements are complete.',
         },
+        servers: [{ url: SITE_URL }],
+        security: [{ [bearerKey.name]: [] }],
     });
 }

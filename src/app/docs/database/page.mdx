@@ -290,6 +290,7 @@ graph TD
     subgraph Read["READ PATH"]
         LIVE_Q["/api/h1/live"] --> SEASON_R["h1_season + h1_event<br/>h1_status + h1_statistic"]
         RB_Q["/api/h1/rebroadcast"] --> SEASON_R2["Reconstructed on demand<br/>from h1_* tables"]
+        DATA_Q["/api/h1/wars<br/>/api/h1/map<br/>/api/h1/history"] --> SEASON_R
         CAMP_Q["/api/h1/campaign"] --> SEASON_R
         ARCHIVE["/archives"] --> SEASON_R
     end
@@ -767,4 +768,4 @@ This table enumerates every uniqueness constraint and index across the schema.
 ## Cross-References
 
 - See [Data Flow](/docs/data-flow) for the sequence in which these tables are populated during an update cycle, including the bucket-upsert pattern.
-- See [API Reference](/docs/api) for the API endpoints that read from and write to these tables, including the `GET /api/h1/campaign` query shape and the rebroadcast endpoint.
+- See [API Reference](/docs/api) for the API endpoints that read from and write to these tables, including the war archive (`/api/h1/wars`, `/api/h1/map`, `/api/h1/history`) and the rebroadcast endpoint.

@@ -2,7 +2,7 @@ import { generateOpenApiSpec } from '@/shared/utils/api/openapiRegistry.mjs';
 import EndpointCard from './EndpointCard';
 
 export const metadata = {
-    title: 'Rebroadcast API | Helldivers Bot',
+    title: 'API | Helldivers Bot',
     description:
         'API documentation for the Helldivers Bot API — endpoints, request/response schemas, and authentication.',
     alternates: { canonical: '/docs/api' },
@@ -38,10 +38,18 @@ export default function ApiReferencePage() {
 
     return (
         <>
-            <h1 className="font-display text-primary">Rebroadcast API</h1>
+            <h1 className="font-display text-primary">API</h1>
             <p className="mt-2 mb-6 leading-[1.7] text-text-muted">
                 Get the full record of each Helldivers 1 war as JSON. You need an API key.
-                It is free: sign in and create one on your profile page.
+                It is free: sign in and create one on your profile page. Load the{' '}
+                <a
+                    href="/api/openapi.json"
+                    className="text-primary underline"
+                    data-umami-event="docs-open-openapi"
+                >
+                    OpenAPI file
+                </a>{' '}
+                in Swagger, Postman or a code generator to get all endpoints at once.
             </p>
 
             <div className="mb-8 border border-ghost bg-surface-1 p-4">
@@ -141,11 +149,11 @@ export default function ApiReferencePage() {
                 <div>
                     <h3 className="mb-1 font-mono text-body text-text">Authentication</h3>
                     <p className="text-body leading-[1.7] text-text-muted">
-                        The versioned{' '}
+                        The war archive,{' '}
                         <code className="font-mono text-small text-text">
                             /api/v1/h1/*
                         </code>{' '}
-                        endpoints and{' '}
+                        and{' '}
                         <code className="font-mono text-small text-text">
                             /api/h1/rebroadcast
                         </code>{' '}

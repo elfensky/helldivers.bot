@@ -27,7 +27,7 @@ How data moves from the official Helldivers 1 API through validation, storage, a
 
 ### Normalized 5-Table Schema
 
-A single normalized schema (`h1_season`, `h1_status`, `h1_statistic`, `h1_event`, `h1_event_progress`) is the source of truth. The `/api/h1/rebroadcast` endpoint reconstructs the official wire format on demand — there are no separate raw-cache tables.
+A single normalized schema (`h1_season`, `h1_status`, `h1_statistic`, `h1_event`, `h1_event_progress`) is the source of truth. The `/api/h1/rebroadcast` endpoint reconstructs the official wire format on demand — there are no separate raw-cache tables. The war archive API (`/api/h1/wars`, `/api/h1/map`, `/api/h1/history`) reads the same tables.
 
 ### Worker Thread
 

@@ -241,7 +241,7 @@ Roles are stored in `User.role` (string, default `"user"`). Admins can change ro
 
 ## 6. API Key Authentication
 
-API keys provide a separate authentication mechanism for the `/api/h1/rebroadcast` endpoint. They are independent of BetterAuth sessions, but a ban of the owner stops them too (403). An unban makes them work again.
+API keys provide a separate authentication mechanism for the public API: `/api/h1/wars`, `/api/h1/map`, `/api/h1/history`, `/api/h1/rebroadcast` and `/api/v1/h1/*`. They are independent of BetterAuth sessions, but a ban of the owner stops them too (403). An unban makes them work again.
 
 `src/shared/utils/api/validateApiKey.mjs`
 
@@ -270,7 +270,7 @@ graph LR
 
 **Management:** Users can create (max 5) and delete API keys on `/profile/api-keys`. The plaintext key is shown once at creation and never stored.
 
-See [API Reference](/docs/api) section 4 for the rebroadcast endpoint's full authentication flow.
+See [API Reference](/docs/api) for the endpoints that need a key, their limits and their errors.
 
 ---
 
@@ -328,5 +328,5 @@ The project migrated from NextAuth.js v5 (beta) to BetterAuth in v0.25.0 (2026-0
 ## Cross-References
 
 - [Database Schema](/docs/database) section 5 — auth model field definitions and constraints
-- [API Reference](/docs/api) section 9 — auth route endpoints
+- [API Reference](/docs/api) — the endpoints that need an API key
 - [Infrastructure](/docs/infrastructure) section 5 — environment variables

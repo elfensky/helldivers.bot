@@ -53,6 +53,13 @@ describe.runIf(serverAvailable)('Smoke tests', () => {
         expect(body.data.alive).toBe(true);
     });
 
+    test('GET /api/openapi.json is public and names the keyed endpoints', async () => {
+        const response = await fetch(`${BASE_URL}/api/openapi.json`);
+        expect(response.status).toBe(200);
+        expect(response.headers.get('access-control-allow-origin')).toBe('*');
+        expect((await response.json()).paths).toHaveProperty('/api/h1/history');
+    });
+
     test('POST /api/h1/rebroadcast without API key returns 401', async () => {
         const response = await fetch(`${BASE_URL}/api/h1/rebroadcast`, {
             method: 'POST',
