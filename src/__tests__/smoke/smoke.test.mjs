@@ -307,6 +307,28 @@ describe.runIf(serverAvailable && apiKey !== '')('Keyed API smoke tests', () => 
         });
     });
 
+    test('GET /api/h1/history gives a war per day, and pages between two wars', async () => {
+        const closed = await get('/api/h1/history?war=160');
+        expect(closed.status).toBe(200);
+        expect(closed.headers.get('cache-control')).toBe('private, max-age=3600');
+        expect(closed.headers.get('ratelimit-limit')).toBe('30');
+        const war = await closed.json();
+        expect(war.data).toHaveLength(59);
+        expect(war.nextCursor).toBeNull();
+        expect(war.data[0].factions.bugs).toMatchObject({
+            status: 'active',
+            players: null,
+        });
+
+        // War 161 ended on the day that war 162 began.
+        const day = '/api/h1/history?from=2026-11-04&to=2026-11-05&limit=1';
+        const first = await (await get(day)).json();
+        expect(first.data.map((entry) => entry.war)).toEqual([161]);
+        const second = await (await get(`${day}&cursor=${first.nextCursor}`)).json();
+        expect(second.data.map((entry) => entry.war)).toEqual([162]);
+        expect(second.nextCursor).toBeNull();
+    });
+
     test('errors have a code and the parameter that is wrong', async () => {
         const cases = [
             ['/api/h1/wars/99999', 404, 'not_found', null],
@@ -316,6 +338,14 @@ describe.runIf(serverAvailable && apiKey !== '')('Keyed API smoke tests', () => 
             ['/api/h1/map?at=1900-01-01', 404, 'not_found', null],
             ['/api/h1/map?at=2999-01-01', 400, 'invalid_parameter', 'at'],
             ['/api/h1/map?at=yesterday', 400, 'invalid_parameter', 'at'],
+            ['/api/h1/history?war=99999', 404, 'not_found', null],
+            ['/api/h1/history?interval=5m', 400, 'invalid_parameter', 'interval'],
+            [
+                '/api/h1/history?cursor=9999999999-1&from=x',
+                400,
+                'invalid_parameter',
+                'from',
+            ],
         ];
         for (const [path, status, code, parameter] of cases) {
             const response = await get(path);

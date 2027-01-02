@@ -117,6 +117,18 @@ const STATISTICS = {
 };
 
 /**
+ * @param {Record<string, unknown> | undefined} row - One faction in `h1_statistic`.
+ * @returns {Record<string, number | null>} null where nothing is stored.
+ */
+export const projectStatistics = (row) =>
+    Object.fromEntries(
+        Object.entries(STATISTICS).map(([name, column]) => [
+            name,
+            row?.[column] == null ? null : Number(row[column]),
+        ]),
+    );
+
+/**
  * The state of each faction in the last snapshot.
  *
  * @param {object} state - One war.
@@ -165,12 +177,7 @@ export function projectFactions({ snapshots, pointsMax, events, statistics }) {
                         // Some old wars have more points than the maximum.
                     :   { sector: HOMEWORLD_REGION, percent: 0 }
                 :   null,
-            ...Object.fromEntries(
-                Object.entries(STATISTICS).map(([name, column]) => [
-                    name,
-                    row ? Number(row[column]) : null,
-                ]),
-            ),
+            ...projectStatistics(row),
         };
     });
 }

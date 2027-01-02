@@ -8,6 +8,8 @@ has no tag.
 ## Unreleased
 
 - **New:** The API gives the map at any past moment since 2015, for example `/api/h1/map?at=2026-08-15T12:00:00Z`.
+- **New:** The API gives the numbers of each war over time, per day, hour or 15 minutes, for example
+  `/api/h1/history?war=160&interval=1h`. Before, one complete war needed 34 requests. Now it needs one.
 
 <details>
 <summary>Technical notes</summary>
@@ -17,6 +19,8 @@ has no tag.
 - `GET /api/h1/map`, the second step of the API redesign. It reads the two snapshots around the moment, and
   `computeMapStateAtEvent` replays the battles between them. `percent` is null for a past attack on a homeworld, because
   only its last points are stored.
+- `GET /api/h1/history`, the third step. One query takes the last complete bucket of each war in each interval. The cursor
+  holds the time and the war. The ETag of a past range ignores the writes of later wars.
 
 ### Fixed
 

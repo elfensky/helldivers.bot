@@ -1,19 +1,16 @@
 import { z } from 'zod';
 import { getWarDetails, getWars, getWarVersion } from '@/db/queries/getWars.mjs';
-import { publicGet, publicMethodNotAllowed } from '@/shared/utils/api/publicApi.mjs';
+import {
+    publicGet,
+    publicMethodNotAllowed,
+    warParameter,
+} from '@/shared/utils/api/publicApi.mjs';
 import { projectWarDetails } from '../warProjection.mjs';
-
-const NUMBER = 'Use the number of a war, such as 160.';
 
 /** GET /api/h1/wars/{war}: all that is known about one war, without the time series. */
 export const GET = publicGet({
     name: 'war',
-    parameters: z.strictObject({
-        war: z
-            .string()
-            .regex(/^[1-9]\d{0,5}$/, NUMBER)
-            .transform(Number),
-    }),
+    parameters: z.strictObject({ war: warParameter }),
     find: async ({ war }) => {
         const version = await getWarVersion(war);
         if (!version) return null;
