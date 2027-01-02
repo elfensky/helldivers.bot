@@ -15,19 +15,35 @@ import db from '@/db/db';
  *   enemy id. `players` and the counters are null where no statistics are stored.
  */
 export async function getHistory({ war, interval, from, to, after, limit }) {
+    const first = war ?? 0;
+    const last = war ?? 2_147_483_647;
+    // The last bucket of a war: the victory, because a poll can store one 'active' row after it
+    // (war 162), and the last stamp, because a poll stamps the war after it stored all rows.
     const rows = await db.$queryRaw`
-        WITH moments AS (
+        WITH won AS (
+          SELECT season, min(bucket) AS bucket
+          FROM (
+            SELECT season, bucket
+            FROM h1_status
+            WHERE season BETWEEN ${first} AND ${last} AND status = 'defeated'
+            GROUP BY season, bucket
+            HAVING count(*) = 3
+          ) d
+          GROUP BY season
+        ), moments AS (
           SELECT season, bucket, bucket - bucket % ${interval}::int AS time
           FROM h1_status
-          WHERE season BETWEEN ${war ?? 0} AND ${war ?? 2_147_483_647}
+          WHERE season BETWEEN ${first} AND ${last}
             AND bucket >= ${Math.max(from, after?.time ?? 0)} AND bucket < ${to}
           GROUP BY season, bucket
           HAVING count(*) = 3
         ), entries AS (
-          SELECT time, season, max(bucket) AS bucket
-          FROM moments
+          SELECT time, season, max(m.bucket) AS bucket
+          FROM moments m
           JOIN h1_season w USING (season)
+          LEFT JOIN won USING (season)
           WHERE w.last_updated IS NOT NULL
+            AND m.bucket <= least(extract(epoch FROM w.last_updated), won.bucket)
             AND (time, season) > (${after?.time ?? -1}::int, ${after?.war ?? 0}::int)
           GROUP BY time, season
           ORDER BY time, season

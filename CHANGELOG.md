@@ -19,8 +19,9 @@ has no tag.
 - `GET /api/h1/map`, the second step of the API redesign. It reads the two snapshots around the moment, and
   `computeMapStateAtEvent` replays the battles between them. `percent` is null for a past attack on a homeworld, because
   only its last points are stored.
-- `GET /api/h1/history`, the third step. One query takes the last complete bucket of each war in each interval. The cursor
-  holds the time and the war. The ETag of a past range ignores the writes of later wars.
+- `GET /api/h1/history`, the third step. One query takes the last complete bucket of each war in each interval, and
+  nothing after a victory. The cursor holds the time and the war. The ETag of a past range ignores the writes of later
+  wars.
 
 ### Fixed
 

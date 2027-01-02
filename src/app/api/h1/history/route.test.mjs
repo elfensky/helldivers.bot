@@ -27,7 +27,7 @@ const find = (query) => GET.find(GET.parameters.parse(query));
 
 beforeEach(() => {
     getWarVersion.mockResolvedValue({ current: 163, previous: 162, updatedAt: 0 });
-    getWarAt.mockResolvedValue(163);
+    getWarAt.mockReset().mockResolvedValue(163);
     getHistory.mockReset().mockResolvedValue([]);
 });
 
@@ -63,6 +63,22 @@ test('a past range has the version and the cache time of its own wars', async ()
     expect((await find({ to: '2026-12-01' })).changing).toBe(true);
     expect((await find({ war: '161' })).changing).toBe(false);
     expect(getWarVersion).toHaveBeenLastCalledWith(161, 161);
+});
+
+test('a fraction of a second rounds up, and no second query without `to`', async () => {
+    await (await find({ from: '2026-08-01T00:00:00.500Z', interval: '1h' })).read();
+    expect(getHistory.mock.lastCall[0].from).toBe(AUGUST + 3_600);
+    expect(getWarAt).not.toHaveBeenCalled();
+});
+
+test('a range before the first war asks for no war', async () => {
+    getWarAt.mockResolvedValue(null);
+    await find({ to: '1970-01-01' });
+    expect(getWarVersion).toHaveBeenLastCalledWith(null, 0);
+});
+
+test('one limit alone is never an error', async () => {
+    expect(await (await find({ from: '2099-01-01' })).read()).toMatchObject({ data: [] });
 });
 
 test('a war that is not stored is a 404', async () => {

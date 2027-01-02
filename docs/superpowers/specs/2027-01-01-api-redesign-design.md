@@ -79,7 +79,7 @@ Andrei asked what is missing. Three things were not in his list and are in this 
 - **Names**: `war` is the number. A faction is `bugs`, `cyborgs` or `illuminate`. `sector` is 1–10, 11 is the homeworld, 0 is Super Earth.
 - **Unknown is `null`**, never 0.
 - **Key**: `Authorization: Bearer <key>`. Limits per key, not per IP address: 120 requests per minute, and 30 for `/history`.
-- **Cache**: `private, max-age=10` when the answer contains one of the two newest wars, else `max-age=3600`.
+- **Cache**: `private, max-age=10` when the request can contain one of the two newest wars, else `max-age=3600`.
   The worker writes the last data of a war after the next one starts.
 - **ETag** from the app version, the URL and `h1_season.last_updated`. A 304 then costs one small query.
 - **No fetch from the official API.** A war that is not stored is a 404. The seed holds wars 1–162, and the poller stores the running one.
@@ -230,8 +230,8 @@ Measured in a local Postgres 17 with the seed and wars 157–163 at 15-minute de
 | List of wars | 21 ms |
 
 Step 3, measured again on 2027-01-02 with its final query and all counters, wars 158–162 at 15-minute density, and a time limit of
-5 seconds: war 160 takes 6, 14 and 44 ms per day, hour and 15 minutes. All wars take 42 ms per day. A page of 6,000 entries takes at most
-64 ms in the query, and its answer is 3.8 MB without compression.
+5 seconds: war 160 takes 8, 20 and 48 ms per day, hour and 15 minutes. All wars take 48 ms per day. A page of 6,000 entries takes at most
+78 ms in the query, and its answer is 3.8 MB without compression.
 
 The indexes that exist are sufficient. `/history` has the lower rate limit because it is the most expensive endpoint.
 

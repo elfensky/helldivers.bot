@@ -42,24 +42,18 @@ export const GET = publicGet({
                 })
                 .optional(),
         })
-        .refine(({ from = 0, to = MAX_INT4 }) => from < to, {
+        .refine(({ from, to }) => from === undefined || to === undefined || from < to, {
             path: ['to'],
             message: 'Use a time after `from`.',
         }),
-    find: async ({
-        war = null,
-        from = 0,
-        to = MAX_INT4,
-        interval,
-        limit,
-        cursor = null,
-    }) => {
+    find: async ({ war = null, from = 0, to, interval, limit, cursor = null }) => {
         // An entry is in the range if its own time is, so both limits move up to an interval.
         /** @param {number} time - Unix seconds. */
         const up = (time) => Math.min(MAX_INT4, Math.ceil(time / interval) * interval);
-        const end = up(to);
-        // The version of a past range does not change with the running war.
-        const last = war ?? (await getWarAt(end - 1));
+        const end = up(to ?? MAX_INT4);
+        // The version of a past range does not change with the running war. War 0 does not exist,
+        // so a range before the first war is a 404, as on the map.
+        const last = war ?? (to === undefined ? null : ((await getWarAt(end - 1)) ?? 0));
         const version = await getWarVersion(war, last);
         if (!version) return null;
         return {
