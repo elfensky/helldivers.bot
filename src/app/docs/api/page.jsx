@@ -39,7 +39,7 @@ export default function ApiReferencePage() {
     return (
         <>
             <h1 className="font-display text-primary">API</h1>
-            <p className="mt-2 mb-6 leading-[1.7] text-text-muted">
+            <p className="mt-2 mb-6 leading-[1.7] text-text">
                 Read Helldivers 1 war history, galaxy maps, and statistics as JSON. Sign
                 in and create a free API key at <Code>/profile/api-keys</Code> (up to 5
                 per account), then send it as{' '}
@@ -61,7 +61,7 @@ export default function ApiReferencePage() {
                         <dt className="font-mono text-small text-text">
                             GET /api/h1/wars
                         </dt>
-                        <dd className="text-body leading-[1.7] text-text-muted">
+                        <dd className="text-body leading-[1.7] text-text">
                             List every war since 2015, newest first, with dates, outcomes,
                             and battle counts.
                         </dd>
@@ -70,7 +70,7 @@ export default function ApiReferencePage() {
                         <dt className="font-mono text-small text-text">
                             GET /api/h1/wars/&#123;war&#125;
                         </dt>
-                        <dd className="text-body leading-[1.7] text-text-muted">
+                        <dd className="text-body leading-[1.7] text-text">
                             Full record for one war: outcome, final faction state, every
                             battle, and a timeline.
                         </dd>
@@ -79,7 +79,7 @@ export default function ApiReferencePage() {
                         <dt className="font-mono text-small text-text">
                             GET /api/h1/map
                         </dt>
-                        <dd className="text-body leading-[1.7] text-text-muted">
+                        <dd className="text-body leading-[1.7] text-text">
                             Current galaxy map, or pass{' '}
                             <Code>?at=2026-08-15T12:00:00Z</Code> for any past moment.
                         </dd>
@@ -88,7 +88,7 @@ export default function ApiReferencePage() {
                         <dt className="font-mono text-small text-text">
                             GET /api/h1/history
                         </dt>
-                        <dd className="text-body leading-[1.7] text-text-muted">
+                        <dd className="text-body leading-[1.7] text-text">
                             Metrics over time. Pass <Code>?war=160&amp;interval=1h</Code>{' '}
                             for one war per hour, or omit parameters for all wars per day.
                         </dd>
@@ -97,7 +97,7 @@ export default function ApiReferencePage() {
                         <dt className="font-mono text-small text-text">
                             POST /api/h1/rebroadcast
                         </dt>
-                        <dd className="text-body leading-[1.7] text-text-muted">
+                        <dd className="text-body leading-[1.7] text-text">
                             A copy of the official HD1 API, for tools built against it.
                             Stays supported.
                         </dd>
@@ -111,7 +111,7 @@ export default function ApiReferencePage() {
                 <h3 className="mb-2 font-mono text-body text-text">
                     Limits, caching, and data notes
                 </h3>
-                <ul className="mb-4 flex list-disc flex-col gap-1 pl-5 text-body leading-[1.7] text-text-muted">
+                <ul className="mb-4 flex list-disc flex-col gap-1 pl-5 text-body leading-[1.7] text-text">
                     <li>
                         <strong>Rate limits:</strong> 120 requests/min per key (30/min on{' '}
                         <Code>/api/h1/history</Code>, 60/min on{' '}
@@ -149,7 +149,7 @@ export default function ApiReferencePage() {
                 </ul>
 
                 <h3 className="mb-2 font-mono text-body text-text">Errors</h3>
-                <p className="mb-2 text-body leading-[1.7] text-text-muted">
+                <p className="mb-2 text-body leading-[1.7] text-text">
                     An error from <Code>wars</Code>, <Code>map</Code> or{' '}
                     <Code>history</Code> returns a machine-readable <Code>code</Code>, the
                     bad <Code>parameter</Code> (or <Code>null</Code>), and a{' '}
@@ -169,7 +169,7 @@ export default function ApiReferencePage() {
                     <h3 className="mb-1 font-mono text-body text-text">
                         Envelope for rebroadcast and legacy routes
                     </h3>
-                    <p className="mb-2 text-body leading-[1.7] text-text-muted">
+                    <p className="mb-2 text-body leading-[1.7] text-text">
                         <Code>/api/h1/rebroadcast</Code>, <Code>/api/v1/h1/*</Code>, and{' '}
                         <Code>/api/h1/campaign</Code> wrap responses in an older envelope
                         where <Code>time</Code> is elapsed milliseconds and{' '}
@@ -188,7 +188,7 @@ export default function ApiReferencePage() {
                         <dt className="font-mono text-small text-text">
                             POST /api/h1/rebroadcast
                         </dt>
-                        <dd className="text-body leading-[1.7] text-text-muted">
+                        <dd className="text-body leading-[1.7] text-text">
                             Returns the official response format inside <Code>data</Code>.
                             Missing: <Code>max_event_id</Code>, the <Code>season</Code> of
                             each faction, and four counters in <Code>statistics</Code> (
@@ -202,7 +202,7 @@ export default function ApiReferencePage() {
                         <dt className="font-mono text-small text-text">
                             /api/v1/h1/* · /api/h1/campaign
                         </dt>
-                        <dd className="text-body leading-[1.7] text-text-muted">
+                        <dd className="text-body leading-[1.7] text-text">
                             <strong className="text-text">Deprecated.</strong> Do not use
                             in new integrations; they will be removed once all{' '}
                             <Code>/api/h1</Code> replacements are complete.{' '}
@@ -214,7 +214,7 @@ export default function ApiReferencePage() {
                         <dt className="font-mono text-small text-text">
                             /api/h1/live · /api/h1/update
                         </dt>
-                        <dd className="text-body leading-[1.7] text-text-muted">
+                        <dd className="text-body leading-[1.7] text-text">
                             <strong className="text-text">Internal only.</strong> The
                             dashboard feed and worker trigger (<Code>UPDATE_KEY</Code>
                             -gated). Excluded from the public spec below and subject to

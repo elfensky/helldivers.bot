@@ -1,5 +1,5 @@
 import MermaidDiagram from '@/shared/components/MermaidDiagram/MermaidDiagram';
-import { DEFINITION_LR, DEFINITION_TD } from './dataFlowDefinition';
+import { DEFINITION } from './dataFlowDefinition';
 import { dataFlowConfig } from './dataFlowConfig';
 
 export const metadata = {
@@ -16,8 +16,7 @@ helldivers.bot caches the official Helldivers 1 API and stores the history of ev
 
 <MermaidDiagram
     id="data-flow"
-    definition={DEFINITION_LR}
-    mobileDefinition={DEFINITION_TD}
+    definition={DEFINITION}
     config={dataFlowConfig}
 />
 
@@ -36,21 +35,22 @@ Five architectural choices shape how the app is built and operated.
 Visitors get real-time updates through simple client polling, while background server jobs handle browser push and Discord alerts.
 
 ```mermaid
-graph LR
+graph TD
+    accTitle: How live data and notifications reach visitors
     subgraph Client["CLIENT"]
-        ULD["useLiveData hook<br/><small>setInterval 10s</small>"]
-        BC["BroadcastChannel<br/><small>Leader election</small>"]
-        DC["detectChanges()<br/><small>Transition detection</small>"]
+        ULD["<b>useLiveData hook</b><br/>setInterval 10s"]
+        BC["<b>BroadcastChannel</b><br/>Leader election"]
+        DC["<b>detectChanges()</b><br/>Transition detection"]
         TOAST["Sonner Toasts"]
-        WEB["Web Notifications<br/><small>If tab hidden</small>"]
+        WEB["<b>Web Notifications</b><br/>If tab hidden"]
     end
 
     subgraph Server["SERVER"]
-        LIVE["/api/h1/live<br/><small>getLiveCampaign + computeLiveMap</small>"]
-        DET["detectWarChanges()<br/><small>after each poll</small>"]
-        PUSH["notifyPush()<br/><small>web-push library</small>"]
-        DISC["notifyDiscord()<br/><small>webhooks</small>"]
-        DIRECT["notifyDirect()<br/><small>bot, one run at a time</small>"]
+        LIVE["<b>/api/h1/live</b><br/>getLiveCampaign + computeLiveMap"]
+        DET["<b>detectWarChanges()</b><br/>after each poll"]
+        PUSH["<b>notifyPush()</b><br/>web-push library"]
+        DISC["<b>notifyDiscord()</b><br/>webhooks"]
+        DIRECT["<b>notifyDirect()</b><br/>bot, one run at a time"]
     end
 
     ULD -->|"fetch every 10s"| LIVE

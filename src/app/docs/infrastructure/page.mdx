@@ -110,27 +110,28 @@ Docker Swarm ignores `depends_on`, so every app replica applies pending database
 Eleven GitHub Actions workflows live in `.github/workflows/`. They share two composite actions: `.github/actions/verify` (lint, typecheck, unit tests, build) and `.github/actions/docker-publish` (Buildx push to GHCR).
 
 ```mermaid
-graph LR
+graph TD
+    accTitle: The staging and production pipelines
     subgraph Staging["STAGING PIPELINE"]
-        PUSH["Merge to develop"] --> CI["Check: CI<br/><small>lint · typecheck · test · build · smoke</small>"]
+        PUSH["Merge to develop"] --> CI["<b>Check: CI</b><br/>lint · typecheck · test · build · smoke"]
         CI -->|"green only"| DETECT["Detect Migration Changes"]
-        CI -->|"green only"| BUILD_APP["Build App Image<br/><small>amd64 + arm64</small>"]
-        DETECT -->|"migration files changed"| BUILD_MIG["Build Migrate Image<br/><small>amd64 + arm64</small>"]
-        BUILD_APP --> MERGE_APP["Publish App Manifest<br/><small>:staging, :sha-commit</small>"]
-        BUILD_MIG --> MERGE_MIG["Publish Migrate Manifest<br/><small>:staging</small>"]
-        MERGE_APP --> BUMP["Bump Staging Tag<br/><small>force-push deploy/staging</small>"]
+        CI -->|"green only"| BUILD_APP["<b>Build App Image</b><br/>amd64 + arm64"]
+        DETECT -->|"migration files changed"| BUILD_MIG["<b>Build Migrate Image</b><br/>amd64 + arm64"]
+        BUILD_APP --> MERGE_APP["<b>Publish App Manifest</b><br/>:staging, :sha-commit"]
+        BUILD_MIG --> MERGE_MIG["<b>Publish Migrate Manifest</b><br/>:staging"]
+        MERGE_APP --> BUMP["<b>Bump Staging Tag</b><br/>force-push deploy/staging"]
         BUMP --> ARC_S["Arcane Git Sync"]
     end
 
     subgraph Production["PRODUCTION PIPELINE"]
         TAG["v*.*.* tag on main"] --> VERIFY["Test & Build"]
-        VERIFY --> BUILD_PROD["Build App Image<br/><small>amd64 + arm64</small>"]
-        VERIFY --> BUILD_MIGP["Build Migrate Image<br/><small>amd64 + arm64</small>"]
-        BUILD_PROD --> MERGE_PROD["Publish App Manifest<br/><small>:tag, :production, :latest</small>"]
+        VERIFY --> BUILD_PROD["<b>Build App Image</b><br/>amd64 + arm64"]
+        VERIFY --> BUILD_MIGP["<b>Build Migrate Image</b><br/>amd64 + arm64"]
+        BUILD_PROD --> MERGE_PROD["<b>Publish App Manifest</b><br/>:tag, :production, :latest"]
         BUILD_MIGP --> MERGE_MIGP["Publish Migrate Manifest"]
         MERGE_PROD --> RELEASE["Create GitHub Release"]
         MERGE_MIGP --> RELEASE
-        MERGE_PROD --> PIN["Pin Production<br/><small>force-push deploy/production</small>"]
+        MERGE_PROD --> PIN["<b>Pin Production</b><br/>force-push deploy/production"]
         MERGE_MIGP --> PIN
         PIN --> ARC_P["Arcane Git Sync"]
     end
@@ -166,14 +167,15 @@ Five CI constraints are easy to break by accident.
 Next.js calls `register()` in `src/instrumentation.js` before serving any request. Under `NEXT_RUNTIME === 'nodejs'`, it initializes server Sentry (when `SENTRY_DSN` is set) and runs `initializeHelldivers1Api()` (`src/instrumentation.node.js`).
 
 ```mermaid
-graph LR
-    REG["register()<br/><small>instrumentation.js</small>"] --> ENV["initializeEnvironmentVariables()"]
+graph TD
+    accTitle: The startup sequence of one replica
+    REG["<b>register()</b><br/>instrumentation.js"] --> ENV["initializeEnvironmentVariables()"]
     ENV -->|"missing core var / partial auth"| CRASH1["Process crash"]
-    ENV --> MIG["migrateOrWait()<br/><small>advisory lock · migrate · seed</small>"]
+    ENV --> MIG["<b>migrateOrWait()</b><br/>advisory lock · migrate · seed"]
     MIG -->|"error: log, report, retry"| MIG
     MIG --> WORKER["initializeWorker()"]
     WORKER -->|"WORKER_ENABLED=false"| WEB["Web only"]
-    WORKER -->|"spawned"| POLL["Worker thread<br/><small>setTimeout loop</small>"]
+    WORKER -->|"spawned"| POLL["<b>Worker thread</b><br/>setTimeout loop"]
     WORKER -->|"spawn failed"| CRASH2["Process crash"]
     POLL -->|"unexpected exit"| CRASH3["process.exit(1)"]
 

@@ -1,6 +1,4 @@
-import { buildMermaidDefinition } from '@/app/docs/_diagram.mjs';
-
-const BODY = `
+export const DEFINITION = `graph TD
     subgraph Sources["DATA SOURCES"]
         api_status["<b>get_campaign_status</b><br/>Live war state + stats"]
         api_snapshot["<b>get_snapshots</b><br/>Historical snapshots (current + backfill)"]
@@ -76,5 +74,3 @@ const BODY = `
     style Normalized fill:#131313,stroke:#22c55e,color:#4ade80
     style Frontend fill:#131313,stroke:#06b6d4,color:#22d3ee
 `;
-
-export const { DEFINITION_LR, DEFINITION_TD } = buildMermaidDefinition(BODY);

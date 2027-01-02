@@ -22,10 +22,13 @@ Prisma 7 separates schema definition from connection config and uses a JavaScrip
 
 Every Prisma `DateTime` column maps to PostgreSQL `TIMESTAMP(3)` without a time zone. The app reads and writes UTC only. Any raw SQL comparing against a timestamp column must use `now() AT TIME ZONE 'UTC'`, never bare `now()` (see `src/update/lease.mjs`).
 
-## Entity relationship diagram
+## Entity relationship diagrams
+
+### Game data
 
 ```mermaid
 erDiagram
+    accTitle: The game data tables and their relations
     h1_season ||--o{ h1_status : "OneSeasonToManyStatus"
     h1_season ||--o{ h1_statistic : "OneSeasonToManyStatistic"
     h1_season ||--o{ h1_event : "OneSeasonToManyEvents"
@@ -77,7 +80,13 @@ erDiagram
         Int    time
         Int    points
     }
+```
 
+### Accounts and Discord
+
+```mermaid
+erDiagram
+    accTitle: The account and Discord tables and their relations
     User ||--o{ Account : "accounts"
     User ||--o{ Session : "sessions"
     User ||--o| Settings : "settings"
@@ -114,13 +123,6 @@ erDiagram
         String   userAgent
     }
 
-    Verification {
-        String   id         PK
-        String   identifier
-        String   value
-        DateTime expiresAt
-    }
-
     Settings {
         String userId PK, FK
         Json   settings
@@ -132,21 +134,6 @@ erDiagram
         String   userId     FK
         Boolean  enabled
         DateTime lastUsedAt "nullable"
-    }
-
-    worker_heartbeat {
-        String   worker_type          PK
-        DateTime last_beat
-        Int      poll_duration_ms     "nullable"
-        String   last_error           "nullable"
-        DateTime started_at
-        DateTime updated_at
-        String   holder_id            "nullable"
-        DateTime lease_until          "nullable"
-        Json     prev_events          "nullable"
-        Int      last_season_observed "nullable"
-        Json     prev_fronts          "nullable"
-        Int      last_war_pushed      "nullable"
     }
 
     discord_webhook {
@@ -182,37 +169,9 @@ erDiagram
         DateTime connected_at
         DateTime refused_at   "nullable"
     }
-
-    app_instance {
-        String   id             PK "HOLDER_ID"
-        String   host
-        String   version
-        Boolean  worker_enabled
-        DateTime started_at
-        DateTime last_seen
-    }
-
-    seed_state {
-        Int      id         PK "always 1"
-        String   hash
-        DateTime applied_at
-    }
-
-    push_subscription {
-        Int      id          PK "autoincrement"
-        String   endpoint    UK
-        String   keys_p256dh
-        String   keys_auth
-        DateTime created_at
-    }
-
-    api_rate_limit {
-        String key          PK
-        String route_group  PK
-        Int    window_start PK
-        Int    count
-    }
 ```
+
+The other tables have no relations, so the diagrams leave them out: `Verification`, `worker_heartbeat`, `app_instance`, `seed_state`, `push_subscription`, `api_rate_limit`. Their columns are in the sections below.
 
 ## Game data models
 

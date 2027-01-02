@@ -30,21 +30,15 @@ function declaresNode(source, id) {
 }
 
 describe.each(DIAGRAMS)('rendered $name diagram', ({ definition, config }) => {
-    it.each([
-        ['DEFINITION_LR', 'LR'],
-        ['DEFINITION_TD', 'TD'],
-    ])('%s parses as a flowchart', async (exportName) => {
-        const source = definition[exportName];
+    it('parses as a flowchart', async () => {
+        const source = definition.DEFINITION;
         const parsed = await mermaid.parse(source);
 
         expect(parsed.diagramType).toMatch(/flow/);
     });
 
-    it.each([
-        ['DEFINITION_LR', 'LR'],
-        ['DEFINITION_TD', 'TD'],
-    ])('every details node is declared in %s', (exportName) => {
-        const source = definition[exportName];
+    it('every details node is declared', () => {
+        const source = definition.DEFINITION;
         const missing = Object.keys(config.details).filter(
             (id) => !declaresNode(source, id),
         );

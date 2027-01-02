@@ -1,6 +1,4 @@
-import { buildMermaidDefinition } from '@/app/docs/_diagram.mjs';
-
-const BODY = `
+export const DEFINITION = `graph TD
     subgraph Frontend["FRONTEND"]
         dash["<b>Dashboard</b><br/>Live campaign view"]
         archives["<b>/archives</b><br/>War history"]
@@ -43,5 +41,3 @@ const BODY = `
     style Backend fill:#131313,stroke:#22c55e,color:#4ade80
     style Data fill:#131313,stroke:#f59e0b,color:#fbbf24
 `;
-
-export const { DEFINITION_LR, DEFINITION_TD } = buildMermaidDefinition(BODY);

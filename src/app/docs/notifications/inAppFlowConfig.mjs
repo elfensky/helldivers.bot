@@ -33,7 +33,7 @@ export const inAppFlowConfig = createFlowConfig({
                 {
                     type: 'text',
                     content:
-                        'Dedicated Worker Thread using setTimeout loop (prevents overlap). Calls POST /api/h1/update via HTTP with bearer token auth.',
+                        'Dedicated Worker Thread using setTimeout loop (prevents overlap). Calls GET /api/h1/update via HTTP with bearer token auth.',
                 },
             ],
         },

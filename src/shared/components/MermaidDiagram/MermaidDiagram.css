@@ -44,9 +44,9 @@
 
 .diagram-canvas svg {
     width: 100%;
-    min-width: 700px;
     height: auto;
     display: block;
+    margin-inline: auto;
 }
 
 /* Mermaid node hover */
@@ -247,20 +247,17 @@
     background: rgba(19, 19, 19, 0.4);
 }
 
-/* Mobile: horizontal scroll hint */
-@media (max-width: 768px) {
-    .diagram-canvas::after {
-        content: 'Scroll \2192';
-        /* No text for a screen reader. A browser without this syntax keeps the line above. */
-        content: 'Scroll \2192' / '';
-        position: absolute;
-        top: var(--space-2);
-        right: var(--space-2);
-        font-size: var(--text-small);
-        color: var(--color-text-muted);
-        background: var(--color-surface-1);
-        padding: 2px 8px;
-        opacity: 0.8;
-        pointer-events: none;
-    }
+/* Horizontal scroll hint, only on a diagram that is wider than the page */
+.diagram-canvas[data-scrolls]::after {
+    content: 'Scroll \2192';
+    /* No text for a screen reader. A browser without this syntax keeps the line above. */
+    content: 'Scroll \2192' / '';
+    position: absolute;
+    top: var(--space-2);
+    left: var(--space-2);
+    font-size: var(--text-small);
+    color: var(--color-text);
+    background: var(--color-surface-1);
+    padding: 2px 8px;
+    pointer-events: none;
 }

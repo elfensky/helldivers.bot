@@ -15,7 +15,8 @@ This page explains how user sign-in, session guards, roles, and public API keys 
 User sign-in is OAuth-only using [BetterAuth](https://www.better-auth.com/) with Discord, GitHub, and Google. There are no passwords or magic links, and sessions live in PostgreSQL via the Prisma adapter.
 
 ```mermaid
-graph LR
+graph TD
+    accTitle: The sign-in flow and its guards
     subgraph Client["CLIENT"]
         UI["Sign-in Page"] -->|"signIn(provider)"| AC["authClient"]
         AC -->|"OAuth redirect"| PROVIDER["Discord / GitHub / Google"]
@@ -28,9 +29,9 @@ graph LR
     end
 
     subgraph Guards["AUTH GUARDS"]
-        LAYOUT["Page Guard<br/><small>/profile/*</small>"] -->|"redirect"| SIGNIN["/sign-in"]
-        ADMIN["Admin Guard<br/><small>Server Actions</small>"] -->|"check role"| DENY["403 Forbidden"]
-        OWNER["Ownership Guard<br/><small>API keys, account</small>"] -->|"check userId"| DENY
+        LAYOUT["<b>Page Guard</b><br/>/profile/*"] -->|"redirect"| SIGNIN["/sign-in"]
+        ADMIN["<b>Admin Guard</b><br/>Server Actions"] -->|"check role"| DENY["403 Forbidden"]
+        OWNER["<b>Ownership Guard</b><br/>API keys, account"] -->|"check userId"| DENY
     end
 
     PROVIDER -->|"OAuth callback"| CALLBACK
