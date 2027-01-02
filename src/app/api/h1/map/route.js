@@ -17,6 +17,7 @@ export const GET = publicGet({
     name: 'map',
     parameters: z.strictObject({
         at: timeParameter
+            .transform(Math.floor)
             .refine((at) => at <= Date.now() / 1000, 'Use a moment in the past.')
             .optional(),
     }),
